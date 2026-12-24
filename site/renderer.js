@@ -49,6 +49,16 @@ export class Display {
     this.sim.sync(this.renderer)
     this.renderer.drawFlat(this.sim.x)
   }
+  // The one picture inside the world: the travel poster in the pub.
+  async poster(level){
+    const sim=this.sim,job=this.printing=(this.printing||0)+1
+    try{
+      const response=await fetch(new URL('../assets/stills/'+level+'.webp',import.meta.url))
+      if(!response.ok)return
+      const image=await createImageBitmap(await response.blob(),{imageOrientation:'flipY',premultiplyAlpha:'none'})
+      if(this.sim===sim&&job===this.printing)this.renderer.textures.set(2,image)
+    }catch{/* Offline and never seen: the poster stays blank and the name still shows. */}
+  }
   drop(){
     if(this.sim){this.sim.dispose();this.sim=null;this.renderer.reset()}
   }

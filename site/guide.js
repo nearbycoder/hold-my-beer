@@ -28,26 +28,28 @@ const tips={
     ['Phone motion','Enable phone tilt in Settings and grant permission when you start. Hold the phone upright and still to set neutral. Pause and resume to recalibrate.']
   ],
   Headset:[
-    ['Before playing','Clear your play area. Stay within your configured boundary. Keep real drinks and furniture away from your hands. Virtual props only.'],
-    ['Start','Select Enter VR in a supported headset browser. Hold your wrist upright and grip or pinch to calibrate and begin. Sit comfortably and keep both hands in view.'],
-    ['Protect','Rotate your wrist slowly. Move your free hand into the path of flying debris. Squeeze to catch and release to throw. Hold the free trigger to brace.'],
-    ['Interact','Aim your free controller and press its trigger. Grip near the drink to take it. Pinch near a falling spare to catch.'],
-    ['Face buttons','A tosses or catches, X passes near the other hand, Y calls Buddy and B pauses. Trigger resumes. Grip restarts from pause.'],
-    ['Tabletop','Choose Tabletop MR where available. Look at a clear table and confirm the green ring. An amber ring indicates a floating virtual surface. Keep your real hands clear. No physical contact is needed.'],
-    ['After a run','Trigger continues or retries. Grip restarts. Press X for a slow-motion replay, then trigger to leave it. Exit immersive mode to change options.'],
-    ['Comfort','Motion, vignette, miniature view, reach, grip assistance and handedness are adjustable in Settings. Take a break if you feel discomfort.']
+    ['Before playing','Clear your play area and stay inside your boundary. Keep real drinks and furniture away from your hands. Sitting and standing both work.'],
+    ['Training','The first time you enter VR, Buddy walks you through every move in about four minutes. Push TRAINING on the pub counter to do it again.'],
+    ['The glass','Reach out and close your hand around it. Wherever your wrist is when you take it counts as level. Open your hand on the counter to put it down, or throw it up and catch it.'],
+    ['Your free hand','Swat trouble away, or make a fist to catch it and throw it back. Grab the brass rail when the room shakes. Take the glass with it to swap hands, or hold the glass out to Buddy.'],
+    ['Buttons','There are no floating menus. Everything you can choose is a button on the counter, and you push it with your hand. Pointing and pulling the trigger works too.'],
+    ['Walking','Left stick walks, right stick turns. Push the right stick forward and let go to teleport. With bare hands, swing your arms to walk, make an L and close it to teleport, and lean a raised thumb to turn. The whole room is yours: throw balls at the target, slap the jukebox and see how far you are on the map.'],
+    ['Height and reach','Push FIT ME, then pull the red handle to bring the bar to your height. Hold both arms out and the game learns how long they are. Both are remembered.'],
+    ['Breaks','Push BREAK or the B, Y or menu button. Pick the glass up again to carry on. Putting a controller down pauses too.'],
+    ['Tabletop','In mixed reality the bar stands on your own table. Look at a clear table and confirm the green ring. An amber ring means it will float.'],
+    ['Comfort','The view never moves by itself. Turning, walking or teleporting, how far the edges close in and the miniature bar are in Settings. Take a break if you feel unwell.']
   ],
   Friends:[
     ['Party Mode','Take turns for 18 seconds each on one device. Score comes from the liquid saved, style, condition, dodges and bonus.'],
     ['Competitive','All players run the same challenge with the same gear. Highest liquid percentage wins, then score breaks a tie.'],
     ['Cooperative','One player tilts and moves. The second player aims the free hand with arrows, guards with U, braces with P and activates switches with O. A connected standard gamepad can take over the second role.'],
-    ['Local play','These modes share a device. In a headset, enter from the round screen, then exit between players to pass the headset safely.'],
+    ['Local play','These modes share a device. In a headset, enter from the round screen, then leave VR between players to pass it on safely.'],
   ]
 }
 export function guide(selected='Desktop'){
   return '<p>Keep as much liquid as you can until time runs out. Bonus goals earn an extra stamp. Never use a real drink with a headset.</p><div class="tabs">'+Object.keys(tips).map(k=>'<button data-help="'+k+'" aria-pressed="'+(k===selected)+'">'+k+'</button>').join('')+'</div>'+
     '<dl class="manual">'+tips[selected].map(([k,d])=>'<div><dt>'+k+'</dt><dd>'+d+'</dd></div>').join('')+'</dl>'+
-    '<div class="sheet-actions">'+button('close','Got it','check')+'</div>'
+    '<div class="sheet-actions">'+button('close','Got it','check')+button('train','Play the training','play','btn outline')+'</div>'
 }
 export function records(p){
   const totals=[['House stamps',fmt(p.stamps)],['Cleared',p.cleared.length+' / '+campaign.length],['Shifts',fmt(p.runs)],['Wins',fmt(p.wins)],
@@ -59,7 +61,7 @@ export function records(p){
     }).join('')+'</div></section><section class="block"><h4>House ranks</h4><ol>'+ranks.map(x=>'<li>'+x+'</li>').join('')+'</ol></section>'+
     '<div class="sheet-actions">'+button('loadout','View unlocks','cup')+'</div>'
 }
-export const info='<h4>An independent Blood XR game</h4><p>Hold My Beer is open source. The world, glassware and characters are built from original geometry. The game uses Blood and Blood XR, with sound effects and trailer music made with OpenAI Sound. Typefaces include B612, DM Sans, Anton and Barlow Condensed.</p>'+
+export const info='<h4>An independent Blood XR game</h4><p>Hold My Beer is open source. The world, glassware and characters are built from original geometry. The game uses Blood and Blood XR, with sound effects and trailer music made with OpenAI Sound. The jukebox plays its tunes from code. Typefaces include B612, DM Sans, Anton and Barlow Condensed.</p>'+
   '<p><a href="https://github.com/nearbycoder/hold-my-beer" target="_blank" rel="noopener">Source and contributions ↗</a> · <a href="https://github.com/nearbycoder/hold-my-beer/blob/main/NOTICE" target="_blank" rel="noopener">Licenses ↗</a></p>'+
   '<h4>Privacy</h4><p>Your settings, local player names, unlocks and records stay in this browser. The site caches game files for offline play. Your browser may grant access to motion and XR inputs. The game uses them in memory and never uploads hand tracking, camera video or room geometry.</p>'+
   '<p>Replay clips are made locally from the virtual game camera. Only you can save or share them. Public daily scores are optional. Check the submission screen for the data that is sent. Hosting providers may keep ordinary request logs.</p>'+

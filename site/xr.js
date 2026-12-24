@@ -2,7 +2,7 @@ import {openSession,supportedModes} from '../host/xr/session.js'
 import {createXRInput} from '../host/xr/input.js'
 import {createQuality} from '../host/xr/adapt.js'
 import * as A from '../host/abi.js'
-import {K,PHASE,S} from './protocol.js'
+import {K,MODE,PHASE,S} from './protocol.js'
 
 export {supportedModes}
 
@@ -43,7 +43,7 @@ export function tabletop(frame,pose,space,source,sim) {
 }
 
 export class Headset {
-  constructor(owner){this.owner=owner;this.lastPulse=0;this.nextFrame=this.frame.bind(this)}
+  constructor(owner){this.owner=owner;this.lastPulse=[0,0];this.nextFrame=this.frame.bind(this)}
   async enter(ar){
     const game=this.owner
     const session=await openSession({
@@ -99,12 +99,14 @@ export class Headset {
         this.place=false
         sim.pad[19]=this.quality.scale<.84?.5:1
         const s=sim.step(dt,1,true)
-        const buzz=s[S.buzz]
-        if(buzz>0&&game.prefs.haptic&&now-this.lastPulse>45){
-          this.input.pulse(s[S.hand],Math.min(1,buzz),buzz>.62?70:32)
-          if(sim.config.mode===3||s[S.notice]===1)this.input.pulse(1-s[S.hand],buzz*.7,28)
-          this.lastPulse=now
+        // Only the hand it happened to feels it.
+        if(game.prefs.haptic)for(const h of [0,1]){
+          const buzz=s[S.buzzLeft+h]
+          if(buzz<=0||now-this.lastPulse[h]<=45)continue
+          this.input.pulse(h,Math.min(1,buzz),buzz>.62?70:32)
+          this.lastPulse[h]=now
         }
+        if(sim.config.mode===MODE.pub&&s[S.pick]!==this.shown){this.shown=s[S.pick];game.screen.poster(this.shown)}
         sim.sync(game.renderer)
         game.renderer.drawXR(sim.x,frame,pose)
         game.afterFrame(now,true)

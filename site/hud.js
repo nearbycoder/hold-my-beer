@@ -6,6 +6,18 @@ import {$,task,hint,clock,percentage} from './ui.js'
 
 const notes=['','Blocked!','Ouch!','Nice dodge!','Caught it! Press Action to throw.','Bullseye!','Switched hands','Buddy’s got it','Catch it!','Thanks, Buddy!','Saved!','Rest your arm','Heads up!','Gate switched','Fixed it!','Wrong fuse','Nice steering','Move your hands closer','Reach for the switch','Served!']
 const tool=(act,label,key,i='')=>'<button data-act="'+act+'" class="hotkey">'+(i?icon(i):'')+'<span>'+label+'</span><kbd>'+key+'</kbd></button>'
+// The first shift on a screen. Keys are the step numbers in game/lesson.blood; the ones about hands never come up here.
+const touch=matchMedia('(pointer:coarse)').matches
+const steps={
+  5:['Keep it level',touch?'Hold Move and slide the glass over the glowing coaster. Keep it there.':'Hold A or D to slide the glass over the glowing coaster. Keep it there.','move'],
+  6:['Now spill some','Drag sideways to tip the glass. Feel how easily it goes? Never do that again.',''],
+  7:['Block the pretzels',touch?'Hold Guard just before a pretzel lands.':'Hold Space just before a pretzel lands.','guard'],
+  8:['Hold the rail',touch?'The floor is shaking! Hold Rail.':'The floor is shaking! Hold Shift.','brace'],
+  9:['Throw a ball',touch?'Slide toward the target, then tap Action.':'Hold A or D to move toward the target, then press E.','use'],
+  10:['Swap hands',touch?'Tap Pass.':'Press Q.','pass'],
+  11:['Trust Buddy',touch?'Tap Buddy. He gives it back. Usually.':'Press F. He gives it back. Usually.','lend'],
+  15:['You’re hired!','Rule one: the world can end. Just don’t spill the beer.',''],
+}
 function text(el,v){if(el.textContent!==v)el.textContent=v}
 const percent=n=>Math.round(n)+'%'
 export class HUD {
@@ -26,6 +38,7 @@ export class HUD {
       '<div class="callout" role="status"></div><div class="action-note"></div><div class="combo"></div>'+
       '<div class="reticle" aria-hidden="true"><i></i><b></b></div>'+
       '<div class="hotbar">'+tools.join('')+'</div><div class="countdown"></div>'
+    if(cfg.mode===MODE.lesson){$('.hotbar',this.node).insertAdjacentHTML('beforeend','<button class="hotkey" data-cmd="step">'+icon('arrow')+' Skip step</button>');$('.objective',this.node).hidden=true;$('.timer',this.node).hidden=true}
     this.pair=pair
     this.solo=solo
     this.cups=[...this.node.querySelectorAll('.liquid-readout')].map(el=>({el,n:$('b',el),bar:$('i',el)}))
@@ -47,6 +60,14 @@ export class HUD {
     this.node.hidden=false
     this.next=0
   }
+  teach(s){
+    const step=steps[s[S.step]]
+    if(!step)return
+    const [title,line,tool]=step,won=s[S.cheer]>0
+    text(this.warning,won?'That’s it!':title+(s[S.wanted]>1?' '+Math.min(s[S.done],s[S.wanted])+'/'+s[S.wanted]:''))
+    text(this.note,won?'':line)
+    for(const b of this.node.querySelectorAll('.hotkey'))b.classList.toggle('wanted',!won&&b.dataset.act===tool&&!!tool)
+  }
   update(now,s,pad){
     if(this.node.hidden||now<this.next)return
     this.next=now+33
@@ -64,6 +85,7 @@ export class HUD {
     text(this.count,waiting?String(Math.max(1,Math.ceil(s[S.count]))):'')
     this.node.classList.toggle('waiting',waiting)
     if(waiting)return
+    if(c.mode===MODE.lesson)return this.teach(s)
     const met=s[S.progress]>=s[S.quota]
     text(this.goal,met?'✓':Math.round(s[S.progress])+'/'+s[S.quota])
     this.goal.classList.toggle('done',met)

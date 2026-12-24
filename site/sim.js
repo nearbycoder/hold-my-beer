@@ -1,6 +1,6 @@
 import * as abi from '../host/abi.js'
 import {Experience,compile} from '../host/core.js'
-import {configure,makePad,S,K,PHASE} from './protocol.js'
+import {configure,makePad,S,K,PHASE,WORDS} from './protocol.js'
 import {glasses} from './catalog.js'
 
 let modulePromise
@@ -40,7 +40,7 @@ export class Simulation {
     this.config=configure(options)
     this.x=Experience.of(module,this.config.data)
     this.pad=makePad()
-    this.state=new Float32Array(80)
+    this.state=new Float32Array(WORDS.state)
     this.seconds=0
     this.refresh()
   }
@@ -49,8 +49,8 @@ export class Simulation {
     if(this.buffer===x.buffer)return
     this.buffer=x.buffer
     // Reserved portion beyond the first 64 scratch words used by mesh sync.
-    this.mail=new Float32Array(x.buffer,x.at.scratch+256,104)
-    this.snapshot=this.mail.subarray(24,104)
+    this.mail=new Float32Array(x.buffer,x.at.scratch+256,WORDS.pad+WORDS.state)
+    this.snapshot=this.mail.subarray(WORDS.pad)
   }
   camera(aspect) {
     const b=this.x.input,s=this.state
@@ -90,12 +90,12 @@ export class Simulation {
     x.input[abi.IN_DT]=dt
     this.refresh()
     this.mail.set(this.pad)
-    x.e.beer_pad(x.h,x.at.scratch+256,24)
+    x.e.beer_pad(x.h,x.at.scratch+256,WORDS.pad)
     this.pad[1]=0
     this.pad[18]=0
     x.frame()
     this.refresh()
-    x.e.beer_status(x.h,x.at.scratch+352,80)
+    x.e.beer_status(x.h,x.at.scratch+256+4*WORDS.pad,WORDS.state)
     this.state.set(this.snapshot)
     return this.state
   }

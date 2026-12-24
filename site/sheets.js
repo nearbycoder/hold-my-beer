@@ -4,7 +4,7 @@ import {campaign} from './campaign.js'
 import {chapters,modes,drinks,glasses,gloves,outfits} from './catalog.js'
 import {MODE} from './protocol.js'
 import {allowed,campaignMax,cleanName} from './progress.js'
-import {setup,settings,gearPicker,routeEditor} from './forms.js'
+import {setup,settings,gearPicker,routeEditor,readout} from './forms.js'
 import {guide,info,records} from './guide.js'
 const titles={levels:'All challenges',modes:'Game modes',settings:'Settings',loadout:'Tap list',controls:'How to play',records:'My stats',setup:'Game setup',info:'Credits & privacy',submit:'Daily Spill'}
 const collections={drink:drinks,glass:glasses,glove:gloves,outfit:outfits}
@@ -44,7 +44,7 @@ export class Sheets {
     })
     this.dialog.addEventListener('input',e=>{
       const el=e.target
-      if(el.type==='range')el.closest('.range').querySelector('output').value=Math.round(el.value*100)+'%'
+      if(el.type==='range')el.closest('.range').querySelector('output').value=readout(el.name,+el.value)
       if(el.name?.startsWith('name'))this.draft.names[Number(el.name.slice(4))]=el.value
     })
     this.dialog.addEventListener('submit',e=>{e.preventDefault();this.click({dataset:{cmd:this.name==='settings'?'preferences':this.name==='submit'?'publish':'launch'}})})
@@ -153,7 +153,8 @@ export class Sheets {
     switch(data.cmd){
       case 'resetpoints':d.course=[];this.drawPoints();break
       case 'undo':d.course.pop();this.drawPoints();break
-      case 'begin':this.dismiss();app.playDefault();break
+      case 'begin':this.dismiss();app.begin();break
+      case 'train':this.dismiss();app.play({mode:MODE.lesson});break
       case 'publish':return app.scores.post(this)
       case 'launch':case 'wear':{
         for(const [name,list] of Object.entries(collections)){
