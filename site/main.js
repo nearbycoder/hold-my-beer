@@ -1,8 +1,9 @@
 import {icon,icons} from './icons.js'
 import {campaign} from './campaign.js'
+import {drinks,glasses,modes} from './catalog.js'
 icons()
 const $=s=>document.querySelector(s)
-const stats=['52 handcrafted challenges','13 game modes','24 drinks','24 containers','100% open source']
+const stats=[campaign.length+' handcrafted challenges',modes.length+' game modes',drinks.length+' drinks',glasses.length+' containers','100% open source']
 const roll='<div>'+stats.map(s=>icon('burst')+s).join('').repeat(2)+'</div>'
 $('#strip').innerHTML=roll+roll
 const featured=[13,39,45,0,28,15,5,42,29,20,26,49]

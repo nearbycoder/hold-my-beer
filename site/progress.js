@@ -1,6 +1,6 @@
 import {defaults,MODE,S} from './protocol.js'
 import {campaign} from './campaign.js'
-import {drinks,glasses,modifiers,gloves,outfits} from './catalog.js'
+import {drinks,glasses,modifiers,gloves,outfits,modes} from './catalog.js'
 
 const fields=[['drink',drinks],['glass',glasses],['glove',gloves],['outfit',outfits]]
 const lists=fields.map(([,a])=>a).concat([modifiers])
@@ -65,7 +65,7 @@ export function sanitized(raw){
   if(p.prefs.noAlcohol&&drinks[p.prefs.drink].alcohol)p.prefs.drink=1
   if(Array.isArray(raw.names))p.names=raw.names.slice(0,8).map(cleanName)
   p.initials=cleanName(raw.initials)
-  if(Array.isArray(raw.records))p.records=raw.records.filter(r=>r&&integer(r.level,campaign.length-1)&&integer(r.mode,12)
+  if(Array.isArray(raw.records))p.records=raw.records.filter(r=>r&&integer(r.level,campaign.length-1)&&integer(r.mode,modes.length-1)
     &&integer(r.score)&&integer(r.rank,7)&&Number.isFinite(r.pct)&&r.pct>=0&&r.pct<=100.001
     &&Number.isFinite(r.seconds)&&Number.isFinite(r.when)&&r.when>0&&r.when<9e15
     &&typeof r.win==='boolean').slice(0,200).map(r=>({...r,player:cleanName(r.player)}))

@@ -83,7 +83,7 @@ export function setup(p,draft){
       const stop=m.id===MODE.campaign&&s.id>locked
       return [s.id,num(s.id+1)+' · '+s.name+(stop?' · Locked':''),stop]
     }),stage.id,day))+'</div>'
-  if(c.mode===MODE.campaign)parts+='<p class="subtle">Campaign unlocks stops in order. Sandbox lets you try all 52 now.</p>'
+  if(c.mode===MODE.campaign)parts+='<p class="subtle">Campaign unlocks stops in order. Sandbox lets you try them all now.</p>'
   if(group)parts+='<section class="block">'+field('Players',select('players',Array.from({length:7},(_,i)=>[i+2,(i+2)+' players']),c.players))+
     '<div class="fields">'+Array.from({length:c.players},(_,i)=>field('Player '+(i+1),'<input type="text" maxlength="16" autocomplete="off" name="name'+i+'" placeholder="Player '+(i+1)+'" value="'+esc(c.names?.[i]??p.names[i]??'')+'">')).join('')+'</div></section>'
   if(c.mode===MODE.coop)parts+='<p>Play together at one keyboard, or give the guard a standard gamepad. The first player uses the pointer and WASD. The second aims with arrows and presses U to guard, O for action and P for the rail.</p>'

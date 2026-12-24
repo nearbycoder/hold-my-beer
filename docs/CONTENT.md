@@ -105,6 +105,10 @@ Add a row to `badges` in `site/progress.js`. The test receives the finished run 
 
 Modes need a row in `modes`, a name in `MODE` in `site/protocol.js` and a constant in `game/rules.blood`. Its end conditions go in `Run.judge` in `game/round.blood`.
 
+## Numbers on the page
+
+Totals in the game come from the catalogs. The headline counts in `index.html` and the README are written by hand, so update them if yours changes one.
+
 ## Tone
 
 The joke is on the situation, never on a group of people or on someone being drunk. Don’t use real brands.

@@ -72,9 +72,9 @@ export class Preview {
   neutral(){this.drag=null;this.x=this.y=0}
   drawMenu(){
     const d=drinks[this.drink],g=glasses[this.glass]
-    const chooser=(name,type,label,option)=>'<div class="chooser"><div class="sub">'+name+' · '+(option.id+1)+' / 24</div><div><strong>'+esc(label)+'</strong><div class="cluster">'+iconButton(type+'-prev','Previous '+type,'back')+iconButton(type+'-next','Next '+type,'arrow')+'</div></div></div>'
+    const chooser=(name,type,label,option,list)=>'<div class="chooser"><div class="sub">'+name+' · '+(option.id+1)+' / '+list.length+'</div><div><strong>'+esc(label)+'</strong><div class="cluster">'+iconButton(type+'-prev','Previous '+type,'back')+iconButton(type+'-next','Next '+type,'arrow')+'</div></div></div>'
     const locked=!this.isOpen()
-    $('#selection').innerHTML=chooser('Drink','drink',d.name,d)+chooser('Vessel','glass',g.name,g)+
+    $('#selection').innerHTML=chooser('Drink','drink',d.name,d,drinks)+chooser('Vessel','glass',g.name,g,glasses)+
       '<p>'+esc(d.note)+'</p><div class="specs"><span>'+g.capacity+' ml</span><span>'+g.mass+' g empty</span><span>'+g.difficulty.toFixed(2)+'× points</span>'+(d.alcohol?'':'<span>Alcohol-free</span>')+'</div>'
     $('#zero').checked=this.app.profile.prefs.noAlcohol
     $('#use-drink').innerHTML=locked?icon('lock')+Math.max(d.unlock,g.unlock)+' stamps':icon('play')+'Play this pour'
