@@ -72,6 +72,8 @@ body.playing{overflow:hidden;overscroll-behavior:none;position:fixed;inset:0}
 .brief{width:min(560px,100%);margin-block:auto;display:grid;gap:15px;justify-items:start}
 .brief h2{font-size:clamp(38px,5vw,72px);margin-bottom:1px}
 .brief .desc{font-size:1.16rem;font-weight:560;text-wrap:pretty}
+.brief .rule{font-size:1rem}
+.brief .rule b{display:block;color:var(--gold);font-size:.8rem}
 .brief .load,.brief .goal,.player-label{display:flex;align-items:center;gap:9px;font-weight:720}
 .brief .load .ico,.brief .goal .ico{color:var(--gold)}
 .player-label{background:var(--gold);color:var(--ink);padding:5px 13px;border-radius:8px}

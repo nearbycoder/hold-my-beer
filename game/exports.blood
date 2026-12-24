@@ -227,6 +227,19 @@ priv fn report(g: Game,rig: bxr.input.Rig,a: Run,mut out: [f32]) {
     out[103] = g.toys.score.to_f32()
     out[104] = g.feel[0]
     out[105] = g.feel[1]
+    // For the ears: what the beer, the room and the crowd are doing right now.
+    out[106] = c.liquid.speed.length()+c.liquid.swell_speed.length()
+    out[107] = c.liquid.edge
+    out[108] = c.liquid.flow
+    out[109] = w.acceleration.y
+    out[110] = a.freeze
+    out[111] = a.heat
+    out[112] = a.cheer
+    out[113] = a.gasp
+    out[114] = a.tally.saves.to_f32()
+    out[115] = a.tally.close.to_f32()
+    out[116] = a.tally.orders.to_f32()
+    out[117] = bit(g.fresh)
 }
 
 /// The floor someone can walk on, as centres and half sizes. Returns how many rectangles there are.

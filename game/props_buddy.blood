@@ -19,6 +19,7 @@ priv fn prBuddyFace(mut s: Stage, mut w: bxr.World) {
         let angle: f32 = if d < 0.0 { -0.31 } else { 0.09 }
         let brow = s.bulb(mut w, 0x80efff, d * 0.039,0.037 - d * 0.004,0.081, 0.041,0.007,0.009)
         s.tilt(mut w, brow, 0.0,0.0,angle)
+        s.fan(brow,FAN_BROW,0.30)
     }
 
     // One eye is permanently a little more convinced than the other.
@@ -26,17 +27,27 @@ priv fn prBuddyFace(mut s: Stage, mut w: bxr.World) {
     s.animate(w, s.parent, 1,0.004,2.71,0.43)
     for d in [-1.0f32,1.0] {
         let h: f32 = if d < 0.0 { 0.046 } else { 0.036 }
-        let _ = s.bulb(mut w, 0x46e4f6, d * 0.037,0.0,0.0, 0.034,h,0.010)
-        let _ = prBead(s, mut w, 0x13243c, v(d * 0.036 - 0.003,-0.001,0.005), v(0.015,h * 0.63,0.005))
-        let _ = prBead(s, mut w, 0xfff9da, v(d * 0.036 - 0.006,0.005,0.008), v(0.007,0.009,0.004),true)
+        let white = s.bulb(mut w, 0x46e4f6, d * 0.037,0.0,0.0, 0.034,h,0.010)
+        let pupil = prBead(s, mut w, 0x13243c, v(d * 0.036,-0.001,0.005), v(0.015,h * 0.63,0.005))
+        let glint = prBead(s, mut w, 0xfff9da, v(d * 0.036 - 0.003,0.005,0.008), v(0.007,0.009,0.004),true)
+        s.fan(white,FAN_WHITE,1.0)
+        s.fan(pupil,FAN_PUPIL,0.007)
+        s.fan(glint,FAN_PUPIL,0.007)
     }
     s.parent = head
     let smile = prMesh(mut w, "beer.prop.grin", || bxr.geo.tube([
         v(-0.025,-0.022,0.0),v(-0.015,-0.029,0.0),v(-0.003,-0.031,0.0),
         v(0.013,-0.029,0.0),v(0.026,-0.024,0.0),v(0.034,-0.015,0.0)
     ], 0.0036, 8))
-    let _ = s.part(mut w, smile, s.neon, 0x56eaf9, v(0.0,0.0,0.084), math.Vec3.ONE)
-    let _ = s.lamp(mut w, 0xffefd0, 0.011,-0.026,0.085, 0.010,0.009,0.006)
+    let grin = s.part(mut w, smile, s.neon, 0x56eaf9, v(0.0,0.0,0.084), math.Vec3.ONE)
+    let tooth = s.lamp(mut w, 0xffefd0, 0.011,-0.026,0.085, 0.010,0.009,0.006)
+    let laugh = s.bulb(mut w, 0x56eaf9, 0.003,-0.030,0.083, 0.048,0.026,0.006)
+    let oh = s.bulb(mut w, 0x56eaf9, 0.002,-0.032,0.083, 0.020,0.026,0.006)
+    s.fan(grin,FAN_CALM)
+    s.fan(tooth,FAN_CALM)
+    s.fan(laugh,FAN_LAUGH)
+    s.fan(oh,FAN_OH)
+
 
     let _ = s.can(mut w, 0x372645, -0.023,0.066,-0.007, 0.034,0.013,0.034)
     let helmet = s.group(mut w, -0.023,0.069,-0.007)

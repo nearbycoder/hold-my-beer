@@ -29,6 +29,17 @@ struct Game {
     fraction: f32 = 0.0
     idle: f32 = 0.0
     tail: f32 = 0.0
+    /// Seconds since the verdict. The room and the confetti carry on.
+    after: f32 = 0.0
+    chat: Chat
+    party: Party
+    /// A clean glass has come down the bar.
+    fresh: bool = false
+    /// How far the lights have gone down for a freeze.
+    dim: f32 = 0.0
+    sun: math.Vec3 = math.Vec3.ONE
+    /// A quicker countdown for anyone who grabs the next glass.
+    eager: bool = false
     ending: f32 = 0.0
     lost_tracking: f32 = 0.0
     buttons: u32 = 0
@@ -82,8 +93,12 @@ fn setup(mut w: bxr.World,r: Rules,data: [f32]) -> Game {
     w.set_shown(cursor,false)
     let film = Film.new()
     let run = Run.new(r)
+    let talks = !r.chill()
+    let chat = Chat.new(mut w,mut s,if talks { signs.page(2) } else { "" },if talks { signs.page(3) } else { "" })
+    let party = Party.new(mut w,s)
+    s.seat_fans(w)
     Game { rules:r,tracker:bxr.input.Tracker.new(),run,pilot: Pilot {selected:r.hand},stage:s,
-        bar,signs,desk,coach,legs,toys,pick:r.pick,play:r.play,shade,cursor,mist:Mist {},film,scene_lamp:w.env.lamp }
+        bar,signs,desk,coach,legs,toys,pick:r.pick,play:r.play,shade,cursor,mist:Mist {},film,scene_lamp:w.env.lamp,chat,party,sun:w.env.sun_color }
 }
 
 fn Game.reset(mut g: Game,skip: bool) {
@@ -97,8 +112,11 @@ fn Game.reset(mut g: Game,skip: bool) {
     g.pilot.selected = g.rules.hand
     g.phase = if skip || g.rules.mode == LESSON { LIVE } else { COUNT }
     g.tail = 0.0
+    g.after = 0.0
     g.ending = 0.0
-    g.count = if skip { 0.0 } else { 2.55 }
+    g.count = if skip { 0.0 } else if g.eager { 1.4 } else { 2.55 }
+    g.eager = false
+    g.fresh = false
     g.round += 1
     g.lost_tracking = 0.0
     g.sound |= S_POUR
@@ -205,7 +223,7 @@ fn Game.reach(mut g: Game,dt: f32) {
         }
         return
     }
-    if phase == RESULT { return }
+    if phase == RESULT { g.refill(dt); return }
     let ready = true
     for i in 0..(if pair { 2u64 } else { 1u64 }) {
         let c = g.run.cups[i]
@@ -236,6 +254,47 @@ fn Game.reach(mut g: Game,dt: f32) {
     if !pair { g.rules.hand = cups[0].owner }
     g.reset(false)
     for i in 0..2u64 { g.run.cups[i].at = cups[i].at }
+}
+
+/// The bar never leaves you standing there. A full glass slides over, and
+/// taking it is the next round: the same stop after a mess, the next one after a win.
+fn Game.refill(mut g: Game,dt: f32) {
+    if g.rules.pair() || g.rules.chill() || g.after < 1.15 { return }
+    let s = side(g.rules.hand)
+    if !g.fresh {
+        g.fresh = true
+        let c = Cup.new(g.rules.glasses[0],g.rules.recipe,g.rules.hand,false)
+        c.active = true
+        c.stand(s*0.64,-0.54)
+        g.run.cups[1] = c
+        g.sound |= S_POUR
+        return
+    }
+    let c = g.run.cups[1]
+    let from = c.at.x
+    c.at.x = mix(c.at.x,s*0.125,sat(dt*4.2))
+    // It leans back as it stops, and so does the beer.
+    let pull = (c.at.x-from)/std.f32.max(dt,0.004)
+    let full = c.liquid.ml
+    let _ = c.liquid.step(c.glass,g.rules.recipe,v(std.f32.clamp(pull*0.10,-0.10,0.10),1.0,0.0).normalize_or_zero(),1.0,g.idle,std.f32.min(dt,0.02))
+    c.liquid.ml = full
+    c.liquid.wet = 0.0
+    g.run.cups[1] = c
+    if g.after < 1.7 { return }
+    for h in 0..2u32 {
+        if !g.pilot.palms[h.to_u64()].takes(c) { continue }
+        g.sound |= S_GRAB
+        g.buzz(h,0.6)
+        if g.run.tally.success { g.leaving = NEXT; g.run.cups[1].at = v(0.0,-3.0,0.0); return }
+        g.rules.hand = h
+        g.eager = true
+        g.reset(false)
+        c.transfer(h)
+        g.run.cups[0].at = c.at
+        g.pilot.settle(h)
+        g.pilot.selected = h
+        return
+    }
 }
 
 fn Game.commands(mut g: Game) {
@@ -309,9 +368,13 @@ fn Game.tick(mut g: Game,dt: f32) {
             g.run.cups[1].loss = 0.0
             g.mist.step(mut g.run,g.rules,dt*0.45)
         }
+        g.after += dt
+        g.run.cheer = std.f32.max(0.0,g.run.cheer-dt)
+        g.run.gasp = std.f32.max(0.0,g.run.gasp-dt)
         return
     }
-    g.fraction += dt
+    // The moment it breaks lasts longer than it should.
+    g.fraction += dt*(if g.ending > 0.55 { 0.30 } else { 1.0 })
     g.run.sound = 0
     g.run.pulse = 0.0
     g.run.hands = [0.0,0.0]
@@ -349,8 +412,16 @@ fn Game.tick(mut g: Game,dt: f32) {
 
 fn Game.paint(mut g: Game,mut w: bxr.World,run: Run,p: Pilot,m: Mist) {
     let a = run
-    if g.phase == READY || g.phase == COUNT { a.time = g.idle }
+    if g.phase == READY || g.phase == COUNT { a.time = g.idle; a.show = g.idle }
+    if g.phase == RESULT { a.show += g.after }
+    a.talk = if g.chat.left > 0.4 && g.phase != CINEMA && g.chat.pop < 2.4 { 1.0 } else { 0.0 }
+    if g.phase == READY || g.phase == COUNT || g.phase == RESULT { a.time = g.idle }
     g.stage.frame(mut w,g.rules,a,p)
+    a.time = if g.phase == READY || g.phase == COUNT { g.idle } else { run.time }
+    // Everybody holds their breath, and so do the lights.
+    g.dim += ((if a.freeze > 0.0 { 1.0f32 } else { 0.0f32 })-g.dim)*0.12
+    w.env.sun_color = g.sun.mul(math.Vec3.ONE.lerp(v(0.34,0.46,0.72),g.dim))
+    g.party.draw(mut w,if g.phase == RESULT && run.tally.success { g.after } else { 0.0 })
     let locating = p.ar && !g.placed
     w.set_shown(g.stage.root,!locating)
     w.set_shown(g.bar.root,!locating)
@@ -364,7 +435,10 @@ fn Game.paint(mut g: Game,mut w: bxr.World,run: Run,p: Pilot,m: Mist) {
     let shown = g.rules
     if p.xr && (g.phase == PAUSED || g.phase == RESULT) { shown.job = 99 }
     g.bar.frame(mut w,shown,a,p,m,g.rules.cheap || g.pad.quality < 0.6)
-    let scene = Scene { phase: g.phase,count: g.count,placed: g.placed || !p.ar,pick: g.pick,play: g.play,lesson: g.lesson,fitting: g.fitting,head: g.legs.head,off_stool: p.xr && !p.ar && g.legs.away > 0.85,bare: g.tracker.hands[0].source == .Hand || g.tracker.hands[1].source == .Hand }
+    let speaker = g.bar.buddy
+    g.chat.draw(mut w,speaker,if p.xr { g.legs.head } else { v(0.0,1.5,0.3) },!locating && g.phase != CINEMA)
+    let play_side = if g.rules.chill() { 0.0 } else { run.work.side.to_f32()*(if g.rules.job == 8 { -1.0 } else { 1.0 }) }
+    let scene = Scene { now: g.idle,fresh: g.fresh,done: g.idle-g.after,play_side,phase: g.phase,count: g.count,placed: g.placed || !p.ar,pick: g.pick,play: g.play,lesson: g.lesson,fitting: g.fitting,head: g.legs.head,off_stool: p.xr && !p.ar && g.legs.away > 0.85,bare: g.tracker.hands[0].source == .Hand || g.tracker.hands[1].source == .Hand }
     g.signs.draw(mut w,scene,run,g.rules,p)
     g.signpost(mut w)
     g.toys.draw(mut w,g.idle)
@@ -422,5 +496,7 @@ fn update(mut g: Game,mut w: bxr.World,f: bxr.input.Frame) {
         g.paint(mut w,run,pilot,mist)
     }
     g.coach(mut w,dt)
+    let heard = g.run
+    g.chat.listen(mut w,heard,g.rules,g.phase,g.round,dt)
 }
 

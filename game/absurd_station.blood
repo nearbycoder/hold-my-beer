@@ -3,6 +3,7 @@ namespace beer
 
 priv fn stationPilot(mut s: Stage, mut w: bxr.World) {
     let deck = s.group(mut w,-1.166,1.271,-3.993)
+    s.fan(s.parent,FAN_BODY)
     s.tilt(mut w,s.parent,-0.091,0.348,-0.676)
     s.animate(w,s.parent,5,0.209,0.876,0.47)
     s.animate(w,s.parent,0,0.157,1.548,0.37)
@@ -42,6 +43,7 @@ priv fn stationPilot(mut s: Stage, mut w: bxr.World) {
 
 priv fn stationBot(mut s: Stage, mut w: bxr.World) {
     let deck = s.group(mut w,1.359,1.47,-3.904)
+    s.fan(s.parent,FAN_BODY)
     s.tilt(mut w,s.parent,-0.161,-0.337,0.312)
     s.animate(w,s.parent,0,0.211,1.399,1.661)
     s.animate(w,s.parent,5,0.164,1.381,1.971)

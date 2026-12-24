@@ -91,6 +91,7 @@ priv fn tr_express(mut s: Stage, mut w: bxr.World) {
 
 priv fn tr_inspector(mut s: Stage, mut w: bxr.World) {
     let station = s.group(mut w, -1.93, 1.46, -4.28)
+    s.fan(s.parent,FAN_BODY)
     s.tilt(mut w, s.parent, 0.0, 0.322, 0.0)
     s.animate(w, s.parent, 0, 0.103, 2.4, 0.26)
     let _ = s.ball(mut w, 0xfba938, 0.0, -0.22, 0.0, 0.71, 0.74, 0.573)

@@ -20,6 +20,7 @@ export function brief(g,paused=false){
     (g.party?'<div class="player-label">'+icon('group')+' '+esc(g.party.current)+' · Turn '+(g.party.rounds.length+1)+' of '+g.party.players.length+'</div>':'')+
     '<p class="desc">'+esc(paused?'Your drink is safe. The universe will wait.':s.brief)+'</p>'+
     '<div class="load">'+icon('cup')+' '+esc(drink.name)+' · '+esc(glass.name)+'</div>'+
+    (cfg.mode===MODE.chill?'':'<p class="rule"><b>House rule</b> '+esc(s.twist)+'</p>')+
     '<p class="mission">'+mission(cfg)+'</p>'+
     (goal?'<div class="goal">'+icon('star')+' '+(cfg.mode===MODE.delivery?'Goal':'Bonus')+' · '+esc(goal)+'</div>':'')+
     '<div class="tips">'+(pair?'<b>Drag</b> each side to tilt. Use <b>WASD</b> to dodge with the main glass and <b>arrows</b> for the other.':coop?'<b>P1</b> · Drag to balance, WASD to move. <b>P2</b> · Arrows to aim, U to guard, O for action, P for the rail.':
@@ -60,10 +61,10 @@ export function report(g){
     '<h2>'+title+'</h2><p class="incident">'+esc(incident)+'</p><div class="rating"><strong>'+r.pct.toFixed(1)+'<small>%</small></strong>'+
     '<div><b>'+fmt(r.score)+' pts</b><span>'+ranks[r.rank]+'</span></div></div>'+
     '<dl class="facts">'+line('Spilled',r.ml.toFixed(1)+' ml')+line('Time',r.seconds.toFixed(1)+' s')+line('Glass',Math.round(r.health)+'%')+
-    line('Avoided',shots)+line('Catches',r.catches)+line('Style',r.style)+'</dl>'+
+    line('Avoided',shots)+line('Saves',r.saves)+line('Close calls',r.close)+'</dl>'+
     '<details><summary>Full damage assessment</summary><dl class="facts">'+
     line('Blocked',r.blocked)+line('Hits',r.hits)+line('Dodged',r.avoided)+line('Pours',r.pours)+line('Peak tilt',Math.round(Math.atan(r.peak)*180/Math.PI)+'°')+
-    line('Best streak',r.combo)+line('Passes',r.passed)+line('Juggles',r.juggled)+line('Saved drops',r.recovered)+'</dl></details>'+
+    line('Best streak',r.combo)+line('Catches',r.catches)+line('Style',r.style)+line('Orders obeyed',r.orders)+line('Passes',r.passed)+line('Juggles',r.juggled)+line('Saved drops',r.recovered)+'</dl></details>'+
     '<div class="stamps">'+icon(r.bonus?'star':'cup')+' '+(r.bonus?'Bonus earned':'Bonus missed')+(awards.stamps?' · +'+awards.stamps+' house stamp'+(awards.stamps>1?'s':''):'')+'</div>'+
     (rewards.length?'<p class="earned">Unlocked '+rewards.join(' · ')+'</p>':'')+
     (party?'<ol class="rounds">'+party.standings().map((x,i)=>'<li><b>'+esc(x.player)+'</b> '+(party.mode===MODE.versus?x.pct.toFixed(2)+'%':fmt(x.score)+' pts')+(i===0&&party.done?' · Winner!':'')+'</li>').join('')+'</ol>':'')+

@@ -3,6 +3,7 @@ namespace beer
 
 priv fn marketGhoul(mut s: Stage, mut w: bxr.World, skin: u32, shirt: u32, clerk: bool, phase: f32) {
     let ribs = s.group(mut w,0.0,0.0,0.0)
+    s.fan(s.parent,FAN_BODY)
     s.animate(w,s.parent,5,0.104,1.959,phase)
     s.ball(mut w,shirt,0.0,0.037,0.0,0.758,0.909,0.475)
     s.can(mut w,skin,0.0,0.453,0.0,0.228,0.351,0.209)

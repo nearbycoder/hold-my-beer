@@ -95,6 +95,8 @@ fn tr_gallery(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, count: u64
         let yy = y + std.f32.sin(k * 3.7) * 0.07
         let face = skin[(i * 3 + count) % 4]
         let shirt = colors[(i * 4 + count) % 7]
+        let bench = s.group(mut w, 0.0, 0.0, 0.0)
+        s.fan(s.parent,FAN_BODY,1.3+0.4*std.f32.sin(k*5.1))
         let _ = s.ball(mut w, shirt, xx, yy - 0.19, z, 0.51, 0.64, 0.34)
         let _ = s.ball(mut w, face, xx, yy + 0.19, z + 0.03, 0.34, 0.4, 0.35)
         if hats || i % 3 == 0 {
@@ -113,6 +115,7 @@ fn tr_gallery(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, count: u64
             s.animate(w, s.parent, 5, 0.55, 3.2 + 0.12 * k, k * 2.8)
             s.parent = owner
         }
+        s.parent = bench
     }
     let _ = s.box(mut w, 0xbe3547, x, y - 0.28, z + 0.302, half * 2.0 + 0.25, 0.36, 0.085)
     let _ = s.lamp(mut w, 0xffbc49, x, y - 0.108, z + 0.35, half * 2.0 + 0.25, 0.037, 0.03)

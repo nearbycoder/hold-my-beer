@@ -39,6 +39,35 @@ struct Bar {
     hint: bxr.Entity
     icon: bxr.Entity
     course: Vec<bxr.Entity>
+    pole: bxr.Entity
+    below: bxr.Entity
+    above: bxr.Entity
+}
+
+/// Striped, as wide as the bar, with an arrow for each way past it.
+priv fn pole_model(mut s: Stage,mut w: bxr.World) -> (bxr.Entity,bxr.Entity,bxr.Entity) {
+    let old = s.group(mut w,0.0,1.3,-4.0)
+    let pole = s.parent
+    for i in 0..11u64 {
+        let part = s.coin(mut w,if i%2 == 0 { 0xff3b2c } else { 0xfff4dc },(i.to_f32()-5.0)*0.165,0.0,0.0,0.052,0.166,0.052)
+        s.tilt(mut w,part,0.0,0.0,1.5708)
+    }
+    for side in [-1.0f32,1.0] { let _ = s.ball(mut w,0xffc23d,side*0.93,0.0,0.0,0.10,0.10,0.10) }
+    let arrows = [pole; 2]
+    for k in 0..2u64 {
+        let up = if k == 0 { -1.0f32 } else { 1.0f32 }
+        let _ = s.group(mut w,0.0,0.0,0.0)
+        arrows[k] = s.parent
+        for i in 0..3u64 {
+            let tip = s.part(mut w,s.tip,s.neon,if k == 0 { 0xffb02e } else { 0x5dff8f },v((i.to_f32()-1.0)*0.30,up*0.115,0.0),v(0.070,0.085,0.024))
+            s.tilt(mut w,tip,0.0,0.0,if k == 0 { std.f32.PI } else { 0.0 })
+            s.animate(w,tip,0,0.022,9.0,0.0)
+        }
+        s.parent = pole
+    }
+    s.parent = old
+    w.set_shown(pole,false)
+    (pole,arrows[0],arrows[1])
 }
 
 priv fn counter(mut s: Stage,mut w: bxr.World,r: Rules) -> bxr.Entity {
@@ -176,6 +205,7 @@ fn Bar.new(mut w: bxr.World,mut s: Stage,r: Rules) -> Bar {
         guide.push(e)
     }
     let robot = make_buddy(mut s,mut w)
+    let (pole,below,above) = pole_model(mut s,mut w)
     let gate = gate_model(mut s,mut w)
     let lever = s.bulb(mut w,0x76ff5e,0.0,1.28,-0.62,0.066,0.066,0.066)
     let switchboard = console_model(mut s,mut w)
@@ -193,7 +223,7 @@ fn Bar.new(mut w: bxr.World,mut s: Stage,r: Rules) -> Bar {
     let spill: Vec<bxr.Entity> = []
     for _ in 0..DROPS { spill.push(child_at(mut w,root,drop,kit.liquid)) }
     let marks: Vec<bxr.Entity> = []
-    for _ in 0..SPOTS { marks.push(child_at(mut w,root,s.drum,kit.liquid)) }
+    for _ in 0..SPOTS { marks.push(child_at(mut w,root,kit.pool,kit.puddle)) }
     let gauge = s.halo(mut w,0x72ffc1,0.0,1.10,-0.64,0.118,0.055,0.118)
     let catch_ring = s.halo(mut w,0x63fabb,0.0,1.384,-0.54,0.17,0.14,0.17)
     let surround = s.halo(mut w,0xffb124,0.0,1.36,-0.61,0.20,0.20,0.20)
@@ -209,12 +239,12 @@ fn Bar.new(mut w: bxr.World,mut s: Stage,r: Rules) -> Bar {
     }
     s.parent = before
     Bar { root,table,rail,kit,first,second,gloves,live,bowl,props,guide,robot,gate,lever,switchboard,
-        bullseye,destination,marker,portal,wedge,drop,shade,shadow,spill,marks,gauge,catch_ring,surround,hint,icon,course }
+        bullseye,destination,marker,portal,wedge,drop,shade,shadow,spill,marks,gauge,catch_ring,surround,hint,icon,course,pole,below,above }
 }
 
 priv fn place_cup(mut view: GlassView,mut w: bxr.World,kit: BarKit,c: Cup,r: Rules,t: f32,cheap: bool) {
     view.swap(mut w,kit,c.glass)
-    view.draw(mut w,c.glass,r.recipe,c.liquid,c.at,c.rot,t,c.active && c.owner != SHARDS,r.mod(GHOST),
+    view.draw(mut w,kit,c.glass,r.recipe,c.liquid,c.at,c.rot,t,c.active && c.owner != SHARDS,r.mod(GHOST),
         if r.mod(BIG_ICE) { 1.8 } else { 1.0 },cheap)
 }
 
@@ -262,7 +292,10 @@ priv fn post_of(r: Rules,a: Run,p: Pilot) -> math.Vec3 {
     if r.mode == LESSON && r.job == 5 { return v(if a.work.side < 0 { 0.74 } else { -0.62 },1.40,-1.05) }
     if r.mode == LESSON { return v(-0.47,1.43,-1.03) }
     if r.mode == PUB { return v(-0.56,1.37,-0.90) }
-    v(flank*0.425,1.405,-0.963)
+    if r.job == 8 { return v(flank*0.425,1.405,-0.963) }
+    // Everyone's better half: across from the free hand, where the work isn't.
+    if a.director.weather.kind == BOT { return v(-a.work.side.to_f32()*0.34,1.42,-0.84) }
+    v(-a.work.side.to_f32()*0.62,1.300,-0.955)
 }
 
 fn Bar.hazards(mut bar: Bar,mut w: bxr.World,a: Run,r: Rules,p: Pilot) {
@@ -291,7 +324,13 @@ fn Bar.hazards(mut bar: Bar,mut w: bxr.World,a: Run,r: Rules,p: Pilot) {
         w.set_scale(bar.surround,math.Vec3.splat(k*b.scale))
         w.set_color(bar.surround,tint(if p.guard && work.arm_rest <= 0.0 { 0x6cffad } else { 0xff5720 }))
     }
-    let robot = work.hoot > 0.0 || a.cups[0].owner == ROBOT || r.job == 8 || weather.kind == BOT || r.mode == LESSON || r.mode == PUB
+    let robot = work.hoot > 0.0 || a.cups[0].owner == ROBOT || r.job == 8 || weather.kind == BOT || !r.preview
+    w.set_shown(bar.pole,a.bar.live)
+    if a.bar.live {
+        w.set_pos(bar.pole,v(0.0,a.bar.y,a.bar.z))
+        w.set_shown(bar.below,!a.bar.over && !a.bar.passed)
+        w.set_shown(bar.above,a.bar.over && !a.bar.passed)
+    }
     w.set_shown(bar.robot,robot)
     if robot {
         let post = if bar.lead.y > 0.0 { bar.lead } else { post_of(r,a,p) }

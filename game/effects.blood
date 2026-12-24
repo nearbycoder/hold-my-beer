@@ -2,7 +2,7 @@
 /// splats when they land and can be picked back up in weightless play.
 namespace beer
 
-const DROPS: u64 = 72
+const DROPS: u64 = 96
 const SPOTS: u64 = 28
 
 @derive(Copy)
@@ -14,6 +14,10 @@ struct Drop {
     shard: bool = false
     age: f32 = 0.0
     ml: f32 = 0.0
+    /// Poured in the same breath as the one before it: together they are one stream.
+    link: bool = false
+    /// Too small to leave a mark or splash again.
+    fine: bool = false
 }
 
 @derive(Copy)
@@ -25,7 +29,7 @@ struct Stain {
 
 @derive(Copy)
 struct Mist {
-    drops: [Drop; 72] = [Drop {}; 72]
+    drops: [Drop; 96] = [Drop {}; 96]
     stains: [Stain; 28] = [Stain {}; 28]
     index: u64 = 0
     count: u64 = 0
@@ -33,9 +37,22 @@ struct Mist {
     budget: [f32; 2] = [0.0f32,0.0]
     recaptured: u32 = 0
     trace: f32 = 0.0
+    /// Since each glass last let go of a drop.
+    gap: [f32; 2] = [9.0f32,9.0]
 }
 
 fn Mist.mark(mut m: Mist,where: math.Vec3,radius: f32,hand: u32) {
+    if hand == 2 {
+        // Landing in a puddle makes it a bigger puddle.
+        for i in 0..SPOTS {
+            let s = m.stains[i]
+            if s.hand == 2 && s.size > 0.0 && (s.at.y-where.y).abs() < 0.01 && std.f32.hypot(s.at.x-where.x,s.at.z-where.z) < s.size*0.36 {
+                s.size = std.f32.min(0.17,std.f32.sqrt(s.size*s.size+radius*radius*0.8))
+                m.stains[i] = s
+                return
+            }
+        }
+    }
     m.stains[m.count] = Stain { at: where, size: radius, hand }
     m.count = (m.count+1)%SPOTS
 }
@@ -44,36 +61,51 @@ fn Mist.burst(mut m: Mist,c: Cup,slot: u64,cheap: bool) {
     let broken = c.owner == SHARDS
     let origin = if broken { c.at } else { c.source() }
     m.budget[slot] += c.loss
-    let pieces = if broken { if cheap { 40u64 } else { 66u64 } } else { std.f32.min(9.0,m.budget[slot]*(if cheap { 0.45 } else { 1.07 })).to_u64() }
-    if pieces == 0 { return }
-    let ml = if !broken && slot == 0 { m.budget[slot]/pieces.to_f32() } else { 0.0 }
+    if !broken {
+        // A steady stream, one link every sixtieth of a second, with a few drops flung wide of it.
+        if m.gap[slot] < 0.016 || m.budget[slot] < 0.05 { return }
+        let link = m.gap[slot] < 0.045
+        m.gap[slot] = 0.0
+        let wide = std.f32.min(if cheap { 1.0 } else { 3.0 },m.budget[slot]*0.75).to_u64()
+        let ml = if slot == 0 { m.budget[slot]/(wide+1).to_f32() } else { 0.0 }
+        let r = std.f32.clamp(std.f32.sqrt(m.budget[slot]*60.0*0.0000005),0.0026,0.0105)
+        m.budget[slot] = 0.0
+        let dir = c.rot.mul_vec3(v(c.liquid.direction.x,0.0,c.liquid.direction.y))
+        let push = std.f32.min(1.0,0.20+c.liquid.speed.length()*0.055)
+        let from = c.vel.scale(0.75).add(dir.scale(push)).add(v(0.0,0.10+0.30*push,0.0))
+        for i in 0..wide+1 {
+            let main = i == 0
+            let scatter = v(m.dice.roll()-0.5,m.dice.roll()-0.12,m.dice.roll()-0.5).scale(if main { 0.05 } else { 0.95 })
+            m.drops[m.index] = Drop { at: origin,vel: from.add(scatter),radius: if main { r*1.45 } else { 0.0022+0.0050*sq(m.dice.roll()) },life: 2.4,ml,link: main && link }
+            m.index = (m.index+1)%DROPS
+        }
+        if m.trace <= 0.0 {
+            m.mark(v(0.054*side(c.last),-0.04*m.dice.roll(),0.044),0.008+0.012*m.dice.roll(),c.last)
+            m.trace = 0.21
+        }
+        return
+    }
+    let pieces = if cheap { 40u64 } else { 66u64 }
     m.budget[slot] = 0.0
-    let dir = c.liquid.direction
-    let out = c.rot.mul_vec3(v(dir.x,0.46,dir.y)).scale(0.41)
     for i in 0..pieces {
-        let shard = broken && i%2 == 0
+        let shard = i%2 == 0
         let s = m.dice.roll()
         let scatter = v(m.dice.roll()-0.5,m.dice.roll()-0.29,m.dice.roll()-0.5)
-        let at = if broken {
-            // The whole vessel lets go at once, not just its middle.
-            origin.add(c.rot.mul_vec3(v(scatter.x*c.glass.rim*2.0,(m.dice.roll()-0.45)*c.glass.height,scatter.z*c.glass.rim*2.0)))
-        } else { origin }
-        let velocity = if broken { scatter.scale(if shard { 2.5 } else { 1.7 }).add(v(0.0,0.42,0.0)) } else { out.add(scatter.scale(1.13)).add(c.vel.scale(0.55)) }
+        // The whole vessel lets go at once, not just its middle.
+        let at = origin.add(c.rot.mul_vec3(v(scatter.x*c.glass.rim*2.0,(m.dice.roll()-0.45)*c.glass.height,scatter.z*c.glass.rim*2.0)))
+        let velocity = scatter.scale(if shard { 2.5 } else { 1.7 }).add(v(0.0,0.42,0.0))
         m.drops[m.index] = Drop {
-            at, vel: velocity, radius: if shard { 0.017+0.036*s } else if broken { 0.007+0.02*s*s } else { 0.004+0.011*s },
-            life: 2.85, shard, ml
+            at, vel: velocity, radius: if shard { 0.017+0.036*s } else { 0.004+0.013*s*s },
+            life: 2.85, shard
         }
         m.index = (m.index+1)%DROPS
-    }
-    if m.trace <= 0.0 {
-        m.mark(v(0.054*side(c.last),-0.04*m.dice.roll(),0.044),0.008+0.012*m.dice.roll(),c.last)
-        m.trace = 0.21
     }
 }
 
 fn Mist.step(mut m: Mist,mut a: Run,r: Rules,dt: f32) {
     m.trace = std.f32.max(0.0,m.trace-dt)
     for k in 0..2u64 {
+        m.gap[k] = std.f32.min(9.0,m.gap[k]+dt)
         if a.cups[k].active && a.cups[k].loss > 0.0 { m.burst(a.cups[k],k,r.cheap) }
     }
     let g = a.director.weather.gravity
@@ -101,7 +133,14 @@ fn Mist.step(mut m: Mist,mut a: Run,r: Rules,dt: f32) {
             d.at.y = floor+0.0015
             if d.shard && d.vel.y < -0.8 { d.vel.y *= -0.34; d.vel.x *= 0.65; d.vel.z *= 0.65 }
             else {
-                if !d.shard { m.mark(d.at,d.radius*4.3,2) }
+                if !d.shard && !d.fine {
+                    m.mark(d.at,d.radius*(if d.link { 5.0 } else { 4.4 }),2)
+                    if d.vel.y < -1.2 && !r.cheap && i%2 == 0 {
+                        // A crown of spray that is gone before you look.
+                        m.drops[m.index] = Drop { at: d.at.add(v(0.0,0.004,0.0)),vel: v(1.3*(m.dice.roll()-0.5),0.55+0.6*m.dice.roll(),1.3*(m.dice.roll()-0.5)),radius: 0.0025+0.003*m.dice.roll(),life: 0.6,fine: true }
+                        m.index = (m.index+1)%DROPS
+                    }
+                }
                 d.life = 0.0
             }
         }
@@ -119,6 +158,9 @@ test "a large spill uses a bounded pool and leaves marks after landing" {
         m.step(mut a,rules,TICK)
     }
     assert m.index < DROPS && m.count < SPOTS && m.stains[0].size > 0.0
+    let joined = 0u64
+    for d in m.drops { if d.link { joined += 1 } }
+    assert joined > 5
     let landed = false
     for spot in m.stains { if spot.hand == 2 && spot.size > 0.0 { landed = true } }
     assert landed

@@ -20,6 +20,7 @@ priv fn edSkyline(mut s: Stage, mut w: bxr.World, z: f32) {
 
 priv fn edBot(mut s: Stage, mut w: bxr.World, x: f32, z: f32, d: f32) {
     let old = s.group(mut w, x,0.0,z)
+    s.fan(s.parent,FAN_BODY)
     let shell: u32 = if d < 0.0 { 0x147f85 } else { 0xc3491a }
     let eyes: u32 = if d < 0.0 { 0x15eac1 } else { 0xffba21 }
     let metal: u32 = 0x222541

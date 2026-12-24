@@ -5,6 +5,14 @@ import {badges} from './progress.js'
 import {campaign} from './campaign.js'
 
 const tips={
+  Orders:[
+    ['House rules','Every stop moves the glass in its own way, and Buddy tells you how before it starts. Learn the rhythm and lean against it.'],
+    ['Duck it under!','A striped pole is coming at glass height. Lower the glass below it. Press S, or drag Move down.'],
+    ['Lift it over!','The same pole, lower. Raise the glass above it. Press W, or drag Move up.'],
+    ['Freeze!','Everything stops, music too. Keep the glass still until it starts again.'],
+    ['Hot glass!','It glows and buzzes harder and harder. Swap hands before it jumps out of yours. Press Q, or tap Pass.'],
+    ['Saves & close calls','Bring the beer to the very rim and back without losing any, or let something miss by a finger. Both pay, and both feed your streak.'],
+  ],
   Desktop:[
     ['Drag the scene','Tilt the drink. Release to return to level. Aim the white dot at the gold ring to oppose the current force.'],
     ['W A S D','Move the glass without tipping it. Slide above a coaster and hold steady to serve.'],
@@ -35,7 +43,7 @@ const tips={
     ['Buttons','There are no floating menus. Everything you can choose is a button on the counter, and you push it with your hand. Pointing and pulling the trigger works too.'],
     ['Walking','Left stick walks, right stick turns. Push the right stick forward and let go to teleport. With bare hands, swing your arms to walk, make an L and close it to teleport, and lean a raised thumb to turn. The whole room is yours: throw balls at the target, slap the jukebox and see how far you are on the map.'],
     ['Height and reach','Push FIT ME, then pull the red handle to bring the bar to your height. Hold both arms out and the game learns how long they are. Both are remembered.'],
-    ['Breaks','Push BREAK or the B, Y or menu button. Pick the glass up again to carry on. Putting a controller down pauses too.'],
+    ['Breaks','Push BREAK or the B, Y or menu button. Pick the glass up again to carry on. After a round a fresh glass slides down the bar: grab it to try again, or to go to the next stop. Putting a controller down pauses too.'],
     ['Tabletop','In mixed reality the bar stands on your own table. Look at a clear table and confirm the green ring. An amber ring means it will float.'],
     ['Comfort','The view never moves by itself. Turning, walking or teleporting, how far the edges close in and the miniature bar are in Settings. Take a break if you feel unwell.']
   ],

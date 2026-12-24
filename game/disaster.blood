@@ -76,8 +76,10 @@ fn dz_eyes(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, gap: f32, d: 
         let px = a + (gaze - side * 0.075) * d
         let py = y + up * d
         let _ = s.ball(mut w, 0xfff9e9, a,y,z, d,d*1.17,d*0.68)
-        let _ = s.ball(mut w, 0x211735, px,py,z+d*0.315, d*0.50,d*0.67,d*0.22)
-        let _ = s.bulb(mut w, 0xffffff, px-d*0.095,py+d*0.13,z+d*0.41, d*0.16,d*0.16,d*0.09)
+        let eye = s.ball(mut w, 0x211735, px,py,z+d*0.315, d*0.50,d*0.67,d*0.22)
+        let glint = s.bulb(mut w, 0xffffff, px-d*0.095,py+d*0.13,z+d*0.41, d*0.16,d*0.16,d*0.09)
+        s.fan(eye,FAN_PUPIL,d*0.13)
+        s.fan(glint,FAN_PUPIL,d*0.13)
     }
 }
 
@@ -100,11 +102,15 @@ fn dz_face(mut s: Stage, mut w: bxr.World, skin: u32, hair: u32, gaze: f32, expr
     }
     let _ = s.ball(mut w, skin, 0.0,-0.036,0.236, 0.105,0.081,0.106)
     if worried {
-        let _ = s.ball(mut w, 0x471132, 0.0,-0.147,0.197, 0.126,0.135,0.049)
-        let _ = s.ball(mut w, 0xfe6180, 0.0,-0.179,0.22, 0.078,0.044,0.019)
+        let mouth = s.ball(mut w, 0x471132, 0.0,-0.147,0.197, 0.126,0.135,0.049)
+        let tongue = s.ball(mut w, 0xfe6180, 0.0,-0.179,0.22, 0.078,0.044,0.019)
+        s.fan(mouth,FAN_MOUTH)
+        s.fan(tongue,FAN_TEETH)
     } else {
-        let _ = s.ball(mut w, 0x481528, 0.0,-0.132,0.19, 0.238,0.118,0.061)
-        let _ = s.box(mut w, 0xfff9e0, 0.0,-0.111,0.219, 0.179,0.043,0.024)
+        let mouth = s.ball(mut w, 0x481528, 0.0,-0.132,0.19, 0.238,0.118,0.061)
+        let teeth = s.box(mut w, 0xfff9e0, 0.0,-0.111,0.219, 0.179,0.043,0.024)
+        s.fan(mouth,FAN_MOUTH)
+        s.fan(teeth,FAN_TEETH)
     }
 }
 

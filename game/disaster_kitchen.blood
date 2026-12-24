@@ -30,6 +30,7 @@ priv fn dz_toast(mut s: Stage, mut w: bxr.World, x: f32, z: f32, phase: f32) {
 
 priv fn dz_toaster(mut s: Stage, mut w: bxr.World) {
     let old = dz_group(mut s,mut w,1.419,0.0,-4.53,1.047,-0.201)
+    s.fan(s.parent,FAN_BODY)
     s.animate(w,s.parent,5,0.031,6.8,0.023)
     let _ = dz_soft(mut s,mut w,0x391f37,0.0,0.156,0.0,2.68,0.266,1.366)
     let _ = dz_soft(mut s,mut w,0xc6203b,0.0,0.854,0.0,2.845,1.362,1.423)
@@ -65,6 +66,7 @@ priv fn dz_toaster(mut s: Stage, mut w: bxr.World) {
 
 priv fn dz_mouse(mut s: Stage, mut w: bxr.World) {
     let old = dz_group(mut s,mut w,0.0,1.021,0.0,0.973,0.337,0.112)
+    s.fan(s.parent,FAN_BODY)
     s.animate(w,s.parent,5,0.14,2.215,0.17)
     let fur: u32 = 0x736884
     let pink: u32 = 0xf089a2

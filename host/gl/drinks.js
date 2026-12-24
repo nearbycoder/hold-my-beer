@@ -48,6 +48,29 @@ vec3 tapFinish(vec3 base, vec3 n, vec3 v, inout float alpha) {
     return amber*1.08+lit(base*0.3,n,v)*0.49+reflection*(0.04+fres*0.55)+m_emissive.rgb;
   }
   if (kind < 3.5) {
+    if (v_uv.y > 1.5) {
+      // Lace: rings of old froth, torn into holes that grow as it dries.
+      float left = v_uv.y-2.0;
+      highp vec3 q = v_from;
+      float around_ = atan(q.x,q.z);
+      // Two sizes of hole, each row shifted, so no lattice shows.
+      float wander = 0.35*sin(around_*4.0+q.y*60.0)+0.2*sin(around_*11.0);
+      highp vec2 c = vec2(around_*5.0+wander,q.y*105.0+wander*1.6);
+      c.x += 0.5*mod(floor(c.y),2.0);
+      highp vec3 r1 = tapHash(floor(c)+3.0);
+      float big = length((fract(c)-0.5-(r1.xy-0.5)*0.62)*vec2(1.0,0.86));
+      highp vec2 c2 = vec2(around_*14.0-wander,q.y*290.0+wander);
+      c2.x += 0.5*mod(floor(c2.y),2.0);
+      highp vec3 r2 = tapHash(floor(c2)+11.0);
+      float small = length(fract(c2)-0.5-(r2.xy-0.5)*0.5);
+      float open = mix(0.66,0.20,left);
+      float body = smoothstep(open*r1.z+0.02,open*r1.z+0.16,big)*mix(1.0,smoothstep(0.10,0.34,small*(0.6+r2.z)),0.65);
+      // What is left hangs in legs that thin towards the top.
+      float leg = 0.5+0.5*sin(around_*17.0+4.0*sin(around_*5.0));
+      body *= mix(1.0,leg,(1.0-left)*0.75)*(1.0-smoothstep(0.55+0.4*leg,1.0,v_uv.x));
+      alpha = clamp(body*(0.12+0.85*left)*0.82,0.0,0.88);
+      return base*2.3+lit(base*0.35,n,v);
+    }
     // Pores follow the froth, fading smoothly below pixel size.
     highp vec2 p = vec2(v_from.x+v_from.y*0.6,v_from.z+v_from.y)*270.0;
     highp vec3 rnd = tapHash(floor(p));
@@ -55,6 +78,19 @@ vec3 tapFinish(vec3 base, vec3 n, vec3 v, inout float alpha) {
     float hole = (1.0-smoothstep(0.07,0.3,length(dp)))*rnd.z;
     hole *= 1.0-smoothstep(0.15,1.05,length(fwidth(p)));
     return (base*2.85 + lit(base*0.45,n,v))*(1.0-0.52*hole)+reflection*0.05;
+  }
+  if (kind > 5.5) {
+    // A falling thread or drop. Light goes straight through the middle and bends round the edge.
+    float edge = pow(1.0-nv,1.7);
+    vec3 thin = mix(base,vec3(1.5,1.25,0.8)*dot(base,vec3(0.4,0.5,0.1))*1.6,0.35);
+    alpha = clamp(0.26+0.62*edge+0.25*fres,0.0,0.94);
+    return thin*(0.85+1.7*edge)+reflection*(0.55+0.7*fres);
+  }
+  if (kind > 4.5) {
+    // Beer on a counter: thin and dark in the middle, a bright lip where it curls up at the edge.
+    float lip = smoothstep(0.62,0.95,v_uv.y);
+    alpha = mix(0.26,0.70,lip)*alpha;
+    return base*(0.62+1.5*lip)+reflection*(0.30+fres*0.9)+vec3(0.9,0.75,0.45)*lip*0.25;
   }
   alpha = mix(alpha,0.96,fres);
   return lit(base*0.6,n,v)+vec3(0.22,0.29,0.38)+reflection*(0.5+fres);

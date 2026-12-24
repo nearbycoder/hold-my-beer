@@ -117,6 +117,8 @@ fn Run.fling(mut a: Run, i: u64, hand: math.Vec3) {
 
 priv fn Run.swat(mut a: Run, mut b: Hazard, i: u64, catch_it: bool, push: math.Vec3) {
     b.cleared = true
+    b.stun = 0.045
+    a.cheer = std.f32.max(a.cheer,0.45)
     a.tally.blocked += 1
     a.tally.streak(37)
     a.pulse = 0.47
@@ -141,6 +143,8 @@ priv fn Run.strike(mut a: Run,mut b: Hazard,which: u64) {
     b.vel = v(dir.x*1.7+0.3,1.6,-1.8)
     b.gravity = 5.0
     b.cleared = true
+    b.stun = 0.075
+    a.upset(1.0)
     a.tally.hits += 1
     a.tally.combo = 0
     a.buzz(if a.cups[which].owner < 2 { a.cups[which].owner } else { a.cups[which].last },0.94)
@@ -165,6 +169,7 @@ fn Run.move_props(mut a: Run, r: Rules, p: Pilot, pad: Pad, dt: f32) {
         let b = a.danger[i]
         b.age += dt
         if b.age < 0.0 { a.danger[i] = b; continue }
+        if b.stun > 0.0 { b.stun -= dt; a.danger[i] = b; continue }
         if b.held {
             b.at = if p.xr { open.add(p.free_rot.mul_vec3(v(side(p.selected)*0.045,0.004,-0.045))) } else { open.add(v(0.0,0.04,-0.09)) }
             a.danger[i] = b
@@ -206,15 +211,23 @@ fn Run.move_props(mut a: Run, r: Rules, p: Pilot, pad: Pad, dt: f32) {
                     let span = std.f32.clamp(delta.dot(up),-cup.glass.hold(),cup.glass.height-cup.glass.hold())
                     let nearest = delta.sub(up.scale(span))
                     let radius = cup.glass.radius(sat((span+cup.glass.hold())/cup.glass.height))
-                    if nearest.length_sq() < sq(0.072*b.scale+radius) && a.damage_cd <= 0.0 {
-                        a.strike(mut b,k)
+                    let air = nearest.length()-0.072*b.scale-radius
+                    if air < 0.0 && a.damage_cd <= 0.0 { a.strike(mut b,k); continue }
+                    // Past its closest, and it was close.
+                    if air > b.near+0.002 && b.near < 0.080 && !b.grazed && cup.owner < 2 {
+                        b.grazed = true
+                        a.tally.close += 1
+                        a.please(30,26,0.65)
+                        a.sound |= S_NEAR
+                        a.sound &= ~S_SAVE
                     }
+                    b.near = std.f32.min(b.near,air)
                 }
                 if !b.cleared && (left < -0.19 || b.here().z > -0.135) {
                     b.cleared = true
                     a.tally.dodged += 1
                     a.tally.streak(16)
-                    a.note(3,0.7)
+                    if !b.grazed { a.note(3,0.7) }
                 }
             }
         }

@@ -3,6 +3,7 @@ namespace beer
 
 fn dz_cow(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, size: f32, roll: f32) {
     let over = dz_group(mut s,mut w,x,y,z,size,-0.16,roll)
+    s.fan(s.parent,FAN_BODY)
     s.animate(w,s.parent,0,0.162,2.2,0.4)
     s.animate(w,s.parent,5,0.178,2.63,1.04)
     let white: u32 = 0xfff4db

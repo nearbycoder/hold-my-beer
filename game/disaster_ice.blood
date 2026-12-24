@@ -88,6 +88,7 @@ priv fn dz_tower(mut s: Stage, mut w: bxr.World, x: f32, z: f32, size: f32, brok
 
 priv fn dz_penguin(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, size: f32, crown: bool) {
     let old = dz_group(mut s,mut w,x,y,z,size,if crown { 0.14 } else { -0.361 },if crown { 0.04 } else { -0.463 })
+    s.fan(s.parent,FAN_BODY)
     if crown { s.animate(w,s.parent,5,0.067,3.7,0.0) }
     else { s.animate(w,s.parent,12,-0.721,0.0,0.0) }
     let ink: u32 = 0x171534

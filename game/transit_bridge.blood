@@ -68,6 +68,7 @@ priv fn tr_crossing(mut s: Stage, mut w: bxr.World) {
 priv fn tr_monkey(mut s: Stage, mut w: bxr.World) {
     let p = tr_span(0.188)
     let perch = s.group(mut w, 0.951, p.y + 1.239, p.z)
+    s.fan(s.parent,FAN_BODY)
     s.tilt(mut w, s.parent, 0.0, -0.262, 0.0)
     s.animate(w, s.parent, 5, 0.088, 1.885, 0.528)
     let tail = tr_mesh(mut w, "beer.transit.tail", || {

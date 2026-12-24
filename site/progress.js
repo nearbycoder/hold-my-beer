@@ -82,7 +82,7 @@ export function receipt(cfg,s,player='',date=Date.now()){
     key:cfg.key??'',win:!!s[S.success],bonus:!!s[S.bonus],pct:s[S.total],ml:s[S.lost],seconds:s[S.time]}
   for(const [key,index] of Object.entries({robot:S.teammate,catches:S.catch,blocked:S.guard,health:S.health,style:S.style,
     score:S.score,rank:S.rank,pours:S.pours,avoided:S.dodge,hits:S.hit,combo:S.maxCombo,reason:S.reason,
-    peak:S.peak,passed:S.pass,juggled:S.boss,progress:S.progress,quota:S.quota,recovered:S.drops}))stats[key]=s[index]
+    peak:S.peak,passed:S.pass,juggled:S.boss,progress:S.progress,quota:S.quota,recovered:S.drops,saves:S.saves,close:S.close,orders:S.orders}))stats[key]=s[index]
   return stats
 }
 export function award(p,r){

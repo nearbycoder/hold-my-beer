@@ -15,6 +15,7 @@ priv fn dz_fir(mut s: Stage, mut w: bxr.World, x: f32, z: f32, height: f32, roll
 
 priv fn dz_skier(mut s: Stage, mut w: bxr.World) {
     let track = s.group(mut w,-0.761,1.163,-4.117)
+    s.fan(s.parent,FAN_BODY)
     s.animate(w,s.parent,1,0.384,1.576,0.152)
     s.animate(w,s.parent,5,0.412,1.576,3.2936)
     let _ = s.ball(mut w,0xd9efff,0.0,0.0,0.0,2.35,2.346,2.358)
@@ -71,6 +72,7 @@ priv fn dz_skier(mut s: Stage, mut w: bxr.World) {
 
 priv fn dz_rescue(mut s: Stage, mut w: bxr.World) {
     let dog = dz_group(mut s,mut w,1.566,0.139,-3.238,1.137,-0.428,0.037)
+    s.fan(s.parent,FAN_BODY)
     s.animate(w,s.parent,0,0.069,4.193,1.524)
     let brown: u32 = 0xbf6433
     let cream: u32 = 0xfff4dd

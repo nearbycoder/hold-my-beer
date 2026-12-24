@@ -13,6 +13,14 @@ const S_CHEER: u32 = 128
 const S_TAP: u32 = 256
 const S_GRAB: u32 = 512
 const S_MUSIC: u32 = 1024
+/// Applause for something close, the hiss of something passing, a groan, the last-orders bell,
+/// the room falling silent, and paper popping.
+const S_SAVE: u32 = 2048
+const S_NEAR: u32 = 4096
+const S_OOH: u32 = 8192
+const S_BELL: u32 = 16384
+const S_HUSH: u32 = 32768
+const S_PARTY: u32 = 65536
 
 const END_NONE: u32 = 0
 const END_TIME: u32 = 1
@@ -41,6 +49,10 @@ struct Tally {
     combo: u32 = 0
     max_combo: u32 = 0
     juggled: u32 = 0
+    /// To the brim and back, things that missed by a finger, and orders obeyed.
+    saves: u32 = 0
+    close: u32 = 0
+    orders: u32 = 0
     points: u32 = 0
     rank: u32 = 0
     goal: bool = false
@@ -77,7 +89,7 @@ fn Tally.score(mut a: Tally,r: Rules,reason: u32,t: f32,pct: f32,health: f32) {
     a.success = reason == END_TIME || (r.mode == ENDLESS && t >= 30.0)
     a.goal = a.progress(r.job,pct) >= r.quota
     let time = if r.mode == ENDLESS { t*83.0 } else if a.success { 250.0 + std.f32.max(0.0,r.duration-t)*64.0 } else { 0.0 }
-    let skill = 92*a.dodged+133*a.blocked+225*a.caught+151*a.served+115*a.shots
+    let skill = 92*a.dodged+133*a.blocked+225*a.caught+151*a.served+115*a.shots+120*a.saves+60*a.close+180*a.orders
     let modifiers = 1.0f32
     for i in 0..13u64 { if r.mod(1u32 << i.to_u32()) { modifiers += 0.112 } }
     let difficulty = modifiers*(0.8+0.2*r.strength)*r.glasses[0].difficulty*(1.1-0.1*r.assist)
@@ -106,6 +118,11 @@ struct Hazard {
     /// Trouble follows whoever wanders off with the drink: where its floor is, and which way it comes from.
     base: math.Vec3 = math.Vec3.ZERO
     turn: f32 = 0.0
+    /// The least air there ever was between it and the glass, and whether that was a close one.
+    near: f32 = 9.0
+    grazed: bool = false
+    /// Hangs in the air for a moment after a hit, so the eye can catch up.
+    stun: f32 = 0.0
 }
 
 @derive(Copy)
@@ -171,6 +188,23 @@ struct Run {
     tap: f32 = 0.0
     /// Which way the player looks, once they have left the bar.
     look: f32 = 0.0
+    /// The scenery's own clock. It stops when everyone has to hold still.
+    show: f32 = 0.0
+    bar: Barrier = Barrier {}
+    freeze: f32 = 0.0
+    twitch: f32 = 0.0
+    /// 0 cool, 1 dropped, and the hand that is being cooked.
+    heat: f32 = 0.0
+    hot: u32 = 99
+    /// Time left of whatever the room feels about it.
+    cheer: f32 = 0.0
+    gasp: f32 = 0.0
+    /// Buddy is in the middle of a sentence.
+    talk: f32 = 0.0
+    sorry: f32 = 0.0
+    brink: f32 = 0.0
+    tick: f32 = 0.0
+    save_cd: f32 = 0.0
 }
 
 fn Run.new(r: Rules) -> Run {
@@ -215,7 +249,8 @@ fn Run.end(mut a: Run, r: Rules, reason: u32) {
     let pct = a.pct(r)
     let health = a.health(r)
     a.tally.score(r,reason,a.time,pct,health)
-    if a.tally.success { a.sound |= S_DING }
+    if a.tally.success { a.sound |= S_DING|S_CHEER|S_PARTY; a.cheer = 3.4 }
+    else { a.sound |= S_OOH; a.gasp = 2.2 }
 }
 
 fn Run.judge(mut a: Run,r: Rules) {

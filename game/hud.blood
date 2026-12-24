@@ -5,6 +5,8 @@ namespace beer
 
 const SIGN_AT: math.Vec3 = math.Vec3 { x: 0.0, y: 1.022, z: -0.815 }
 const SIGN_TILT: f32 = -0.52
+const BOARD_AT: math.Vec3 = math.Vec3 { x: 0.0, y: 1.700, z: -1.16 }
+const SHOUT_AT: math.Vec3 = math.Vec3 { x: 0.0, y: 1.835, z: -1.50 }
 
 struct Signboard {
     sign: bxr.Entity
@@ -21,6 +23,15 @@ struct Signboard {
     foot: bxr.ui.Text
     dots: [bxr.Entity; 15]
     turn: f32 = 0.0
+    /// Where the chalkboard hangs just now.
+    at: math.Vec3 = BOARD_AT
+    /// One or two big words over the scene, where the eyes already are.
+    shout: bxr.ui.Text
+    stand: bxr.Entity
+    plate: bxr.Entity
+    settled: bool = false
+    called: str = ""
+    since: f32 = 0.0
     /// Names and descriptions, supplied by the page's catalogue.
     book: Vec<str>
 }
@@ -85,13 +96,22 @@ fn Signboard.new(mut w: bxr.World,mut s: Stage,data: [f32]) -> Signboard {
     let arrow = w.spawn(s.tip,gold,v(0.0,1.14,-0.80))
     w.set_scale(arrow,v(0.020,0.048,0.020))
     let turn = ang(SIGN_TILT,0.0,0.0)
+    let stand = w.spawn(s.empty,s.paint,SHOUT_AT)
+    let shout = bxr.ui.Text.written(mut w,s.pen,"",bxr.input.Pose.IDENTITY,
+        bxr.ui.TextStyle { align:.Center,anchor:.Middle,size: 0.110,color: 0xfff4dc,wrap: 2.2,line_height: 1.1 })
+    shout.parent(mut w,stand)
+    // Dark behind the letters, so they read against a bright sky and a neon sign alike.
+    // It is solid: a clear one would be blended over the letters instead of under them.
+    let shade = w.material(bxr.Material { shade: bxr.abi.SHADE_UNLIT,color: v(0.022,0.012,0.032) })
+    let plate = child_at(mut w,stand,w.mesh(bxr.geo.rounded_box(math.Vec3.ONE,0.22,3)),shade)
+    w.set_pos(plate,v(0.0,0.0,-0.020))
     Signboard {
-        sign,gauge,arrow,chalk,dots
-        pct: words(mut w,s,on_sign(-0.232,0.020),turn,0.036,0xfff4dc)
-        second: words(mut w,s,on_sign(-0.232,-0.024),turn,0.022,0xffc84c)
-        time: words(mut w,s,on_sign(0.243,0.020),turn,0.034,0xfff4dc)
-        notice: words(mut w,s,on_sign(0.0,0.024),turn,0.0165,0xffd789,0.335)
-        todo: words(mut w,s,on_sign(0.0,-0.030),turn,0.0125,0xfff1dc)
+        sign,gauge,arrow,chalk,dots,shout,stand,plate
+        pct: words(mut w,s,on_sign(-0.218,0.018),turn,0.050,0xfff4dc)
+        second: words(mut w,s,on_sign(-0.218,-0.030),turn,0.026,0xffc84c)
+        time: words(mut w,s,on_sign(0.232,0.018),turn,0.046,0xfff4dc)
+        notice: words(mut w,s,on_sign(0.012,0.028),turn,0.0205,0xffd789,0.285)
+        todo: words(mut w,s,on_sign(0.012,-0.026),turn,0.0165,0xfff1dc)
         title: words(mut w,s,v(0.0,1.782,-1.148),math.Quat.IDENTITY,0.050,0xffc23d)
         line: words(mut w,s,v(0.0,1.694,-1.148),math.Quat.IDENTITY,0.0255,0xfff5d8,0.98)
         foot: words(mut w,s,v(0.0,1.604,-1.148),math.Quat.IDENTITY,0.019,0xffdf9a)
@@ -101,12 +121,18 @@ fn Signboard.new(mut w: bxr.World,mut s: Stage,data: [f32]) -> Signboard {
 
 /// The chalkboard hangs on a swivel. Someone across the room gets to read it too.
 priv fn Signboard.swivel(mut h: Signboard,mut w: bxr.World,g: Scene) {
-    let to = if g.off_stool { std.f32.atan2(g.head.x,g.head.z+1.16) } else { 0.0 }
+    // Before a round it stands aside, so the first thing you see is the place itself.
+    let aside = !g.off_stool && (g.phase == READY || g.phase == COUNT) && g.lesson.step == 0 && g.play_side != 0.0
+    let goal = if aside { v(0.80*g.play_side,1.640,-1.10) } else { BOARD_AT }
+    let to = if g.off_stool || aside { std.f32.atan2(g.head.x-goal.x,g.head.z-goal.z) } else { 0.0 }
     let gap = std.f32.atan2(std.f32.sin(to-h.turn),std.f32.cos(to-h.turn))
-    if gap.abs() < 0.002 { return }
-    h.turn += gap*0.10
+    if gap.abs() < 0.002 && goal.distance(h.at) < 0.001 { return }
+    h.turn += gap*(if h.settled { 0.10 } else { 1.0 })
+    h.at = h.at.lerp(goal,if h.settled { 0.14 } else { 1.0 })
+    h.settled = true
     let rot = math.Quat.from_rotation_y(h.turn)
-    let at = v(0.0,1.700,-1.16)
+    let at = h.at
+    w.set_pos(h.chalk,at)
     w.set_rot(h.chalk,rot)
     h.title.place(mut w,bxr.input.Pose { pos: at.add(rot.mul_vec3(v(0.0,0.082,0.012))),rot })
     h.line.place(mut w,bxr.input.Pose { pos: at.add(rot.mul_vec3(v(0.0,-0.006,0.012))),rot })
@@ -151,8 +177,66 @@ priv fn warning(kind: u32) -> str {
         15 => "Take cover!"
         16 => "Overload!"
         17 => "Hold on!"
+        UNDER => "Duck it under!"
+        OVER => "Lift it over!"
+        FREEZE => "Get ready to freeze!"
+        HOT => "Getting hot!"
         _ => "Steady"
     }
+}
+
+/// What just went right, or badly. The rest of the notices are for the page.
+priv fn cry(notice: u32) -> str {
+    match notice {
+        1 => "Swatted!"
+        4 => "Got it! Now throw it"
+        5 => "Bullseye!"
+        9 => "Thanks, Buddy!"
+        13 | 14 => "Fixed!"
+        19 => "Served!"
+        20 => "Clean past!"
+        21 => "It saw you move!"
+        22 => "Like a statue!"
+        23 => "Cool hands!"
+        24 => "Too hot!"
+        25 => "SAVED IT!"
+        26 => "CLOSE ONE!"
+        _ => ""
+    }
+}
+
+/// The big words. What is about to happen comes first, then what just did.
+priv fn Signboard.call(mut h: Signboard,mut w: bxr.World,g: Scene,a: Run,r: Rules,p: Pilot) {
+    let f = a.director.weather
+    let cup = a.cups[0].owner
+    let counting = g.phase == COUNT
+    let text = ""
+    let hue = 0xff7a4au32
+    if counting { text = "${std.num.max(1i64,std.f32.ceil(g.count).to_i64())}"; hue = 0xffc84c }
+    else if g.phase != LIVE || r.mode == LESSON || r.mode == PUB || g.fitting {}
+    else if a.freeze > 0.0 { text = "FREEZE!"; hue = 0x8fe6ff }
+    else if a.heat > 0.0 { text = "HOT! Other hand!" }
+    else if a.work.catch_time > 0.0 { text = "Catch the spare!" }
+    else if cup == LOOSE { text = "Catch it!" }
+    else if a.time < 0.8 && !r.chill() { text = "GO!"; hue = 0x7dffa0 }
+    else if f.warning != NONE { text = warning(f.warning) }
+    else if a.bar.live && !a.bar.passed { text = warning(if a.bar.over { OVER } else { UNDER }) }
+    else if a.note_for > 0.0 && cry(a.notice) != "" { text = cry(a.notice); hue = if a.notice == 21 || a.notice == 24 { 0xff7a4a } else { 0x7dffa0 } }
+    if text != h.called {
+        h.since = g.now
+        h.called = text.clone()
+        if text != "" { h.shout.set(mut w,text); h.shout.parent(mut w,h.stand); h.shout.set_color(mut w,hue) }
+    }
+    let on = p.xr && text != ""
+    h.shout.show(mut w,on)
+    w.set_shown(h.stand,on)
+    w.set_shown(h.plate,on && !counting)
+    if !on { return }
+    w.set_scale(h.plate,v(h.shout.block.width+0.15,0.215,0.010))
+    let age = g.now-h.since
+    let at = if g.off_stool { SHOUT_AT.add(v(0.0,0.12,0.0)) } else { SHOUT_AT }
+    w.set_pos(h.stand,at)
+    w.set_scale(h.stand,math.Vec3.splat((1.0+0.55*std.f32.exp(-age*11.0))*(if counting { 1.9 } else { 1.0 })))
 }
 
 priv fn verdict(reason: u32) -> str {
@@ -190,6 +274,7 @@ fn Signboard.draw(mut h: Signboard,mut w: bxr.World,g: Scene,a: Run,r: Rules,p: 
         let step = g.lesson.step.to_u64()
         w.set_color(h.dots[i],tint(if i < step { 0x58ff9c } else if i == step { 0xffc23d } else { 0x5a4c58 }))
     }
+    h.call(mut w,g,a,r,p)
     if !on { return }
     if board {
         h.swivel(mut w,g)
@@ -216,9 +301,9 @@ fn Signboard.draw(mut h: Signboard,mut w: bxr.World,g: Scene,a: Run,r: Rules,p: 
             h.line.set(mut w,h.page(1))
             h.foot.set(mut w,if r.pair() { "Take a glass in each hand to start" } else { "Grab the glass to start" })
         } else if phase == COUNT {
-            h.title.set_int(mut w,"",std.num.max(1,std.f32.ceil(g.count).to_i64()))
+            h.title.set(mut w,"YOUR BONUS")
             h.line.set(mut w,if r.mode == PERFECT { "Not one drop." } else { advice(r.job,a.work.side) })
-            h.foot.set(mut w,"")
+            h.foot.set(mut w,h.page(0))
         } else if phase == PAUSED {
             h.title.set(mut w,"ON A BREAK")
             h.line.set(mut w,"Your drink is safe on the counter. The universe will wait.")
@@ -226,7 +311,9 @@ fn Signboard.draw(mut h: Signboard,mut w: bxr.World,g: Scene,a: Run,r: Rules,p: 
         } else {
             h.title.set(mut w,if a.tally.success { "DELIVERED!" } else { verdict(a.tally.reason) })
             h.line.set_int(mut w,"You saved ",(a.pct(r)+0.5).to_i64(),"%")
-            h.foot.set_int(mut w,if a.tally.goal { "Bonus earned!   " } else { "" },a.tally.points.to_i64()," points")
+            // The clean glass is the quickest way on.
+            if g.fresh && g.now-g.done > 3.0 { h.foot.set(mut w,if a.tally.success { "Grab the fresh glass for the next stop" } else { "Grab the fresh glass to try again" }) }
+            else { h.foot.set_int(mut w,if a.tally.goal { "Bonus earned!   " } else { "" },a.tally.points.to_i64()," points") }
         }
         return
     }
@@ -238,6 +325,7 @@ fn Signboard.draw(mut h: Signboard,mut w: bxr.World,g: Scene,a: Run,r: Rules,p: 
     h.time.set_int(mut w,"",std.f32.ceil(seconds).to_i64(),"s")
     let cup = a.cups[0].owner
     let urgent = true
+    // The big words say what is coming. This one says what you are here for.
     if phase == CINEMA { h.notice.set(mut w,"INSTANT REPLAY") }
     else if a.work.catch_time > 0.0 { h.notice.set(mut w,"Catch the spare!") }
     else if cup == PARKED { h.notice.set(mut w,"Pick up your glass!") }
@@ -245,8 +333,6 @@ fn Signboard.draw(mut h: Signboard,mut w: bxr.World,g: Scene,a: Run,r: Rules,p: 
     else if cup == ROBOT { h.notice.set(mut w,"Take it back from Buddy!") }
     else if a.work.carried != NONE { h.notice.set(mut w,"Got it! Now throw it") }
     else if a.signal_time < 0.65 { h.notice.set(mut w,if r.solo() || r.pair() { "Dodge!" } else { "Swat it!" }) }
-    else if f.warning != NONE { h.notice.set(mut w,warning(f.warning)) }
-    else if f.kind != NONE { h.notice.set(mut w,warning(f.kind)) }
     else { urgent = false; h.notice.set(mut w,if r.pair() { "Keep both upright" } else if a.tally.progress(r.job,pct) >= r.quota { "Keep it upright" } else { advice(r.job,a.work.side) }) }
     h.notice.set_color(mut w,if urgent { 0xff7a4a } else { 0xffd789 })
     if r.pair() || r.chill() { h.todo.set(mut w,"") }

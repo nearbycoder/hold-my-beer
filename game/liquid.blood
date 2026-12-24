@@ -127,6 +127,34 @@ struct Liquid {
     /// Hysteresis on spill incidents keeps a frothy rim from counting as 90 accidents.
     dry_time: f32 = 0.0
     direction: math.Vec2 = math.Vec2.X
+    /// The second sideways mode, an S across the glass, and the up and down one, in metres.
+    swell: math.Vec2 = math.Vec2.ZERO
+    swell_speed: math.Vec2 = math.Vec2.ZERO
+    heave: f32 = 0.0
+    heave_speed: f32 = 0.0
+    /// How far it has climbed the wall towards the rim: 0 flat, 1 and over it goes.
+    edge: f32 = 0.0
+    /// Going over the rim right now, in millilitres a second, and where it last did.
+    flow: f32 = 0.0
+    drip: math.Vec2 = math.Vec2.X
+    /// What the froth leaves on the wall: the highest it has been in each direction, and how much still clings.
+    lace: [f32; 16] = [0.0; 16]
+    cling: [f32; 16] = [0.0; 16]
+}
+
+/// How high the skin of a full glass stands above its rim before it breaks.
+const SKIN: f32 = 0.0016
+
+/// The two extra modes at a fraction of the radius, along one direction. Both keep the volume.
+fn Liquid.chop(l: Liquid,g: Glass,r: f32,x: f32,z: f32) -> f32 {
+    let q = r*r
+    g.rim*(l.swell.x*x+l.swell.y*z)*r*(1.5-2.1*q)+l.heave*(1.0-2.0*q+0.6*q*q)
+}
+
+/// How far the surface stands above its mean height at the wall it leans on.
+fn Liquid.rise(l: Liquid,g: Glass) -> f32 {
+    let slope = l.slope.length()
+    slope*g.rim+0.5*std.f32.max(0.0,l.chop(g,1.0,l.direction.x,l.direction.y))
 }
 
 fn Liquid.new(g: Glass, d: Recipe) -> Liquid {
@@ -146,6 +174,7 @@ fn Liquid.lose(mut l: Liquid, amount: f32) -> f32 {
         l.pouring = true
         l.dry_time = 0.0
         l.wet = sat(l.wet+lost/20.0)
+        l.drip = l.direction
     }
     lost
 }
@@ -153,6 +182,7 @@ fn Liquid.lose(mut l: Liquid, amount: f32) -> f32 {
 /// A bump imparts a velocity to the first antisymmetric slosh mode.
 fn Liquid.kick(mut l: Liquid, x: f32, z: f32) {
     l.speed = l.speed.add(xy(x,z))
+    l.swell_speed = l.swell_speed.add(xy(x,z).scale(0.45))
     l.agitation = sat(l.agitation + 0.24)
 }
 
@@ -171,7 +201,7 @@ fn limited(a: math.Vec3, limit: f32) -> math.Vec3 {
 fn Liquid.step(mut l: Liquid, g: Glass, d: Recipe, up: math.Vec3, gravity: f32, time: f32, dt: f32) -> f32 {
     if l.ml <= 0.0 || dt <= 0.0 { return 0.0 }
     l.dry_time += dt
-    if l.dry_time > 0.16 { l.pouring = false }
+    if l.dry_time > 0.16 { l.pouring = false; l.wet = std.f32.max(0.0,l.wet-dt*0.075) }
     let weight = std.f32.max(0.015,gravity)
     let accel = up.length()
     let geo = std.f32.max(0.005,g.radius(sat(l.plane/g.height)))
@@ -187,6 +217,7 @@ fn Liquid.step(mut l: Liquid, g: Glass, d: Recipe, up: math.Vec3, gravity: f32, 
     // Bubbles and volatile beverages excite the mode without adding volume.
     let instability = d.volatile + std.f32.max(0.0,d.carbonation-1.0)*0.08
     let rattle = xy(std.f32.sin(11.7*time),std.f32.sin(16.1*time+1.4)).scale(instability)
+    let was = l.speed
     let spring = target.add(rattle).sub(l.slope).scale(freq*freq)
     l.speed = bounded(l.speed.add(spring.scale(dt)).scale(1.0/(1.0+2.0*freq*damping*dt)),40.0)
     l.slope = bounded(l.slope.add(l.speed.scale(dt)),4.5)
@@ -194,9 +225,22 @@ fn Liquid.step(mut l: Liquid, g: Glass, d: Recipe, up: math.Vec3, gravity: f32, 
     if slope > 0.001 { l.direction = l.slope.scale(1.0/slope) }
     l.peak = std.f32.max(l.peak,slope)
     l.agitation = mix(l.agitation, sat(l.speed.length()*0.09),dt*5.5)
-    l.foam = mix(l.foam,sat(d.froth+(0.3*d.carbonation+0.15)*l.agitation),dt*3.4)
+    // Froth is whipped up in a moment and takes its time to settle.
+    let froth = sat(d.froth+(0.42*d.carbonation+0.15)*l.agitation)
+    l.foam = mix(l.foam,froth,dt*(if froth > l.foam { 4.2 } else { 0.62 }))
+    // The faster modes ring on top of the first one. 5.331 and 3.832 are their radial wave numbers.
+    let quick = std.f32.min(freq*1.70,46.0)
+    let loss = 1.0/(1.0+2.0*quick*damping*0.55*dt)
+    l.swell_speed = bounded(l.swell_speed.add(l.speed.sub(was).scale(0.42)).sub(l.swell.scale(quick*quick*dt)).scale(loss),30.0)
+    l.swell = bounded(l.swell.add(l.swell_speed.scale(dt)),0.62)
+    let bob = std.f32.min(freq*1.44,42.0)
+    l.heave_speed = (l.heave_speed-(up.y-9.81*gravity)*0.055*dt*std.f32.min(1.0,weight)-l.heave*bob*bob*dt)*loss
+    l.heave = std.f32.clamp(l.heave+l.heave_speed*dt,-0.16*g.rim,0.16*g.rim)
     l.plane = g.surface(l.ml,slope)
-    let head = l.plane + slope*g.rim - g.height
+    let rise = l.rise(g)
+    l.edge = sat(rise/std.f32.max(0.0015,g.height+SKIN-l.plane))
+    l.stick(g,d,dt)
+    let head = l.plane + rise - g.height - (if l.pouring { 0.0 } else { SKIN })
     let flow = 0.0f32
     if head > 0.0 {
         let over = std.f32.min(head,g.height)
@@ -214,7 +258,23 @@ fn Liquid.step(mut l: Liquid, g: Glass, d: Recipe, up: math.Vec3, gravity: f32, 
     if gravity < 0.18 {
         flow = (flow*0.42 + g.capacity*0.14*std.f32.max(0.0,accel-1.1)) * (if g.id == 14 { 0.28 } else { 1.0 })
     }
-    l.lose(std.f32.min(g.capacity*3.0,flow)*dt)
+    let lost = l.lose(std.f32.min(g.capacity*3.0,flow)*dt)
+    l.flow = mix(l.flow,lost/dt,sat(dt*18.0))
+    lost
+}
+
+/// Which way each of the sixteen strips of wall faces.
+fn strip_at(j: u64) -> (f32,f32) { std.f32.sin_cos((j.to_f32()/8.0-1.0)*std.f32.PI) }
+
+/// Froth clings where the beer has been, slides a little and fades.
+priv fn Liquid.stick(mut l: Liquid,g: Glass,d: Recipe,dt: f32) {
+    let fade = dt*0.062/(0.6+0.4*d.viscosity)
+    for j in 0..16u64 {
+        let (x,z) = strip_at(j)
+        let h = g.cut(l.plane+l.chop(g,1.0,x,z),x*l.slope.x+z*l.slope.y)
+        if h >= l.lace[j] || l.cling[j] <= 0.0 { l.lace[j] = h; l.cling[j] = 1.0 }
+        else { l.cling[j] -= fade; l.lace[j] -= dt*0.004 }
+    }
 }
 
 test "volume and radius are invertible across the two frusta" {
@@ -247,6 +307,37 @@ test "a tilted glass drains down to its lowest rim, then stops" {
     assert l.ml > 0.0 && l.pct() < 94.0
     assert (l.ml+lost-l.initial).abs() < 0.01
     assert (l.plane+l.slope.length()*g.rim-g.height).abs() < 0.003
+}
+
+test "a shove rings through every mode, then the glass goes quiet and stays laced" {
+    let g = Glass {}
+    let d = Recipe {}
+    let l = Liquid.new(g,d)
+    let _ = l.lose(l.initial*0.4)
+    l.kick(7.0,0.0)
+    let tallest = 0.0f32
+    for _ in 0..60u64 {
+        let _ = l.step(g,d,v(0.0,9.81,0.0),1.0,0.0,1.0/120.0)
+        tallest = std.f32.max(tallest,l.swell.length())
+    }
+    assert tallest > 0.02 && l.edge < 1.0
+    let clung = false
+    for j in 0..16u64 { if l.cling[j] > 0.5 && l.lace[j] > l.plane/g.height+0.05 { clung = true } }
+    assert clung
+    for _ in 0..1800u64 { let _ = l.step(g,d,v(0.0,9.81,0.0),1.0,0.0,1.0/120.0) }
+    assert l.swell.length() < 0.001
+    assert l.heave.abs() < 0.0001
+    assert l.edge < 0.01
+}
+
+test "a full glass bulges over its rim before it lets go" {
+    let g = Glass { fill: 0.9999 }
+    let d = Recipe {}
+    let l = Liquid.new(g,d)
+    for _ in 0..240u64 { let _ = l.step(g,d,v(0.09,9.81,0.0),1.0,0.0,1.0/120.0) }
+    assert l.pct() == 100.0 && l.edge > 0.15
+    for _ in 0..240u64 { let _ = l.step(g,d,v(1.2,9.81,0.0),1.0,0.0,1.0/120.0) }
+    assert l.pct() < 100.0 && l.drip.x < -0.9
 }
 
 test "liquid stays bounded and never regains mass under moving gravity" (seed: u64) {

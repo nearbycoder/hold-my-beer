@@ -61,6 +61,7 @@ priv fn edLane(mut s: Stage, mut w: bxr.World, lane: u64) {
 
 priv fn edMascot(mut s: Stage, mut w: bxr.World) {
     let old = s.group(mut w, 1.648,0.086,-3.515)
+    s.fan(s.parent,FAN_BODY)
     s.tilt(mut w, s.parent, 0.0,-0.396,0.0)
     let _ = s.can(mut w, 0x271332, 0.0,0.014,0.0, 0.896,0.022,0.631)
     s.animate(w, s.parent, 5, 0.079, 2.012, 1.783)

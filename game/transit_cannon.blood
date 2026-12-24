@@ -3,6 +3,7 @@ namespace beer
 
 priv fn tr_stuntman(mut s: Stage, mut w: bxr.World) {
     let muzzle = s.group(mut w, 0.0, 1.498, 0.0)
+    s.fan(s.parent,FAN_BODY)
     s.animate(w, s.parent, 0, 0.112, 2.169, 0.427)
     let _ = s.can(mut w, 0xffecd4, 0.0, 0.098, 0.0, 0.601, 0.611, 0.577)
     let _ = s.can(mut w, 0xe91b39, 0.0, 0.269, 0.0, 0.61, 0.081, 0.586)
@@ -86,6 +87,7 @@ priv fn tr_launcher(mut s: Stage, mut w: bxr.World) {
 
 priv fn tr_ringmaster(mut s: Stage, mut w: bxr.World) {
     let ring = s.group(mut w, -2.015, 0.0, -3.932)
+    s.fan(s.parent,FAN_BODY)
     s.tilt(mut w, s.parent, 0.0, 0.535, 0.0)
     for d in [-1.0f32, 1.0] {
         tr_rod(mut s, mut w, 0x1e2241, v(0.117 * d, 0.751, 0.0), v(0.155 * d, 0.11, 0.0), 0.194)

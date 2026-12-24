@@ -206,6 +206,7 @@ fn dz_regular(mut s: Stage, mut w: bxr.World, side: f32, pirate: bool) {
     let y = if pirate { 1.472+0.207*side } else { 1.642+0.048*side }
     let z = if pirate { if left { -3.574f32 } else { -3.943f32 } } else { -3.618f32 }
     let over = dz_group(mut s,mut w,x,y,z,if pirate { 0.872 } else { 0.986 },-side*0.567,side*0.137)
+    s.fan(s.parent,FAN_BODY)
     s.animate(w,s.parent,5,if pirate { 0.125 } else { 0.061 },if pirate { 1.576 } else { 7.914 },1.375*side)
     let _ = s.ball(mut w,shirt,0.0,-0.619,0.0,0.734,0.872,0.528)
     let _ = s.can(mut w,0xffe1a4,0.0,-0.332,0.0,0.475,0.086,0.387)

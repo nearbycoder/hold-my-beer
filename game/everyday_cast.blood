@@ -45,11 +45,13 @@ priv fn edFeatures(mut s: Stage, mut w: bxr.World, g: EdGuest, phase: f32) {
         let _ = s.ball(mut w, g.skin, dir * 0.271,-0.021,0.01, 0.109,0.167,0.089)
         let _ = s.ball(mut w, g.nose, dir * 0.281,-0.019,0.046, 0.051,0.078,0.029)
         let half = if g.face == .Doubt && dir < 0.0 { 0.122f32 } else { 0.175f32 }
-        let _ = s.ball(mut w, 0xfff8dd, dir * 0.092,0.032,0.212, 0.160,half,0.110)
+        let white = s.ball(mut w, 0xfff8dd, dir * 0.092,0.032,0.212, 0.160,half,0.110)
+        s.fan(white,FAN_WHITE)
         let up = if g.face == .Scowl { 0.104f32 } else if g.face == .Doubt && dir < 0.0 { 0.11 } else { 0.149 }
         let angle: f32 = if g.face == .Wince || g.face == .Gasp { -0.34 } else if g.face == .Scowl { 0.41 } else { 0.13 }
         let brow = s.ball(mut w, g.hair, dir * 0.1,up,0.217, 0.142,0.040,0.049)
         s.tilt(mut w, brow, 0.0,dir * 0.19,angle * dir)
+        s.fan(brow,FAN_BROW)
         if g.glasses {
             edHoop(mut s, mut w, 0x33213d, dir * 0.103,0.029,0.266, 0.211,0.213)
         }
@@ -59,6 +61,7 @@ priv fn edFeatures(mut s: Stage, mut w: bxr.World, g: EdGuest, phase: f32) {
     }
     let pupilParent = s.group(mut w, g.gaze,0.0,0.0)
     s.animate(w, s.parent, 1, 0.011, 1.74, phase)
+    s.fan(s.parent,FAN_PUPIL,0.028)
     for dir in [-1.0f32, 1.0] {
         let x = dir * 0.084
         let _ = s.ball(mut w, 0x1c1428, x,0.027,0.260, 0.073,0.094,0.035)
@@ -81,17 +84,22 @@ priv fn edFeatures(mut s: Stage, mut w: bxr.World, g: EdGuest, phase: f32) {
     } else {
         let _ = s.ball(mut w, g.nose, 0.0,-0.044,0.249, 0.092,0.087,0.10)
         if g.face == .Gasp {
-            let _ = s.ball(mut w, 0x401531, 0.0,-0.154,0.2, 0.102,0.13,0.067)
+            let mouth = s.ball(mut w, 0x401531, 0.0,-0.154,0.2, 0.102,0.13,0.067)
+            s.fan(mouth,FAN_MOUTH)
         } else if g.face == .Scowl || g.face == .Doubt {
             edLock(mut s, mut w, 0x491728, 0.017,-0.145,0.218, 0.146,0.029,0.026,-0.148)
         } else {
             let h: f32 = if g.face == .Yell { 0.156 } else { 0.105 }
-            let _ = s.ball(mut w, 0x4d1427, 0.0,-0.148,0.207, 0.230,h,0.068)
-            let _ = s.ball(mut w, 0xfff6dc, 0.0,-0.126,0.236, 0.191,0.047,0.024)
+            let mouth = s.ball(mut w, 0x4d1427, 0.0,-0.148,0.207, 0.230,h,0.068)
+            s.fan(mouth,FAN_MOUTH)
+            let teeth = s.ball(mut w, 0xfff6dc, 0.0,-0.126,0.236, 0.191,0.047,0.024)
+            s.fan(teeth,FAN_TEETH)
             if g.face == .Wince {
-                let _ = s.ball(mut w, 0xfff6dc, 0.0,-0.165,0.232, 0.163,0.036,0.018)
+                let low = s.ball(mut w, 0xfff6dc, 0.0,-0.165,0.232, 0.163,0.036,0.018)
+                s.fan(low,FAN_TEETH)
             } else {
-                let _ = s.ball(mut w, 0xff5672, 0.0,-0.139 - h * 0.32,0.225, 0.105,0.047,0.032)
+                let tongue = s.ball(mut w, 0xff5672, 0.0,-0.139 - h * 0.32,0.225, 0.105,0.047,0.032)
+                s.fan(tongue,FAN_TEETH)
             }
         }
     }
@@ -307,6 +315,7 @@ fn edActor(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, yaw: f32, g: 
     let phase = x * 2.26 + z
     s.tilt(mut w, s.parent, 0.0,yaw,0.0)
     w.set_scale(s.parent, math.Vec3.splat(g.size))
+    s.fan(s.parent,FAN_BODY,if g.seated { 0.5 } else { 1.0 })
     edUniform(mut s, mut w, g)
     edSleeve(mut s, mut w, g, -1.0,g.left,g.lprop,phase)
     edSleeve(mut s, mut w, g, 1.0,g.right,g.rprop,phase + 1.0)
@@ -314,6 +323,7 @@ fn edActor(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, yaw: f32, g: 
     s.tilt(mut w, s.parent, 0.02,0.0,g.lean)
     s.animate(w, s.parent, 5, 0.062, 1.68, phase)
     let _ = s.group(mut w, 0.0,0.198,0.0)
+    s.fan(s.parent,FAN_HEAD)
     edFeatures(mut s, mut w, g, phase)
     edHairstyle(mut s, mut w, g)
 

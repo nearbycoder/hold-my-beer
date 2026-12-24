@@ -1,0 +1,153 @@
+/// Everyone who watches. A face or a body signs up once while a place is being
+/// built, and from then on it follows the glass, cheers a save and winces at a
+/// spill, on top of whatever it was doing already.
+namespace beer
+
+const FAN_BODY: u32 = 0
+const FAN_HEAD: u32 = 1
+const FAN_MOUTH: u32 = 2
+const FAN_TEETH: u32 = 3
+const FAN_BROW: u32 = 4
+const FAN_PUPIL: u32 = 5
+const FAN_WHITE: u32 = 6
+/// Mouths that come and go: the resting one, the laughing one and the round one.
+const FAN_CALM: u32 = 7
+const FAN_LAUGH: u32 = 8
+const FAN_OH: u32 = 9
+
+const GONE: math.Vec3 = math.Vec3 { x: 0.0001, y: 0.0001, z: 0.0001 }
+
+@derive(Copy)
+struct Fan {
+    entity: bxr.Entity
+    kind: u32
+    /// How far it travels, in its own units.
+    amount: f32
+    at: math.Vec3 = math.Vec3.ZERO
+    rot: math.Quat = math.Quat.IDENTITY
+    size: math.Vec3 = math.Vec3.ONE
+    home: math.Vec3 = math.Vec3.ZERO
+    /// Which way its own right hand points in the room.
+    right: f32 = 1.0
+    phase: f32 = 0.0
+    /// Something else moves it too, so its rest is wherever that put it.
+    slides: bool = false
+    turns: bool = false
+}
+
+fn Stage.fan(mut s: Stage,e: bxr.Entity,kind: u32,amount: f32 = 1.0) { s.fans.push(Fan { entity: e,kind,amount }) }
+
+/// Once everything stands where it belongs.
+fn Stage.seat_fans(mut s: Stage,w: bxr.World) {
+    for i in 0..s.fans.len() {
+        let f = s.fans[i]
+        f.at = w.pos(f.entity)
+        f.rot = w.rot(f.entity)
+        f.size = w.scale(f.entity)
+        f.home = w.world_pos(f.entity)
+        f.right = w.world_rot(f.entity).mul_vec3(math.Vec3.X).x
+        f.phase = fract(f.home.x*0.73+f.home.z*0.31+7.0)
+        for m in s.motions {
+            if m.entity != f.entity || m.kind > 12 { continue }
+            if m.kind < 3 || m.kind > 8 { f.slides = true } else { f.turns = true }
+        }
+        s.fans[i] = f
+    }
+}
+
+/// `cheer` and `gasp` run down to 0. `glass` is what all of them came to see.
+fn Stage.react(s: Stage,mut w: bxr.World,t: f32,motion: f32,cheer: f32,gasp: f32,talk: f32,glass: math.Vec3) {
+    let move_ = 0.25+0.75*sat(motion)
+    for f in s.fans {
+        // It goes round the room as a wave, not as one body.
+        let c = sat(cheer*2.6-f.phase*0.55)
+        let g = sat(gasp*3.0-f.phase*0.40)*(1.0-c)
+        let at = if f.slides { w.pos(f.entity) } else { f.at }
+        let rot = if f.turns { w.rot(f.entity) } else { f.rot }
+        let beat = t*8.6+f.phase*6.3
+        match f.kind {
+            FAN_BODY => {
+                w.set_pos(f.entity,at.add(v(0.0,0.13*f.amount*c*move_*std.f32.sin(beat).abs(),-0.05*f.amount*g)))
+                w.set_rot(f.entity,rot.mul(ang(-0.11*g*move_,0.0,0.075*c*move_*std.f32.sin(beat*0.5))))
+            }
+            FAN_HEAD => {
+                let to = std.f32.clamp((glass.x-f.home.x)*f.right*0.30,-0.34,0.34)*f.amount
+                let no = 0.20*g*std.f32.sin(t*13.0+f.phase*6.3)*move_
+                w.set_rot(f.entity,rot.mul(ang(-0.13*c-0.10*g,to+no,0.0)))
+            }
+            FAN_MOUTH => { w.set_scale(f.entity,v(f.size.x*(1.0+0.12*c-0.40*g),f.size.y*(1.0+(0.55+0.2*std.f32.sin(beat*1.7))*c+1.05*g),f.size.z)) }
+            FAN_TEETH => { w.set_scale(f.entity,f.size.scale(1.0-0.92*g)) }
+            FAN_BROW => { w.set_pos(f.entity,at.add(v(0.0,f.amount*(0.038*g+0.020*c),0.0))) }
+            FAN_PUPIL => {
+                let x = std.f32.clamp((glass.x-f.home.x)*f.right*0.9,-1.0,1.0)
+                let y = std.f32.clamp((glass.y-f.home.y)*0.9,-1.0,1.0)
+                w.set_pos(f.entity,at.add(v(x*f.amount,y*f.amount*0.6,0.0)))
+            }
+            FAN_WHITE => { w.set_scale(f.entity,f.size.scale(1.0+0.15*g)) }
+            FAN_CALM => { w.set_scale(f.entity,if c < 0.12 && g < 0.12 && talk <= 0.0 { f.size } else { GONE }) }
+            FAN_LAUGH => {
+                let on = c >= 0.12 || (talk > 0.0 && g < 0.12)
+                let open = if talk > 0.0 { 0.35+0.65*std.f32.sin(t*17.0+2.0*std.f32.sin(t*7.3)).abs() } else { 0.75+0.25*std.f32.sin(beat) }
+                w.set_scale(f.entity,if on { v(f.size.x,f.size.y*open,f.size.z) } else { GONE })
+            }
+            _ => { w.set_scale(f.entity,if g >= 0.12 && c < 0.12 { f.size } else { GONE }) }
+        }
+    }
+}
+
+const BITS: u64 = 72
+
+/// Paper from two cannons at the ends of the bar, thrown away from the player.
+struct Party { bits: Vec<bxr.Entity>, out: bool = true }
+
+fn Party.new(mut w: bxr.World,s: Stage) -> Party {
+    let hue = [0xffc23du32,0xff4a5c,0x36c5e8,0x8de04a,0xfff1cf,0xb072ff]
+    let bits: Vec<bxr.Entity> = []
+    for i in 0..BITS {
+        let e = w.spawn(s.block,s.paint,math.Vec3.ZERO)
+        w.set_color(e,tint(hue[i%6]))
+        w.set_scale(e,if i%5 == 0 { v(0.010,0.0015,0.070) } else { v(0.017,0.0015,0.024) })
+        bits.push(e)
+    }
+    Party { bits }
+}
+
+fn Party.draw(mut party: Party,mut w: bxr.World,t: f32) {
+    let on = t > 0.0 && t < 7.0
+    if !on && !party.out { return }
+    party.out = on
+    for i in 0..party.bits.len() {
+        let e = party.bits[i]
+        let n = i.to_f32()
+        let a = fract(n*0.6180)
+        let b = fract(n*0.7549+0.31)
+        let c = fract(n*0.5698+0.77)
+        let u = t-0.10*c
+        w.set_shown(e,on && u > 0.0)
+        if !on || u <= 0.0 { continue }
+        let s = if i%2 == 0 { 1.0f32 } else { -1.0f32 }
+        // Thrown hard, stopped by the air, then it only flutters.
+        let slow = (1.0-std.f32.exp(-2.4*u))/2.4
+        let y = 0.98+(3.0+2.6*b+0.70)*slow-0.70*u
+        let sway = 0.06*sat(u-0.4)*std.f32.sin(u*3.4+n)
+        let rest = y < 0.012
+        w.set_pos(e,v(s*(0.72-(0.1+1.9*a)*slow)+(if rest { 0.0 } else { sway }),std.f32.max(0.012,y),-0.86-(0.1+1.7*c)*slow))
+        w.set_rot(e,if rest { math.Quat.from_rotation_y(n) } else { ang(u*(4.0+5.0*a)+n,u*2.0+n,u*(3.0+4.0*b)) })
+    }
+}
+
+test "faces sign up, react and come back to rest" {
+    let w = bxr.World.new()
+    let s = Stage.new(mut w)
+    let e = s.ball(mut w,0xffffff,0.0,1.0,-2.0,0.2,0.1,0.1)
+    let body = s.ball(mut w,0xffffff,1.0,1.0,-2.0,0.2,0.1,0.1)
+    s.animate(w,body,0,0.1,1.0,0.0)
+    s.fan(e,FAN_MOUTH)
+    s.fan(body,FAN_BODY)
+    s.seat_fans(w)
+    s.react(mut w,1.0,1.0,0.0,2.0,0.0,math.Vec3.ZERO)
+    assert w.scale(e).y > 0.18 && s.fans[1].slides
+    s.tick(mut w,0.0,1.0,0.0)
+    s.react(mut w,1.0,1.0,0.0,0.0,0.0,math.Vec3.ZERO)
+    assert (w.scale(e).y-0.1).abs() < 0.0001 && w.pos(body).distance(v(1.0,1.0,-2.0)) < 0.0001
+}

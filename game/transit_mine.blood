@@ -4,6 +4,7 @@ namespace beer
 
 priv fn tr_miner(mut s: Stage, mut w: bxr.World) {
     let wagon = s.group(mut w, -0.108, 1.198, -0.031)
+    s.fan(s.parent,FAN_BODY)
     s.animate(w, s.parent, 5, 0.087, 3.12, 0.4)
     let _ = s.ball(mut w, 0x188f95, 0.0, 0.04, 0.0, 0.718, 0.713, 0.551)
     let _ = s.ball(mut w, 0x8b4028, 0.0, 0.311, 0.043, 0.689, 0.667, 0.598)

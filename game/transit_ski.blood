@@ -62,6 +62,7 @@ priv fn tr_alps(mut s: Stage, mut w: bxr.World) {
 
 priv fn tr_yeti(mut s: Stage, mut w: bxr.World) {
     let fur = s.group(mut w, -0.104, -1.132, 0.0)
+    s.fan(s.parent,FAN_BODY)
     s.animate(w, s.parent, 5, 0.058, 2.68, 0.25)
     let _ = s.ball(mut w, 0xf2f5ff, 0.0, -0.187, -0.026, 0.832, 0.789, 0.614)
     let _ = s.ball(mut w, 0xf2f5ff, 0.0, 0.188, 0.069, 0.691, 0.681, 0.604)

@@ -371,11 +371,12 @@ fn Cup.follow(mut c: Cup,palm: Palm, r: Rules, weather: Weather, brace: bool, dt
     if palm.tight { c.jerk = c.jerk.scale(sat(c.since*2.5)) }
     c.filtered = filtered
     let force = xy(weather.acceleration.x,weather.acceleration.z)
-    let torque = force.scale(-2.85*arm*movement).sub(c.offset.scale(108.0))
+    // A real wrist is stronger than a gust. In a headset the glass does what the hand does, or nearly.
+    let torque = force.scale(-2.85*arm*movement*(if palm.tight { 0.30 } else { 1.0 })).sub(c.offset.scale(108.0))
     c.wobble = c.wobble.add(torque.scale(dt)).scale(1.0/(1.0+dt*(9.4+3.8*r.assist)))
     c.offset = bounded(c.offset.add(c.wobble.scale(dt)),1.3)
     let assist = sat(r.assist*0.41 + (if brace { 0.24 } else { 0.0 }))
-    let slip = if r.mod(SLIPPERY) { std.f32.sin(c.since*4.3)*0.075 } else { 0.0 }
+    let slip = weather.slip+(if r.mod(SLIPPERY) { std.f32.sin(c.since*4.3)*0.075 } else { 0.0 })
     let intent = if palm.tight { righted(palm.rot,assist) } else { palm.rot.slerp(math.Quat.IDENTITY,assist) }
     let goal = ang(c.offset.y,0.0,-c.offset.x+slip).mul(intent)
     c.rot = c.rot.slerp(goal,if palm.tight { sat(dt*58.0) } else { sat(dt*(if r.grip_lock { 23.0 } else { 32.0 })*drag) }).normalize_or_identity()

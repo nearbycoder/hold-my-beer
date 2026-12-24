@@ -123,6 +123,7 @@ fn Stage.abEarth(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, size: f
 // what the pilot thought of the launch, even through the tiny porthole.
 fn Stage.abPilot(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, size: f32, shades: bool) {
     let helm = s.group(mut w,x,y,z)
+    s.fan(s.parent,FAN_BODY)
     w.set_scale(s.parent,math.Vec3.splat(size))
     s.animate(w,s.parent,5,if shades { 0.158 } else { 0.088 },if shades { 4.387 } else { 2.112 },0.773)
     s.ball(mut w,0xff8827,0.0,0.0,0.0,0.856,0.701,0.602)

@@ -108,6 +108,7 @@ priv fn dz_saucer(mut s: Stage, mut w: bxr.World) {
 
 priv fn dz_milker(mut s: Stage, mut w: bxr.World) {
     let old = dz_group(mut s,mut w,-1.589,1.528,-3.604,1.003,0.446,0.057)
+    s.fan(s.parent,FAN_BODY)
     s.animate(w,s.parent,5,0.057,2.591,1.281)
     for side in [-1.0f32,1.0] {
         let _ = s.can(mut w,0x275983,side*0.156,-1.107,0.0,0.227,0.733,0.265)

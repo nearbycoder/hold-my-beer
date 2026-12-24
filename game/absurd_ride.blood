@@ -76,6 +76,7 @@ priv fn rexGrin(mut s: Stage, mut w: bxr.World) {
 
 priv fn rodeoRex(mut s: Stage, mut w: bxr.World) {
     let run = s.group(mut w,-0.27,0.065,-5.03)
+    s.fan(s.parent,FAN_BODY)
     s.tilt(mut w,s.parent,0.0,0.37,0.0)
     s.animate(w,s.parent,0,0.079,5.2,0.0)
     s.animate(w,s.parent,5,0.045,2.6,1.57)
@@ -299,6 +300,7 @@ priv fn tourneyKnight(mut s: Stage, mut w: bxr.World, side: f32, color: u32) {
     }
     // A high-contrast slit under the visor, a feather swept back in the wind.
     let helm = s.group(mut w,-side*0.046,2.101,-0.006)
+    s.fan(s.parent,FAN_BODY)
     s.tilt(mut w,s.parent,0.0,-side*0.49,side*0.086)
     s.animate(w,s.parent,5,0.078,4.95,-side*1.57)
     s.ball(mut w,steel,0.0,0.023,0.0,0.626,0.649,0.598)

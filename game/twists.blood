@@ -1,0 +1,311 @@
+/// What makes one stop hold differently from the next. Every stop has its own
+/// way of moving, slow enough to learn within a round, and some of them give
+/// orders: duck the pint, lift it, freeze, or swap hands before it burns.
+/// All of it moves the drink. None of it ever moves the view.
+namespace beer
+
+const UNDER: u32 = 18
+const OVER: u32 = 19
+const FREEZE: u32 = 20
+const HOT: u32 = 21
+const EVENTS: f32 = 22.0
+
+/// How long a bar takes to come down the room, and how long a freeze and a hot glass last.
+const BAR_TIME: f32 = 2.35
+const FREEZE_TIME: f32 = 2.35
+const HOT_TIME: f32 = 4.2
+
+/// A smooth bump of a given width, once every period.
+priv fn beat(t: f32,period: f32,at: f32,width: f32) -> f32 {
+    let u = t-at-period*std.f32.floor((t-at)/period)
+    if u < width { sq(std.f32.sin(u/width*std.f32.PI)) } else { 0.0 }
+}
+priv fn sway(x: f32) -> f32 { std.f32.sin(x) }
+/// Which period we are in.
+priv fn turn(t: f32,period: f32) -> f32 { std.f32.floor(t/period) }
+/// One way, then the other.
+priv fn flip(n: f32) -> f32 { if n-2.0*std.f32.floor(n*0.5) < 0.5 { 1.0 } else { -1.0 } }
+/// Holds one side, then crosses over quickly.
+priv fn lean(t: f32,period: f32) -> f32 { std.f32.clamp(3.2*std.f32.sin(t/period*2.0*std.f32.PI),-1.0,1.0) }
+
+@derive(Copy)
+struct Feel { force: math.Vec3 = math.Vec3.ZERO, gravity: f32 = 1.0, slip: f32 = 0.0 }
+
+/// Metres per second squared at a pressure of one. `echo` is how much the player has been moving.
+fn feel_of(level: u32,t: f32,echo: f32) -> Feel {
+    let f = Feel {}
+    let x = 0.0f32
+    let y = 0.0f32
+    let z = 0.0f32
+    match level {
+        // The everyday ones.
+        0 => { x = 3.3*flip(turn(t,3.1))*(beat(t,3.1,0.4,0.42)-beat(t,3.1,0.95,0.42)) }
+        1 => { x = 1.9*lean(t,8.4); z = 0.5*sway(t*2.3) }
+        2 => { z = 3.2*beat(t,3.6,0.5,0.8)-3.4*beat(t,3.6,2.3,0.55) }
+        3 => { x = -1.7+0.7*sway(t*1.1)+1.3*sway(t*9.0)*beat(t,3.8,1.0,1.1) }
+        4 => { x = 1.9*sway(t*2.1); z = 1.1*beat(t,3.0,0.0,0.5)-0.7*beat(t,3.0,1.0,0.4)-0.7*beat(t,3.0,2.0,0.4) }
+        5 => { x = flip(turn(t,2.6))*(1.4*beat(t,2.6,0.0,0.4)-1.4*beat(t,2.6,0.5,0.4)+1.4*beat(t,2.6,1.0,0.4)-3.9*beat(t,2.6,1.6,0.5)) }
+        6 => { x = 3.0*sway(t*21.0)*beat(t,2.7,0.8,0.8); z = 1.2*sway(t*1.6) }
+        7 => {
+            let u = t-8.0*turn(t,8.0)
+            let a = u*u*0.62*flip(turn(t,8.0))
+            let k = sat(u*0.24)*sat((8.0-u)*2.0)*2.6
+            x = k*std.f32.cos(a); z = k*sway(a)
+        }
+        8 => { let u = sat(fract(t/4.2)*1.35); z = 1.7*u*u*(1.0-sat((fract(t/4.2)-0.74)*30.0))-4.2*beat(t,4.2,3.15,0.42); x = 0.6*sway(t*13.0)*u }
+        9 => { f.gravity = 1.0+0.55*beat(t,5.0,0.2,1.6)-0.62*beat(t,5.0,2.6,1.4); x = 1.0*sway(t*1.9) }
+        10 => { let k = if (turn(t,3.4)-3.0*std.f32.floor(turn(t,3.4)/3.0)).abs() > 1.5 { 3.0f32 } else { 1.3f32 }; x = k*sway(t/3.4*2.0*std.f32.PI); z = 0.6*std.f32.cos(t*1.85) }
+        11 => { x = 1.7*sway(t*std.f32.PI); y = 1.2*sway(t*2.0*std.f32.PI); z = 2.6*sway(t*24.0)*beat(t,6.0,4.4,1.1) }
+        12 => { y = 2.0*beat(t,3.4,0.2,0.3)+2.0*beat(t,3.4,0.8,0.3)-4.6*beat(t,3.4,1.6,0.6); z = 2.4*beat(t,3.4,1.6,0.6); x = 0.7*sway(t*2.6) }
+        // The ones on wheels.
+        13 => { y = 4.4*beat(t,2.3,0.2,0.45)-2.6*beat(t,2.3,0.6,0.4); z = 2.9*beat(t,2.3,0.2,0.5); x = 3.9*flip(turn(t,2.3))*beat(t,2.3,1.1,0.7) }
+        14 => { x = 4.1*flip(turn(t,5.6))*beat(t,5.6,2.6,2.1) }
+        15 => { y = 2.4*(beat(t,4.6,0.3,0.4)+beat(t,4.6,1.0,0.4)+beat(t,4.6,1.7,0.4)); f.gravity = 1.0-0.7*beat(t,4.6,2.7,0.9); x = 1.3*sway(t*1.4) }
+        16 => {
+            let u = t-9.0*turn(t,9.0)
+            z = 2.1*sat(u)*sat((4.4-u)*2.0)-4.0*beat(t,9.0,5.0,1.4)
+            f.gravity = 1.0-0.78*beat(t,9.0,4.2,1.2)
+            x = 3.4*flip(turn(t,9.0))*beat(t,9.0,6.5,1.9)
+        }
+        17 => { x = 1.5*beat(t,3.4,0.2,0.8)-3.5*beat(t,3.4,1.5,1.0); f.slip = 0.10*sway(t*1.3); z = 0.5*sway(t*3.0) }
+        18 => { x = (1.2+4.2*echo)*sway(t*2.35); z = (0.5+2.0*echo)*std.f32.cos(t*1.9) }
+        19 => { f.gravity = 1.0-0.66*beat(t,4.4,0.6,1.3); y = 5.0*beat(t,4.4,2.0,0.5); z = 3.4*beat(t,4.4,2.0,0.5); x = 0.9*sway(t*7.0) }
+        20 => { z = 2.3-3.4*beat(t,5.2,3.2,0.55)-3.0*beat(t,5.2,4.0,0.4); x = 1.0*sway(t*1.7) }
+        21 => { x = 2.2*sway(t*1.5)+3.0*beat(t,6.3,2.0,0.3)-3.0*beat(t,6.3,2.4,0.3); y = 2.0*beat(t,6.3,2.2,0.4) }
+        22 => { x = 0.8*sway(t*1.3)+2.7*sway((t-6.0*turn(t,6.0))*4.6)*beat(t,6.0,1.6,3.2) }
+        23 => { x = 1.7*lean(t,9.5); y = 1.4*beat(t,4.0,0.0,0.3) }
+        24 => { x = 3.0*lean(t,5.4)*(0.6+0.4*sway(t*0.7)); y = 1.4*sway(t*15.0)*beat(t,2.7,0.0,0.6) }
+        25 => { let u = fract(t/6.6); x = 2.2*u*u*sway(t*20.0); z = -6.0*beat(t,6.6,5.9,0.6); f.gravity = 1.0-0.6*beat(t,6.6,0.1,1.2) }
+        // The ones that are nobody's fault.
+        26 => { let u = t-7.0*turn(t,7.0); let k = 4.2*std.f32.exp(-u*0.75); x = k*sway(t*13.0); y = 0.7*k*sway(t*10.6) }
+        27 => { let u = t-9.0*turn(t,9.0); let a = u*(1.0+0.07*u); let k = 2.0+0.16*u; x = k*std.f32.cos(a); z = k*sway(a) }
+        28 => { let u = t-8.4*turn(t,8.4); x = flip(turn(t,8.4))*(3.1*u/6.6*sat((7.0-u)*3.0)-4.6*beat(t,8.4,7.1,1.0)); z = 0.7*sway(t*1.7) }
+        29 => { let u = fract(t/5.6); y = 1.6*u*sway(t*16.0)+4.0*beat(t,5.6,5.0,0.5); x = 1.3*sway(t*1.9) }
+        30 => { f.slip = 0.17*sway(t*0.95); x = 1.5*sway(t*1.55+0.8) }
+        31 => { x = 2.2*lean(t+0.4,7.4); y = 0.9*sway(t*17.0)*beat(t,3.7,0.0,0.4) }
+        32 => {
+            let u = t-7.0*turn(t,7.0)
+            // Seven chops, each a little sooner than the last.
+            let chop = std.f32.sin(1.6*u*(1.0+0.16*u))
+            y = 3.9*sq(sq(chop))*sat((5.6-u)*3.0); z = -5.0*beat(t,7.0,6.1,0.6)
+        }
+        33 => { z = -1.7*beat(t,4.8,0.0,3.0)+4.3*beat(t,4.8,3.1,1.0); x = 0.9*sway(t*1.2) }
+        34 => { let s = flip(turn(t,2.9)); x = 4.4*s*beat(t,2.9,1.1,0.32); y = 3.0*beat(t,2.9,1.1,0.32); z = 0.8*sway(t*2.2) }
+        35 => { x = 3.2*sway(t*1.75); z = 1.3 }
+        36 => { f.gravity = 1.0-0.74*beat(t,5.2,1.4,2.6); x = 1.5*sway(t*2.2) }
+        37 => { x = 2.0*sway(t*1.05)+1.0*sway(t*2.1); z = 1.2*sway(t*0.8) }
+        38 => { let s = std.f32.sin(t*1.37); x = 4.4*s*sq(s); y = 1.8*beat(t,2.293,0.85,0.4) }
+        // The ones nobody will believe.
+        39 => { y = 2.9*sway(t*4.4); z = 1.4*std.f32.cos(t*4.4); x = 2.2*sway(t*2.2) }
+        40 => { y = 2.6*(beat(t,1.0,0.0,0.24)+beat(t,1.0,0.27,0.24)+beat(t,1.0,0.54,0.24)); z = -4.8*beat(t,6.0,5.0,0.5) }
+        41 => { let u = t-6.4*turn(t,6.4); x = flip(turn(t,6.4))*3.6*sat(u/4.6)*sat((5.6-u)*1.6); y = 0.6*sway(t*5.0) }
+        42 => { let n = turn(t,1.45)-5.0*std.f32.floor(turn(t,1.45)/5.0); y = (0.8+0.75*n)*beat(t,1.45,0.1,0.35); z = 2.9*beat(t,7.25,6.2,1.0); x = 0.9*sway(t*1.3) }
+        43 => { let n = turn(t,2.4); let s = if (n-3.0*std.f32.floor(n/3.0)) < 1.5 { -1.0f32 } else { 1.0f32 }; x = 4.4*s*beat(t,2.4,0.9,0.5); y = 2.4*beat(t,2.4,0.9,0.35) }
+        44 => { let u = t-8.0*turn(t,8.0); f.gravity = (1.0+0.11*u)*(1.0-0.93*sat((u-6.2)*5.0)*sat((7.8-u)*5.0)); x = 0.55*sway(t*14.0)*sat(u*0.2)*sat((6.2-u)*4.0) }
+        45 => { let a = turn(t,3.3)*2.4; let k = 3.7*beat(t,3.3,0.6,2.0); x = k*std.f32.cos(a); z = k*sway(a); f.gravity = 0.75 }
+        46 => { x = 2.4*sway(t*0.9)*beat(t,3.6,0.0,1.4); z = 1.8*std.f32.cos(t*0.7) }
+        47 => { let a = 2.6*t+2.4*std.f32.sin(t*0.83); x = 2.6*sway(a); y = 1.4*sway(a*2.0) }
+        48 => { x = 2.6*lean(t,6.6); f.gravity = 1.0-0.42*sq(std.f32.sin(t/6.6*2.0*std.f32.PI)) }
+        49 => { let b = t*100.0/60.0*std.f32.PI; x = 2.5*sway(b*0.5); y = 1.9*sway(b); f.gravity = 0.62 }
+        50 => { y = 2.0*(beat(t,5.0,0.4,0.3)+beat(t,5.0,0.9,0.3)+beat(t,5.0,1.4,0.3)); x = 4.0*flip(turn(t,5.0))*beat(t,5.0,2.9,0.8) }
+        // Everything the tour taught you, in turns.
+        51 => { return feel_of([0u32,27,14,44,28,49,18,50,13][(t/4.7).to_u64()%9],t,echo) }
+        _ => { x = 1.4*sway(t*1.4) }
+    }
+    f.force = v(x,y,z)
+    f
+}
+
+/// A striped pole across the room, coming your way at the height of the glass.
+@derive(Copy)
+struct Barrier { live: bool = false, over: bool = false, passed: bool = false, clean: bool = false, age: f32 = 0.0, y: f32 = 1.3, z: f32 = -4.4 }
+
+fn Run.orders(mut a: Run,r: Rules,dt: f32) {
+    let fired = a.director.fired
+    let c = a.cups[0]
+    if fired == UNDER || fired == OVER {
+        let g = c.glass
+        let rest = home(1,false).y
+        let y = if fired == OVER { rest-g.foot()+0.052 } else { rest-g.hold()+g.height-0.062 }
+        a.bar = Barrier { live: true,over: fired == OVER,y }
+    }
+    if a.bar.live {
+        let b = a.bar
+        b.age += dt
+        b.z = mix(-4.4,-0.12,b.age/BAR_TIME)
+        if !b.passed && b.z >= std.f32.min(-0.27,c.at.z-0.015) {
+            b.passed = true
+            b.clean = true
+            for i in 0..2u64 {
+                let k = a.cups[i]
+                if !k.active || k.owner >= 2 || (i == 1 && !r.pair()) || k.at.x.abs() > 0.95 { continue }
+                let clear = if b.over { k.at.y-k.glass.foot() > b.y+0.008 } else { k.at.y-k.glass.hold()+k.glass.height < b.y-0.008 }
+                if clear { continue }
+                b.clean = false
+                a.cups[i].bonk(v(0.15,0.0,1.0),1.42)
+                a.tally.hits += 1
+                a.tally.combo = 0
+                a.buzz(k.owner,0.95)
+                a.contact = 0.31
+                a.impact_at = k.at
+                a.sound |= S_HIT
+                a.note(2,0.9)
+                a.upset(1.0)
+            }
+            if b.clean { a.tally.orders += 1; a.please(60,20,0.9) }
+        }
+        if b.z > -0.20 { b.live = false }
+        a.bar = b
+    }
+    if fired == FREEZE { a.freeze = FREEZE_TIME; a.twitch = 0.0; a.sound |= S_HUSH }
+    if a.freeze > 0.0 {
+        a.freeze -= dt
+        // Half a second to stop, and nobody is asked to be a statue: a hand may tremble.
+        if a.freeze < FREEZE_TIME-0.55 && c.owner < 2 && (c.filtered.length() > 0.23 || (r.pair() && a.cups[1].filtered.length() > 0.23)) { a.twitch += dt }
+        if a.twitch > 0.20 {
+            a.freeze = 0.0
+            a.director.fire(a.time,BUMP,1.05)
+            a.note(21,1.2)
+            a.upset(0.8)
+        } else if a.freeze <= 0.0 { a.freeze = 0.0; a.tally.orders += 1; a.please(60,22,1.0) }
+    }
+    let swap = !r.pair() && !r.solo()
+    if fired == HOT && swap && c.owner < 2 { a.heat = 0.001; a.hot = c.owner }
+    if a.heat > 0.0 {
+        if c.owner != a.hot && c.owner != LOOSE { a.heat = 0.0; a.tally.orders += 1; a.please(60,23,0.9) }
+        else if c.owner == a.hot {
+            a.heat += dt/HOT_TIME
+            // The buzz comes quicker and harder as it heats up.
+            if fract(a.time*(2.0+5.0*a.heat)) < 0.35 { a.buzz(c.owner,0.12+0.45*a.heat) }
+            if a.heat >= 1.0 {
+                a.heat = 0.0
+                a.cups[0].launch(v(-side(c.owner)*0.12,1.95,0.05),v(0.6,2.0,0.4))
+                a.note(24,1.2)
+                a.sound |= S_OOH
+                a.upset(0.8)
+            }
+        }
+    }
+}
+
+/// Something went right by a hair, or right on purpose. Everybody saw it.
+fn Run.please(mut a: Run,points: u32,note: u32,amount: f32) {
+    a.tally.streak(points)
+    a.note(note,1.1)
+    a.cheer = std.f32.max(a.cheer,amount)
+    a.sound |= S_SAVE
+    a.buzz(a.cups[0].owner,0.42)
+}
+
+fn Run.upset(mut a: Run,amount: f32) { a.gasp = std.f32.max(a.gasp,amount) }
+
+/// The tell, the save and the crowd. The glass always warns before it goes:
+/// the closer the beer is to the rim, the faster it ticks in the palm.
+fn Run.feel(mut a: Run,r: Rules,dt: f32) {
+    a.cheer = std.f32.max(0.0,a.cheer-dt)
+    a.gasp = std.f32.max(0.0,a.gasp-dt)
+    a.save_cd = std.f32.max(0.0,a.save_cd-dt)
+    a.show += dt*(if a.freeze > 0.0 { 0.0 } else { 1.0 })
+    let c = a.cups[0]
+    let l = c.liquid
+    let held = c.active && c.owner < 2
+    let speed = c.vel.length()
+    a.director.weather.echo = mix(a.director.weather.echo,sat(speed*0.9+c.spin.length()*0.1),sat(dt*2.2))
+    if held && !r.bare() {
+        a.tick -= dt*(3.0+15.0*l.edge)
+        if l.edge > 0.45 && a.tick <= 0.0 && c.loss <= 0.0 {
+            a.tick = 1.0
+            a.buzz(c.owner,0.05+0.30*sq(l.edge))
+        }
+    }
+    if !held || r.chill() { a.brink = 0.0; return }
+    // To the very brim and back without losing a drop.
+    let real = l.rise(c.glass) > 0.007 && l.ml > 0.3*l.initial
+    if c.loss > 0.0 { a.brink = -1.0 }
+    else if a.brink >= 0.0 && real { a.brink = std.f32.max(a.brink,l.edge) }
+    if l.edge < 0.40 {
+        if a.brink > 0.84 && a.save_cd <= 0.0 {
+            a.save_cd = 2.6
+            a.tally.saves += 1
+            a.please(45,25,0.8)
+        }
+        a.brink = 0.0
+    }
+    // A slurp gets a wince. A proper slosh gets the whole room.
+    a.sorry = std.f32.max(0.0,a.sorry-dt*l.initial*0.05)+c.loss
+    if a.sorry > l.initial*0.055 {
+        a.sorry = 0.0
+        if a.gasp < 0.3 { a.sound |= S_OOH }
+        a.upset(1.1)
+    }
+    if r.timed() && r.duration > 12.0 {
+        let left = r.duration-a.time
+        if left <= 5.0 && left+dt > 5.0 { a.sound |= S_BELL }
+    }
+}
+
+test "every stop has a feel of its own that stays within reach" {
+    let known: Vec<math.Vec3> = []
+    for level in 0..52u32 {
+        let peak = 0.0f32
+        let sum = 0.0f32
+        let mark = math.Vec3.ZERO
+        for i in 0..2400u64 {
+            let t = i.to_f32()/60.0
+            let f = feel_of(level,t,0.3)
+            let n = f.force.length()
+            assert f.gravity > 0.05 && f.gravity < 2.6 && f.slip.abs() < 0.2
+            peak = std.f32.max(peak,n)
+            sum += n
+            mark = mark.add(v(f.force.x*std.f32.sin(t*1.3),f.force.y*std.f32.cos(t*2.1)+f.gravity,f.force.z*std.f32.sin(t*0.7)))
+        }
+        assert peak < 8.0 && sum/2400.0 < 4.2
+        for other in known { assert other.distance(mark) > 0.05 }
+        known.push(mark)
+    }
+}
+
+test "a bar knocks a glass left at its height and spares one held clear" {
+    let r = Rules { mode: DAILY,count: 1 }
+    r.cues[0] = Cue { at: 0.1,kind: UNDER }
+    for low in [false,true] {
+        let a = Run.new(r)
+        let p = Pilot {}
+        for _ in 0..330u64 {
+            a.director.next_throw = 99.0
+            a.step(r,mut p,Pad { position: xy(0.0,if low { 0.84 } else { 0.0 }) },TICK)
+        }
+        assert (a.tally.orders == 1) == low && (a.tally.hits == 1) != low
+    }
+}
+
+test "a hot glass is saved by the other hand and jumps out of the same one" {
+    let r = Rules { mode: DAILY,count: 1 }
+    r.cues[0] = Cue { at: 0.1,kind: HOT }
+    for swap in [false,true] {
+        let a = Run.new(r)
+        let p = Pilot {}
+        let flew = false
+        for i in 0..560u64 {
+            a.director.next_throw = 99.0
+            a.step(r,mut p,Pad { hit: if swap && i == 200 { PASS } else { 0 } },TICK)
+            if a.cups[0].owner == LOOSE { flew = true }
+        }
+        assert flew != swap && (a.tally.orders == 1) == swap
+    }
+}
+
+test "standing still through a freeze is noticed, and so is not" {
+    let r = Rules { mode: DAILY,count: 1 }
+    r.cues[0] = Cue { at: 0.1,kind: FREEZE }
+    for still in [false,true] {
+        let a = Run.new(r)
+        let p = Pilot {}
+        for i in 0..330u64 {
+            a.director.next_throw = 99.0
+            let x = if still { 0.0 } else { std.f32.sin(i.to_f32()*0.07) }
+            a.step(r,mut p,Pad { position: xy(x,0.0) },TICK)
+        }
+        assert (a.tally.orders == 1) == still
+    }
+}

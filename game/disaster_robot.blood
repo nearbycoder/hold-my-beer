@@ -12,6 +12,7 @@ priv fn dz_hazard(mut s: Stage, mut w: bxr.World, y: f32, z: f32, n: u64, span: 
 
 priv fn dz_wrecker(mut s: Stage, mut w: bxr.World) {
     let old = dz_group(mut s,mut w,-0.636,-0.065,-5.161,0.952,0.159)
+    s.fan(s.parent,FAN_BODY)
     let steel: u32 = 0x2a344d
     let amber: u32 = 0xf5a221
     let silver: u32 = 0x8799aa
@@ -121,6 +122,7 @@ priv fn dz_wrecker(mut s: Stage, mut w: bxr.World) {
 
 priv fn dz_spotter(mut s: Stage, mut w: bxr.World) {
     let person = dz_group(mut s,mut w,-1.724,1.481,-2.995,0.989,0.414,0.073)
+    s.fan(s.parent,FAN_BODY)
     s.animate(w,s.parent,0,0.083,3.159,0.163)
     let _ = s.ball(mut w,0xea4f17,0.0,-0.565,0.0,0.693,0.714,0.547)
     for side in [-1.0f32,1.0] {

@@ -69,6 +69,7 @@ priv fn thunderJudge(mut s: Stage, mut w: bxr.World) {
     s.ball(mut w,0xb23a4c,-0.702,1.403,-5.419,1.478,1.244,1.319)
     s.abOval(mut w,0xffb742,v(-1.122,1.812,-4.932),v(-0.262,1.001,-4.771),0.219,0.139)
     let bench = s.group(mut w,0.046,2.196,-5.609)
+    s.fan(s.parent,FAN_BODY)
     s.animate(w,s.parent,4,0.103,1.263,1.346)
     s.animate(w,s.parent,0,0.047,2.519,1.16)
     s.ball(mut w,0xf5a666,0.0,-0.016,0.0,1.532,1.533,1.299)
@@ -113,6 +114,7 @@ priv fn thunderJudge(mut s: Stage, mut w: bxr.World) {
 
 priv fn courtWatcher(mut s: Stage, mut w: bxr.World, side: f32) {
     let cloud = s.group(mut w,side*4.035,1.863,-6.353)
+    s.fan(s.parent,FAN_BODY)
     s.animate(w,s.parent,0,0.261,1.467,side)
     s.tilt(mut w,s.parent,0.0,-side*0.279,0.0)
     s.ball(mut w,0x402571,0.0,0.0,0.0,1.377,1.359,1.073)

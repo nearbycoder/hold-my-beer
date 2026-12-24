@@ -317,7 +317,7 @@ export class Player {
   afterFrame(now,xr){
     const sim=this.sim,s=sim.state,p=s[S.phase]
     if(s[S.sound]&1024){this.sound.slap();this.app.save()}
-    this.sound.follow(s,S,{room:isRoom(sim.config.mode),xr})
+    this.sound.follow(s,S,{room:isRoom(sim.config.mode),xr,live:p===PHASE.live,level:sim.config.mode===MODE.pub?0:sim.config.level})
     this.sound.play(s[S.sound])
     if(xr)this.remember(s)
     if(s[S.next]&&!this.busy){this.travel(s[S.next]);return}

@@ -29,6 +29,7 @@ priv fn tr_brush(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, side: f
 
 priv fn tr_duck(mut s: Stage, mut w: bxr.World) {
     let bath = s.group(mut w, 0.0, 0.927, -4.83)
+    s.fan(s.parent,FAN_BODY)
     s.animate(w, s.parent, 0, 0.087, 1.974, 0.0)
     let bird = s.group(mut w, 0.0, 0.0, 0.0)
     s.tilt(mut w, s.parent, 0.0, -0.241, 0.0)

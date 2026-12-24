@@ -34,6 +34,7 @@ priv fn siegeChair(mut s: Stage, mut w: bxr.World, cloth: u32, king: bool) {
     }
     s.ball(mut w,0xff9e42,0.0,0.679,-0.038,0.161,0.177,0.129)
     let crown = s.group(mut w,-0.046,1.207,-0.333)
+    s.fan(s.parent,FAN_BODY)
     s.animate(w,s.parent,0,0.081,3.271,0.099)
     s.tilt(mut w,s.parent,0.0,0.0,0.148)
     s.can(mut w,0xffb324,0.0,0.0,0.0,0.625,0.19,0.597)

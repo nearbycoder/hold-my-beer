@@ -20,6 +20,7 @@ priv fn edFish(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, size: f32
 
 priv fn edGull(mut s: Stage, mut w: bxr.World) {
     let old = s.group(mut w, 1.311,1.77,-3.351)
+    s.fan(s.parent,FAN_BODY)
     s.tilt(mut w, s.parent, 0.0,-0.26,-0.128)
     s.animate(w, s.parent, 0, 0.088, 2.53, 1.442)
     let _ = s.ball(mut w, 0xffefd3, 0.0,-0.168,-0.17, 0.506,0.419,0.781)

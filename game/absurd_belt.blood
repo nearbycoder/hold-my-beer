@@ -49,6 +49,7 @@ priv fn beltMouse(mut s: Stage, mut w: bxr.World) {
         s.can(mut w,0xffdec2,d*0.181,0.187,0.0,0.248,0.084,0.252)
     }
     let waist = s.group(mut w,0.0,0.367,0.0)
+    s.fan(s.parent,FAN_BODY)
     s.animate(w,s.parent,5,0.111,2.561,-0.739)
     let hose = abMesh(mut w,"beer.absurd.tail",|| bxr.geo.tube([
         v(-0.261,0.241,-0.333),v(-0.435,-0.096,-0.469),v(-0.726,-0.231,-0.432),

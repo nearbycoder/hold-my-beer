@@ -3,6 +3,7 @@ namespace beer
 
 priv fn lastReaper(mut s: Stage, mut w: bxr.World) {
     let void = s.group(mut w,1.432,1.254,-4.354)
+    s.fan(s.parent,FAN_BODY)
     s.tilt(mut w,s.parent,0.0,-0.208,-0.037)
     s.animate(w,s.parent,0,0.098,1.418,0.177)
     // The hem breaks into points, with starlight between them.

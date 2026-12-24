@@ -14,7 +14,7 @@ export function human(options,skill,seed=1){
   let n=(seed*2654435761+options.level*97)>>>0
   const rnd=()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296}
   const sim=new Simulation(core,options);sim.start(true)
-  let s=sim.step(0),danger=false,skip=false
+  let s=sim.step(0),danger=false,skip=false,order=99,deaf=false,since=0,loose=0
   const lag=[]
   let wobX=0,wobY=0
   while(s[S.phase]===PHASE.live&&s[S.time]<60){
@@ -25,6 +25,16 @@ export function human(options,skill,seed=1){
     const [guard,x,y,g]=lag.length>k.delay?lag.shift():[false,0,0,9.8]
     const p=sim.pad
     p[0]=guard?K.guard:rnd()<k.brace?K.brace:0
+    // Orders: duck, lift, freeze or swap hands. Some are missed, all of them are obeyed late.
+    const told=s[S.freeze]>0?20:s[S.heat]>0?21:s[S.event]===18||s[S.event]===19?s[S.event]:99
+    if(told!==order){order=told;since=0;deaf=rnd()<k.miss}
+    since++
+    const heard=!deaf&&since>k.delay
+    p[7]+=((heard&&order===18?1:heard&&order===19?-1:0)-p[7])*k.rate
+    if(heard&&order===21&&since===k.delay+4)sim.request(K.pass)
+    // Anyone grabs for a glass in the air.
+    if(s[S.holder]===2||s[S.holder]===4){if(++loose>k.delay)sim.request(K.grab)}else loose=0
+    if(heard&&order===20){s=sim.step(1/30);continue}
     wobX+=(rnd()-.5)*k.noise-wobX*.08;wobY+=(rnd()-.5)*k.noise-wobY*.08
     p[2]+=(Math.atan2(x,g)*k.gain+wobX-p[2])*k.rate
     p[3]+=(Math.atan2(y,g)*k.gain+wobY-p[3])*k.rate

@@ -40,6 +40,7 @@ fn dz_fish(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, size: f32, si
 
 priv fn dz_octopus(mut s: Stage, mut w: bxr.World) {
     let old = dz_group(mut s,mut w,-0.161,1.681,-3.929,1.021,0.109,0.064)
+    s.fan(s.parent,FAN_BODY)
     s.animate(w,s.parent,0,0.083,1.866,0.211)
     let coral: u32 = 0xe73b6b
     let curl = dz_pipe(mut w,"dz:octopus arm",[

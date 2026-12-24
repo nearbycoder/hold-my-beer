@@ -46,6 +46,7 @@ priv fn dz_number_one(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, si
 
 priv fn dz_lifter(mut s: Stage, mut w: bxr.World) {
     let old = dz_group(mut s,mut w,-1.518,0.0,-4.493,0.957,-0.158,0.032)
+    s.fan(s.parent,FAN_BODY)
     s.animate(w,s.parent,1,0.128,1.311,0.15)
     let steel: u32 = 0x222d45
     let taxi: u32 = 0xf9aa21

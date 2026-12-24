@@ -90,6 +90,7 @@ priv fn tr_stone_bridge(mut s: Stage, mut w: bxr.World) {
 
 priv fn tr_gondolier(mut s: Stage, mut w: bxr.World) {
     let stern = s.group(mut w, -1.339, 0.36, 0.0)
+    s.fan(s.parent,FAN_BODY)
     s.tilt(mut w, s.parent, 0.0, 0.482, 0.0)
     for d in [-1.0f32, 1.0] {
         tr_rod(mut s, mut w, 0x232542, v(d * 0.1, 0.636, 0.0), v(d * 0.177, 0.044, 0.023), 0.163)
@@ -128,6 +129,7 @@ priv fn tr_gondolier(mut s: Stage, mut w: bxr.World) {
 
 priv fn tr_passenger(mut s: Stage, mut w: bxr.World) {
     let seat = s.group(mut w, 0.003, 0.498, 0.073)
+    s.fan(s.parent,FAN_BODY)
     s.tilt(mut w, s.parent, 0.0, 0.355, 0.0)
     let _ = s.ball(mut w, 0xc06a33, 0.0, 0.201, 0.0, 0.453, 0.493, 0.355)
     let _ = s.ball(mut w, 0xffe0af, 0.0, 0.201, 0.104, 0.316, 0.442, 0.199)

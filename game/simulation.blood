@@ -57,6 +57,7 @@ fn Run.step(mut a: Run,r: Rules,mut p: Pilot,pad: Pad,dt: f32) {
     if p.xr { a.touch(r,mut p,mut input,dt) }
     p.actions(mut input,r,a.cups[0].owner)
     a.objectives(r,p,input,dt)
+    a.orders(r,dt)
     if p.xr {
         for i in 0..2u64 {
             let h = a.cups[i].owner
@@ -73,11 +74,18 @@ fn Run.step(mut a: Run,r: Rules,mut p: Pilot,pad: Pad,dt: f32) {
         a.buzz(if a.cups[0].owner < 2 { a.cups[0].owner } else { 9 },0.09)
         a.rush = 1.24
     }
+    a.feel(r,dt)
     a.judge(r)
 }
 
 /// After the verdict only loose scenery moves. No tally can change here.
 fn Run.settle(mut a: Run,dt: f32) {
+    a.cheer = std.f32.max(0.0,a.cheer-dt)
+    a.gasp = std.f32.max(0.0,a.gasp-dt)
+    a.show += dt
+    a.freeze = 0.0
+    a.heat = 0.0
+    a.bar.live = false
     a.cups[0].loss = 0.0
     a.cups[1].loss = 0.0
     a.contact = std.f32.max(0.0,a.contact-dt)
@@ -86,6 +94,7 @@ fn Run.settle(mut a: Run,dt: f32) {
     for i in 0..12u64 {
         let b = a.danger[i]
         if !b.live || b.held || b.age < 0.0 { continue }
+        if b.stun > 0.0 { b.stun -= dt; a.danger[i] = b; continue }
         b.cleared = true
         b.age += dt
         b.at = b.at.add(b.vel.scale(dt))

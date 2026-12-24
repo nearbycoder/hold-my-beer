@@ -45,6 +45,7 @@ struct Stage {
     neon: bxr.MaterialId
     pen: bxr.ui.Pen
     motions: Vec<Motion> = []
+    fans: Vec<Fan> = []
     /// Water, which is there to be looked at. Nobody walks on it.
     wet: Vec<bxr.Entity> = []
     /// Everything spawned before this many might be a floor or a wall.

@@ -87,6 +87,7 @@ priv fn tr_swamp_taxi(mut s: Stage, mut w: bxr.World) {
 
 priv fn tr_gator(mut s: Stage, mut w: bxr.World) {
     let swamp = s.group(mut w, -1.654, 0.156, -3.498)
+    s.fan(s.parent,FAN_BODY)
     s.tilt(mut w, s.parent, 0.0, 0.797, 0.0)
     s.animate(w, s.parent, 0, 0.061, 1.566, 0.127)
     let _ = s.ball(mut w, 0x196542, 0.0, -0.044, -0.72, 0.906, 0.441, 1.837)

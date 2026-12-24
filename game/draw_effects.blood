@@ -9,14 +9,28 @@ fn Bar.spray(bar: Bar,mut w: bxr.World,m: Mist,a: Run,p: Pilot) {
         let r = d.radius
         w.set_pos(e,d.at)
         let mesh = if d.shard { bar.wedge } else { bar.drop }
-        let mat = if d.shard { bar.kit.crystal } else { bar.kit.liquid }
+        let mat = if d.shard { bar.kit.crystal } else { bar.kit.drip }
         if w.mesh_of(e) != mesh { w.set_look(e,mesh,mat) }
         if d.shard {
             w.set_rot(e,ang(9.2*d.age+i.to_f32(),6.1*d.age,7.8*d.age))
             w.set_scale(e,v(r*0.73,r*1.3,r*0.19))
         } else {
-            w.set_rot(e,math.Quat.IDENTITY)
-            w.set_scale(e,v(r,r*(1.0+0.28*d.vel.y.abs()),r))
+            // One stream while the links are close, streaks of rain once they part.
+            let before = m.drops[(i+DROPS-1)%DROPS]
+            let to = before.at.sub(d.at)
+            let apart = to.length()
+            let speed = d.vel.length()
+            if d.link && before.life > 0.0 && !before.shard && apart > 0.001 && apart < 0.07 {
+                w.set_pos(e,d.at.add(to.scale(0.5)))
+                w.set_rot(e,math.Quat.from_rotation_arc(math.Vec3.Y,to.scale(1.0/apart)))
+                w.set_scale(e,v(r,apart*1.45+r*0.5,r))
+            } else if speed > 0.05 {
+                w.set_rot(e,math.Quat.from_rotation_arc(math.Vec3.Y,d.vel.scale(1.0/speed)))
+                w.set_scale(e,v(r*0.86,r*(1.0+0.75*std.f32.min(speed,3.0)),r*0.86))
+            } else {
+                w.set_rot(e,math.Quat.IDENTITY)
+                w.set_scale(e,math.Vec3.splat(r))
+            }
         }
     }
     for i in 0..SPOTS {
@@ -37,7 +51,7 @@ fn Bar.spray(bar: Bar,mut w: bxr.World,m: Mist,a: Run,p: Pilot) {
             w.set_pos(e,spot.at)
             w.set_rot(e,math.Quat.from_rotation_y(i.to_f32()*1.72))
         }
-        w.set_scale(e,v(spot.size,0.0013,spot.size*0.69))
+        w.set_scale(e,if glove { v(spot.size,0.0013,spot.size*0.69) } else { v(spot.size,0.0022,spot.size*(0.80+0.2*fract(i.to_f32()*0.37))) })
     }
 }
 
@@ -54,13 +68,18 @@ fn Stage.frame(s: Stage,mut w: bxr.World,r: Rules,a: Run,p: Pilot) {
         w.set_scale(s.root,math.Vec3.ONE)
         w.set_pos(s.root,math.Vec3.ZERO)
     }
-    s.tick(mut w,a.time,r.motion,d.collapse)
+    s.tick(mut w,a.show,r.motion,d.collapse)
+    s.react(mut w,a.time,r.motion,a.cheer,a.gasp,a.talk,if a.cups[0].owner == SHARDS { a.impact_at } else { a.cups[0].at })
     if d.kind == RIFT || d.kind == SURGE || a.contact > 0.0 {
         let flash = if a.contact > 0.0 { 1.0 } else { sat(d.glow+0.6) }
         w.env.lamp = bxr.Lamp {
             pos: if a.contact > 0.0 { a.impact_at } else { v(-0.45,1.75,-1.62) }
             reach: 2.5, color: if d.kind == RIFT { v(1.7,0.12,5.4).scale(flash) } else { v(4.2,1.15,0.14).scale(flash) }
         }
+    } else if a.heat > 0.0 {
+        let c = a.cups[0]
+        let k = a.heat*(0.75+0.25*std.f32.sin(a.time*(9.0+16.0*a.heat)))
+        w.env.lamp = bxr.Lamp { pos: c.at.add(v(0.0,0.03,0.09)),reach: 0.55,color: v(7.5,1.05,0.10).scale(k) }
     } else { w.env.lamp = bxr.Lamp {} }
 }
 

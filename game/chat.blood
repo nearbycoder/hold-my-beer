@@ -1,0 +1,202 @@
+/// Buddy's running commentary. He says what this place does to a glass before
+/// it does it, and has an opinion about everything afterwards. One line at a
+/// time, never two in a row about the same thing.
+namespace beer
+
+const SAY_SPILL: u32 = 0
+const SAY_SAVE: u32 = 1
+const SAY_NEAR: u32 = 2
+const SAY_HIT: u32 = 3
+const SAY_STREAK: u32 = 4
+const SAY_LAST: u32 = 5
+const SAY_WIN: u32 = 6
+const SAY_MOVED: u32 = 7
+const SAY_HOT: u32 = 8
+const SAY_HALF: u32 = 9
+
+priv fn quip(kind: u32,n: u32) -> str {
+    match kind*6+n%6 {
+        0 => "That was load-bearing beer."
+        1 => "The floor didn't order anything."
+        2 => "I saw nothing. The mop saw everything."
+        3 => "A toast! To the carpet."
+        4 => "That's coming out of your tips."
+        5 => "It goes in the glass. IN the glass."
+        6 => "How did that stay in?"
+        7 => "Nothing but rim!"
+        8 => "I had my eyes shut. Did it work?"
+        9 => "Surface tension sends its regards."
+        10 => "Textbook. Terrible book, but still."
+        11 => "Physics just looked away. Go!"
+        12 => "That one parted the foam!"
+        13 => "Missed by a pretzel."
+        14 => "Close enough to sign it."
+        15 => "I felt that in my antenna."
+        16 => "It was aiming for me. Probably."
+        17 => "Whoosh. That's a technical term."
+        18 => "Ow. On your behalf."
+        19 => "Free dent!"
+        20 => "It's a feature glass now."
+        21 => "The glass would like a word."
+        22 => "Next time, hit it back."
+        23 => "That was somebody's lunch."
+        24 => "You've done this before!"
+        25 => "Somebody stop you. Not me."
+        26 => "I'm selling tickets to this."
+        27 => "Look at those hands go!"
+        28 => "Are you bolted down?"
+        29 => "Put that one on the wall."
+        30 => "Last orders! Don't you dare."
+        31 => "Five seconds! Nobody sneeze!"
+        32 => "Nearly there. Say nothing."
+        33 => "Five! Four! I forget the rest!"
+        34 => "Hold it! Hold it! HOLD IT!"
+        35 => "Bell's gone! Keep it level!"
+        36 => "Delivered! Table six may weep."
+        37 => "Promotion! Same pay."
+        38 => "Not bad for only two hands."
+        39 => "Still wet on the inside. Perfect."
+        40 => "That's going on the wall."
+        41 => "They'll never know what it took."
+        42 => "It saw you. It definitely saw you."
+        43 => "That was a twitch. I saw a twitch."
+        44 => "Statues do less than that."
+        45 => "Still means still!"
+        46 => "Even your elbow, please."
+        47 => "You blinked with your whole arm."
+        48 => "Hot potato, remember?"
+        49 => "Swap hands before it bites!"
+        50 => "I smelled that from here."
+        51 => "Your other hand was free!"
+        52 => "That's why I'm metal."
+        53 => "Hot! Hot! Told you. Hot!"
+        54 => "Halfway! Don't tell the glass."
+        55 => "Half a shift, most of a pint."
+        56 => "You're doing great. It's awful here."
+        57 => "Halfway. This is the good half."
+        58 => "I'd clap, but, tray."
+        _ => "Halfway! Nobody panic. Louder."
+    }
+}
+
+struct Chat {
+    root: bxr.Entity
+    card: bxr.Entity
+    edge: bxr.Entity
+    tail: bxr.Entity
+    text: bxr.ui.Text
+    /// What this place does to a glass, and what is left when it wins.
+    rule: str
+    loss: str
+    left: f32 = 0.0
+    cool: f32 = 0.0
+    last: u32 = 99
+    turn: u32 = 0
+    round: u32 = 9999
+    before: Tally = Tally {}
+    lost: f32 = 0.0
+    half: bool = false
+    bell: bool = false
+    told: bool = false
+    pop: f32 = 0.0
+}
+
+fn Chat.new(mut w: bxr.World,mut s: Stage,rule: str,loss: str) -> Chat {
+    let old = s.group(mut w,0.0,0.0,0.0)
+    let root = s.parent
+    w.set_parent(root,.None)
+    let cream = w.material(bxr.Material { shade: bxr.abi.SHADE_UNLIT,color: v(3.6,3.3,2.7) })
+    let ink = w.material(bxr.Material { shade: bxr.abi.SHADE_UNLIT,color: v(0.035,0.020,0.045) })
+    let block = w.mesh(bxr.geo.rounded_box(math.Vec3.ONE,0.16,3))
+    let edge = s.part(mut w,block,ink,0xffffff,v(0.0,0.0,-0.004),v(0.4,0.1,0.006))
+    let card = s.part(mut w,block,cream,0xffffff,v(0.0,0.0,0.0),v(0.4,0.1,0.006))
+    let tail = s.part(mut w,s.tip,cream,0xffffff,v(0.0,-0.06,0.0),v(0.030,0.040,0.005))
+    w.set_rot(tail,math.Quat.from_rotation_z(std.f32.PI))
+    let text = bxr.ui.Text.written(mut w,s.pen,"",bxr.input.Pose { pos: v(0.0,0.0,0.008),rot: math.Quat.IDENTITY },
+        bxr.ui.TextStyle { align:.Center,anchor:.Middle,size: 0.0265,color: 0x2a1a33,wrap: 0.40,line_height: 1.35 })
+    text.parent(mut w,root)
+    w.set_shown(root,false)
+    s.parent = old
+    Chat { root,card,edge,tail,text,rule: rule.clone(),loss: loss.clone() }
+}
+
+fn Chat.say(mut c: Chat,mut w: bxr.World,line: str,seconds: f32) {
+    if line.len() == 0 { return }
+    // Room for the words, whatever they are.
+    c.text.set(mut w,line)
+    let size = v(c.text.block.width+0.062,c.text.block.height+0.046,0.006)
+    w.set_scale(c.card,size)
+    w.set_scale(c.edge,size.add(v(0.012,0.012,0.0)))
+    w.set_pos(c.tail,v(0.0,-0.5*size.y-0.012,0.0))
+    // Letters it never needed before are new, and belong to nobody yet.
+    c.text.parent(mut w,c.root)
+    c.left = seconds
+    c.pop = 0.0
+}
+
+priv fn Chat.quip(mut c: Chat,mut w: bxr.World,kind: u32,force: bool = false) {
+    if !force && (c.cool > 0.0 || kind == c.last) { return }
+    c.turn += 1
+    c.last = kind
+    c.cool = 5.5
+    c.say(mut w,quip(kind,c.turn*5+c.round),2.6)
+}
+
+/// Follows a run and finds something to say about it.
+fn Chat.listen(mut c: Chat,mut w: bxr.World,a: Run,r: Rules,phase: u32,round: u32,dt: f32) {
+    c.left = std.f32.max(0.0,c.left-dt)
+    c.cool = std.f32.max(0.0,c.cool-dt)
+    c.pop += dt
+    if r.chill() || r.preview { c.left = 0.0; return }
+    if (phase == READY || phase == COUNT) && c.round != round {
+        c.round = round
+        c.before = Tally {}
+        c.lost = 0.0
+        c.half = false
+        c.bell = false
+        c.told = false
+        c.last = 99
+        c.cool = 3.0
+        c.say(mut w,c.rule.clone(),if phase == READY { 60.0 } else { 6.5 })
+        return
+    }
+    if phase == COUNT && c.left > 7.0 { c.left = 5.5 }
+    if phase == PAUSED || phase == CINEMA { c.left = std.f32.min(c.left,0.2); return }
+    let n = a.tally
+    if phase == RESULT {
+        if !c.told {
+            c.told = true
+            if n.success { c.quip(mut w,SAY_WIN,true) } else { c.say(mut w,c.loss.clone(),6.0) }
+            c.left = 6.0
+        }
+        return
+    }
+    if phase != LIVE || a.tally.reason != END_NONE { return }
+    let lost = a.lost(r)
+    let was = c.before
+    let left = r.duration-a.time
+    if r.timed() && left < 5.0 && !c.bell { c.bell = true; c.quip(mut w,SAY_LAST,true) }
+    else if a.notice == 21 && a.note_for > 1.1 && c.last != SAY_MOVED { c.quip(mut w,SAY_MOVED,true) }
+    else if a.notice == 24 && a.note_for > 1.1 && c.last != SAY_HOT { c.quip(mut w,SAY_HOT,true) }
+    else if n.hits > was.hits { c.quip(mut w,SAY_HIT) }
+    else if lost-c.lost > a.cups[0].liquid.initial*0.05 { c.quip(mut w,SAY_SPILL); c.lost = lost }
+    else if n.saves > was.saves { c.quip(mut w,SAY_SAVE) }
+    else if n.close > was.close { c.quip(mut w,SAY_NEAR) }
+    else if n.combo >= 6 && was.combo < 6 { c.quip(mut w,SAY_STREAK) }
+    else if r.timed() && !c.half && a.time > 0.5*r.duration { c.half = true; c.quip(mut w,SAY_HALF) }
+    c.lost = std.f32.min(lost,mix(c.lost,lost,sat(dt*0.7)))
+    c.before = n
+}
+
+/// Over his head, turned to whoever is reading.
+fn Chat.draw(mut c: Chat,mut w: bxr.World,buddy: math.Vec3,eye: math.Vec3,on: bool) {
+    let show = on && c.left > 0.0
+    w.set_shown(c.root,show)
+    c.text.show(mut w,show)
+    if !show { return }
+    let at = buddy.add(v(0.0,0.292,0.030))
+    w.set_pos(c.root,at)
+    w.set_rot(c.root,math.Quat.from_rotation_y(std.f32.atan2(eye.x-at.x,eye.z-at.z)))
+    let k = sat(c.pop*7.0)
+    w.set_scale(c.root,math.Vec3.splat(std.f32.max(0.02,(k+0.35*std.f32.sin(k*std.f32.PI)*(1.0-k))*sat(c.left*8.0))))
+}

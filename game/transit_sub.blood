@@ -15,6 +15,7 @@ priv fn tr_arm_mesh(d: f32) -> bxr.geo.Mesh {
 
 priv fn tr_octopus(mut s: Stage, mut w: bxr.World) {
     let sea = s.group(mut w, -0.216, 1.398, -5.877)
+    s.fan(s.parent,FAN_BODY)
     s.animate(w, s.parent, 0, 0.153, 1.633, 2.461)
     let drift = s.group(mut w, 0.0, 0.0, 0.0)
     s.animate(w, s.parent, 1, 0.285, 1.062, 0.133)

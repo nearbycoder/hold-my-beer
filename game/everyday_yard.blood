@@ -134,6 +134,7 @@ priv fn edLawn(mut s: Stage, mut w: bxr.World) {
 
 priv fn edThief(mut s: Stage, mut w: bxr.World) {
     let old = s.group(mut w, 0.981,0.0,-2.381)
+    s.fan(s.parent,FAN_BODY)
     s.tilt(mut w, s.parent, 0.0,-0.692,0.0)
     let _ = s.can(mut w, 0x153d21, 0.0,0.008,0.0, 0.598,0.016,1.058)
     let _ = s.ball(mut w, 0xae531a, 0.0,0.364,0.0, 0.424,0.379,0.852)

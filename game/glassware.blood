@@ -85,8 +85,37 @@ struct BarKit {
     froth: bxr.MaterialId
     crystal: bxr.MaterialId
     bubble: bxr.MaterialId
+    puddle: bxr.MaterialId
+    /// In the air it is thin, bright and mostly highlight.
+    drip: bxr.MaterialId
     cube: bxr.MeshId
     bead: bxr.MeshId
+    pool: bxr.MeshId
+}
+
+/// A puddle with a wandering edge, one metre across. Texture height runs from the middle out.
+priv fn pool_mesh() -> bxr.geo.Mesh {
+    let m = bxr.geo.Mesh.new()
+    for ring in 0..4u64 {
+        for i in 0..29u64 {
+            let a = i.to_f32()/28.0*2.0*std.f32.PI
+            let (x,z) = std.f32.sin_cos(a)
+            let edge = 0.42+0.050*std.f32.sin(3.0*a+0.7)+0.036*std.f32.sin(5.0*a+2.1)
+            let k = [0.0f32,0.66,0.90,1.0][ring]
+            let lift = [1.0f32,1.0,0.9,0.0][ring]
+            let out = [0.0f32,0.05,0.85,1.4][ring]
+            let _ = m.vertex(v(x*edge*k,lift,z*edge*k),v(x*out,1.0,z*out).normalize_or_zero(),a,k)
+        }
+    }
+    for ring in 1..4u32 {
+        for i in 0..28u32 {
+            let a = (ring-1)*29+i
+            let b = a+29
+            m.triangle(a,b,b+1)
+            m.triangle(a,b+1,a+1)
+        }
+    }
+    m
 }
 
 fn BarKit.new(mut w: bxr.World, d: Recipe) -> BarKit {
@@ -99,8 +128,11 @@ fn BarKit.new(mut w: bxr.World, d: Recipe) -> BarKit {
         crystal: w.material(drink_finish(0xc5f6ff,0.54,4.0,5))
         bubble: w.material(bxr.Material { shade: bxr.abi.SHADE_UNLIT, flags: bxr.abi.MATF_BLEND | bxr.abi.MATF_NO_DEPTH_WRITE,
             layer: 3, opacity: 0.52, color: v(4.5,3.8,2.8) })
+        puddle: w.material(drink_finish(d.color,1.0,5.0,1))
+        drip: w.material(drink_finish(d.color,1.0,6.0,1))
         cube: w.mesh(bxr.geo.rounded_box(math.Vec3.ONE,0.13,2))
         bead: w.mesh(bxr.geo.icosphere(0.5,1))
+        pool: w.mesh(pool_mesh())
     }
 }
 
@@ -175,7 +207,7 @@ fn GlassView.swap(mut view: GlassView,mut w: bxr.World,kit: BarKit,g: Glass) {
     view.finish(mut w,kit,g)
 }
 
-fn GlassView.draw(view: GlassView, mut w: bxr.World, g: Glass, d: Recipe, l: Liquid, at: math.Vec3, rot: math.Quat,
+fn GlassView.draw(view: GlassView, mut w: bxr.World, kit: BarKit, g: Glass, d: Recipe, l: Liquid, at: math.Vec3, rot: math.Quat,
     time: f32, visible: bool, ghost: bool, ice_scale: f32, cheap: bool) {
     w.set_shown(view.root,visible)
     if !visible { return }
@@ -222,9 +254,24 @@ fn GlassView.draw(view: GlassView, mut w: bxr.World, g: Glass, d: Recipe, l: Liq
     }
     for i in 0..view.sweat.len() {
         let e = view.sweat[i]
-        w.set_shown(e,!cheap)
-        if cheap { continue }
         let j = i.to_f32()
+        // After a spill the outside runs with it, from where it went over.
+        let runs = l.wet > 0.02 && j < 1.0+7.0*l.wet
+        w.set_shown(e,!cheap || runs)
+        let finish = if runs { kit.liquid } else { kit.crystal }
+        if w.material_of(e) != finish { w.set_look(e,kit.bead,finish) }
+        if runs {
+            let side = std.f32.atan2(l.drip.x,l.drip.y)+(fract(j*0.618)-0.5)*1.5
+            let (x,z) = std.f32.sin_cos(side)
+            let fall = fract(j*0.377+time*(0.13+0.11*fract(j*0.731)))
+            let t = 1.0-fall*fall*1.02
+            let r = g.radius(sat(t))+0.0030
+            let bead = (0.0030+0.0030*fract(j*0.743))*(0.5+0.5*l.wet)
+            w.set_pos(e,v(x*r,t*g.height,z*r))
+            w.set_scale(e,v(bead,bead*(1.5+2.6*(1.0-fall)),bead))
+            continue
+        }
+        if cheap { continue }
         let t = 0.07+0.81*fract(j*0.673+0.92-time*0.016)
         let (x,z) = std.f32.sin_cos(2.4*j)
         let r = g.radius(t)+0.0028
@@ -242,10 +289,10 @@ test "200 warm glass frames reuse the stream and garnish buffers" {
     let l = Liquid.new(g,d)
     let kit = BarKit.new(mut w,d)
     let view = GlassView.new(mut w,s,kit,g,d)
-    view.draw(mut w,g,d,l,v(0.0,1.25,-0.5),math.Quat.IDENTITY,0.0,true,false,1.0,false)
+    view.draw(mut w,kit,g,d,l,v(0.0,1.25,-0.5),math.Quat.IDENTITY,0.0,true,false,1.0,false)
     let allocations = std.perf.heap_allocs()
     for i in 0..200u64 {
-        view.draw(mut w,g,d,l,v(0.0,1.25,-0.5),math.Quat.IDENTITY,i.to_f32()*0.01,true,false,1.0,false)
+        view.draw(mut w,kit,g,d,l,v(0.0,1.25,-0.5),math.Quat.IDENTITY,i.to_f32()*0.01,true,false,1.0,false)
     }
     assert std.perf.heap_allocs() == allocations
 }

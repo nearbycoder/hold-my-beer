@@ -3,6 +3,7 @@ namespace beer
 
 priv fn fugitiveClock(mut s: Stage, mut w: bxr.World) {
     let road = s.group(mut w,-0.124,1.087,-3.89)
+    s.fan(s.parent,FAN_BODY)
     s.tilt(mut w,s.parent,-0.132,0.116,0.076)
     s.animate(w,s.parent,0,0.091,6.554,0.311)
     s.animate(w,s.parent,5,0.112,3.277,1.388)

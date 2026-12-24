@@ -4,6 +4,8 @@ namespace beer
 
 const SIDES: u64 = 32
 const RINGS: u64 = 10
+/// The froth's mesh has room for a band of lace above it.
+const BAND: u64 = 7
 const STREAM_VERTICES: u64 = (SIDES+1)*RINGS
 const STREAM_INDICES: u64 = 6*SIDES*(RINGS-1)
 
@@ -47,12 +49,12 @@ fn surface_mesh(mut vertices: [f32], mut indices: [u32], g: Glass, l: Liquid, ti
         let (x,z) = std.f32.sin_cos(a)
         let pitch = x*l.slope.x+z*l.slope.y
         let wave = ripple*(0.68*std.f32.sin(3.0*a+time*5.4)+0.32*std.f32.cos(5.0*a-time*8.1))
-        let wall = g.cut(l.plane+wave,pitch)
+        let wall = g.cut(l.plane+wave+l.chop(g,1.0,x,z),pitch)
         for r in 0..rows {
             let top = r >= edge
             let rad = if top { (rows-1-r).to_f32()/(rows-1-edge).to_f32() } else if !cap && r == 0 { 0.0 } else { 1.0 }
             let spread = rad*rad
-            let crest = wave*spread + (1.0-spread)*ripple*across*0.38
+            let crest = wave*spread + (1.0-spread)*ripple*across*0.38 + l.chop(g,rad,x,z)
             let h = if top { g.cut(l.plane+crest,pitch*rad) } else if cap || r == 4 { wall }
                 else if r == 3 { std.f32.min(0.5,wall) } else { 0.0 }
             let radius = g.radius(h)*rad*0.994
@@ -67,6 +69,20 @@ fn surface_mesh(mut vertices: [f32], mut indices: [u32], g: Glass, l: Liquid, ti
                 v(x,2.0*taper/g.height,z).normalize_or_zero()
             }
             stream_vertex(mut vertices,r*stride+j,p,n,u,h)
+        }
+        if cap {
+            // Two more rings, on the wall, from the froth up to where it last reached.
+            let s = u*16.0
+            let k = s.to_u64()%16
+            let next = (k+1)%16
+            let t = s-std.f32.floor(s)
+            let top = std.f32.min(1.0,std.f32.max(wall,mix(l.lace[k],l.lace[next],t)))
+            let left = sat(mix(l.cling[k],l.cling[next],t))
+            for r in 0..2u64 {
+                let h = if r == 0 { std.f32.max(0.0,wall-0.01) } else { top }
+                let radius = g.radius(h)*0.990
+                stream_vertex(mut vertices,(BAND+r)*stride+j,v(radius*x,h*g.height,radius*z),v(x,0.0,z),r.to_f32(),2.0+0.99*left*sat((top-wall)*40.0))
+            }
         }
     }
     let at = 0u64
@@ -83,12 +99,35 @@ fn surface_mesh(mut vertices: [f32], mut indices: [u32], g: Glass, l: Liquid, ti
             at += 6
         }
     }
-    (rows*stride,at)
+    if !cap { return (rows*stride,at) }
+    // Seen through the glass from both sides.
+    for j in 0..SIDES {
+        let a = (BAND*stride+j).to_u32()
+        let b = a+stride.to_u32()
+        for n in [a,a+1,b+1,a,b+1,b,b+1,a+1,a,b,b+1,a] { indices[at] = n; at += 1 }
+    }
+    ((BAND+2)*stride,at)
 }
 
 fn write_surface(mut w: bxr.World, mesh: bxr.MeshId, g: Glass, l: Liquid, time: f32, cap: bool) {
     w.write_stream(mesh) { mut verts, mut faces =>
         surface_mesh(mut verts,mut faces,g,l,time,cap)
+    }
+}
+
+test "the lace fits the froth's buffers and never leaves the glass" {
+    let g = Glass {}
+    let l = Liquid.new(g,Recipe {})
+    let _ = l.lose(200.0)
+    l.kick(9.0,-3.0)
+    let vertices = [0.0f32; 2640]
+    let ix = [0u32; 1728]
+    for i in 0..200u64 {
+        let _ = l.step(g,Recipe {},v(0.0,9.81,0.0),1.0,0.0,1.0/120.0)
+        let (count,used) = surface_mesh(mut vertices,mut ix,g,l,i.to_f32()*0.01,true)
+        assert count <= STREAM_VERTICES && used <= STREAM_INDICES
+        for n in 0..used { assert ix[n].to_u64() < count }
+        for n in 0..count { assert vertices[n*8+1] > -0.001 && vertices[n*8+1] < g.height+0.02 }
     }
 }
 

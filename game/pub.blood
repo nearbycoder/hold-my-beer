@@ -12,6 +12,12 @@ const POSTER: u32 = 2
 struct Scene {
     phase: u32 = 0
     count: f32 = 0.0
+    now: f32 = 0.0
+    /// A clean glass is waiting for another go, or for the next stop.
+    fresh: bool = false
+    done: f32 = 0.0
+    /// The free hand's side, or 0 in the rooms where the board stays put.
+    play_side: f32 = 0.0
     placed: bool = true
     pick: u32 = 0
     play: u32 = 0
@@ -66,6 +72,7 @@ priv fn Game.subject(g: Game) -> Option<math.Vec3> {
     let off = 1-g.pilot.selected
     if g.fitting { return .None }
     if g.phase == READY && g.pilot.xr && g.rules.mode != LESSON && !g.rules.pair() { return .Some(c.at) }
+    if g.phase == RESULT && g.fresh && g.after > 1.5 { return .Some(g.run.cups[1].at) }
     if g.phase == PAUSED && g.pilot.xr && c.active && c.owner == PARKED { return .Some(c.at) }
     if g.phase != LIVE { return .None }
     if g.rules.mode == PUB { return .Some(c.at) }
@@ -95,7 +102,7 @@ fn Game.coach(mut g: Game,mut w: bxr.World,dt: f32) {
     // The rail is no place on the counter.
     w.set_shown(k.halo,on && !(g.rules.mode == LESSON && g.lesson.step == L_RAIL))
     if target is .Some(at) {
-        let glass = g.run.cups[0].active && at == g.run.cups[0].at
+        let glass = (g.run.cups[0].active && at == g.run.cups[0].at) || g.phase == RESULT
         let lift = if glass { g.run.cups[0].glass.height-g.run.cups[0].glass.hold()+0.075 } else { 0.150 }
         w.set_pos(k.pointer,at.add(v(0.0,lift+0.016*std.f32.sin(t*5.0),0.0)))
         w.set_rot(k.pointer,math.Quat.from_rotation_x(std.f32.PI))

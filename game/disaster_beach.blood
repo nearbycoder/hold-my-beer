@@ -63,6 +63,7 @@ priv fn dz_wave(mut s: Stage, mut w: bxr.World) {
 
 priv fn dz_shark(mut s: Stage, mut w: bxr.World) {
     let surf = dz_group(mut s,mut w,0.149,1.104,-3.869,1.0,-0.329,-0.13)
+    s.fan(s.parent,FAN_BODY)
     s.animate(w,s.parent,0,0.184,1.934,1.331)
     s.animate(w,s.parent,5,0.144,2.163,0.257)
     let board = dz_cut(mut w,"dz:surfboard",[
@@ -120,6 +121,7 @@ priv fn dz_shark(mut s: Stage, mut w: bxr.World) {
 
 priv fn dz_lookout(mut s: Stage, mut w: bxr.World) {
     let old = dz_group(mut s,mut w,-2.683,0.0,-4.683,0.983,0.365,0.119)
+    s.fan(s.parent,FAN_BODY)
     s.animate(w,s.parent,5,0.047,1.736,1.734)
     for side in [-1.0f32,1.0] {
         for back in [-1.0f32,1.0] {

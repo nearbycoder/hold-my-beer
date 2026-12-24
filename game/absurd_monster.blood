@@ -55,6 +55,7 @@ priv fn crabClaw(mut s: Stage, mut w: bxr.World, side: f32) {
 
 priv fn monsterCrab(mut s: Stage, mut w: bxr.World) {
     let street = s.group(mut w,0.0,0.0,-5.528)
+    s.fan(s.parent,FAN_BODY)
     s.animate(w,s.parent,1,0.185,1.766,0.0)
     s.animate(w,s.parent,4,0.087,1.287,1.62)
     for side in [-1.0f32,1.0] {
