@@ -7,7 +7,7 @@ The target is 90 frames a second on Quest 3, which leaves 11.1 ms for everything
 | | Limit | Worst set today |
 |---|---|---|
 | Draw calls | 80 | 46 (Beach Please, Tank You Very Much) |
-| Triangles | 110,000 | about 88,300 (the pub) |
+| Triangles | 110,000 | 89,038 (the pub) |
 | Simulation, mean per 90 Hz frame, desktop | 0.5 ms | 0.06 to 0.16 ms |
 
 The table is for one eye, or for both at once with multiview, which Quest has. The pub and the training are checked from three spots in six directions by `npm run test:browser`.
