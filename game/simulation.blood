@@ -1,0 +1,94 @@
+namespace beer
+
+/// A slow spare falling through a portal has its own capture window. Its
+/// landing never changes the score denominator of a single-drink shift.
+fn Run.physics(mut a: Run,r: Rules,p: Pilot,dt: f32) {
+    let weather = a.director.weather
+    for i in 0..2u64 {
+        let cup = a.cups[i]
+        if !cup.active { continue }
+        let h = if cup.owner < 2 { cup.owner } else { cup.last }
+        let hand = p.palms[h.to_u64()]
+        let regular = i == 0 || r.pair()
+        let env = weather
+        if !regular && cup.owner == LOOSE { env.gravity = 0.132 }
+        cup.integrate(r,env,hand,p.brace && !a.cups[1].active,a.time,dt)
+        if cup.owner == SHARDS && cup.loss > 0.0 { a.sound |= S_BREAK; a.pulse = 1.0 }
+        if cup.loss > 0.0 {
+            if a.spill_cd <= 0.0 && cup.owner != SHARDS {
+                a.sound |= S_SPILL
+                a.spill_cd = 0.33
+            }
+            a.pulse = std.f32.max(a.pulse,std.f32.min(0.62,0.14+cup.loss*0.06))
+        }
+        if regular && cup.owner == PARKED && cup.hang > 0.55 {
+            // The table is part of the ride too. Parking forever is risky.
+            let drift = env.acceleration.scale(-dt*0.56)
+            cup.vel = cup.vel.add(v(drift.x,0.0,drift.z)).scale(0.99)
+            cup.at = cup.at.add(cup.vel.scale(dt))
+            if cup.at.x.abs() > 0.67 || cup.at.z < -0.89 || cup.at.z > -0.03 {
+                let velocity = cup.vel
+                cup.launch(velocity,v(2.4,1.1,0.5))
+            }
+        }
+        a.cups[i] = cup
+    }
+}
+
+fn Run.step(mut a: Run,r: Rules,mut p: Pilot,pad: Pad,dt: f32) {
+    if a.tally.reason != END_NONE { return }
+    a.time += dt
+    a.cups[0].loss = 0.0
+    a.cups[1].loss = 0.0
+    a.note_for = std.f32.max(0.0,a.note_for-dt)
+    a.catch_cd = std.f32.max(0.0,a.catch_cd-dt)
+    a.switch_cd = std.f32.max(0.0,a.switch_cd-dt)
+    a.spill_cd = std.f32.max(0.0,a.spill_cd-dt)
+    a.damage_cd = std.f32.max(0.0,a.damage_cd-dt)
+    a.contact = std.f32.max(0.0,a.contact-dt)
+    a.blink = std.f32.max(0.0,a.blink-dt)
+    a.rush = std.f32.max(0.0,a.rush-dt)
+    let pct = a.pct(r)
+    a.director.update(r,a.time,pct,sat(a.tally.combo.to_f32()/6.0),dt)
+    let input = pad
+    p.actions(mut input,r,a.cups[0].owner,a.work.catch_time > 0.0)
+    a.objectives(r,p,input,dt)
+    a.launch_props(r)
+    a.move_props(r,p,input,dt)
+    a.physics(r,p,dt)
+    let liquid = a.cups[0].liquid
+    if liquid.agitation > 0.68 && a.rush <= 0.0 {
+        if r.recipe.carbonation > 0.1 { a.sound |= S_FIZZ }
+        a.pulse = std.f32.max(0.09,a.pulse)
+        a.rush = 1.24
+    }
+    a.judge(r)
+}
+
+/// Where the disc of the tilted surface reaches the rim.
+fn Cup.source(c: Cup) -> math.Vec3 {
+    let dir = c.liquid.direction
+    c.at.add(c.rot.mul_vec3(v(c.glass.rim*dir.x,c.glass.height-c.glass.hold(),c.glass.rim*dir.y)))
+}
+
+test "a second falling drink can be intercepted during its actual flight" {
+    let r = Rules { count: 1,job: 7,quota: 1 }
+    r.cues[0] = Cue { at: 0.1,kind: CATCH }
+    let a = Run.new(r)
+    let p = Pilot {}
+    for i in 0..195u64 {
+        a.step(r,mut p,Pad { hit: if i == 111 { TOSS } else { 0 } },TICK)
+    }
+    assert a.tally.caught == 1 && a.cups[1].rescued
+}
+
+test "holding a guard is limited, recovering when it rests" {
+    let rules = Rules { mode: CHILL }
+    let run = Run.new(rules)
+    let p = Pilot {}
+    for _ in 0..324u64 { run.step(rules,mut p,Pad { hold: GUARD },TICK) }
+    assert run.work.arm_rest > 0.1
+    for _ in 0..190u64 { run.step(rules,mut p,Pad {},TICK) }
+    assert run.work.fatigue == 1.0 && run.work.arm_rest == 0.0
+}
+

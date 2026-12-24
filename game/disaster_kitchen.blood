@@ -1,0 +1,238 @@
+/// Tiny on the counter, just before breakfast.
+namespace beer
+
+priv fn dz_toast(mut s: Stage, mut w: bxr.World, x: f32, z: f32, phase: f32) {
+    let old = dz_group(mut s,mut w,x,1.736,z,0.898,0.0,-0.144*x)
+    s.animate(w,s.parent,0,0.449,3.411,phase)
+    s.animate(w,s.parent,5,0.217,3.411,phase*1.7)
+    let bread = dz_cut(mut w,"dz:toast",[
+        dz_p(-0.526,-0.684),dz_p(0.526,-0.684),dz_p(0.599,-0.614),dz_p(0.573,0.237),
+        dz_p(0.681,0.342),dz_p(0.709,0.524),dz_p(0.618,0.702),dz_p(0.426,0.778),dz_p(0.089,0.816),
+        dz_p(-0.144,0.799),dz_p(-0.451,0.776),dz_p(-0.631,0.674),dz_p(-0.714,0.52),dz_p(-0.698,0.358),
+        dz_p(-0.578,0.239),dz_p(-0.598,-0.601)
+    ],0.227)
+    let _ = dz_cast(mut s,mut w,bread,0x8b3c27,math.Vec3.ZERO,math.Vec3.ONE)
+    let _ = dz_cast(mut s,mut w,bread,0xfbbc5b,v(0.0,0.0,0.071),v(0.88,0.881,0.513))
+    for k in 0..10u64 {
+        let f = k.to_f32()
+        let (sn,cs) = std.f32.sin_cos(f*2.4)
+        let d = 0.044+0.021*(k%3).to_f32()
+        dz_disk(mut s,mut w,0xd88e40,0.401*sn,0.49*cs+0.048,0.137,d,0.024)
+    }
+    dz_eyes(mut s,mut w,0.0,0.171,0.151,0.372,0.257,if x < 0.0 { 0.133 } else { -0.146 },0.126)
+    for side in [-1.0f32,1.0] {
+        dz_slat(mut s,mut w,0x673129,side*0.204,0.387,0.158,0.223,0.059,0.065,-side*0.274)
+    }
+    let _ = s.ball(mut w,0x562231,0.0,-0.139,0.144,0.251,0.301,0.106)
+    let _ = s.ball(mut w,0xfe645b,0.0,-0.208,0.192,0.161,0.089,0.041)
+    s.parent = old
+}
+
+priv fn dz_toaster(mut s: Stage, mut w: bxr.World) {
+    let old = dz_group(mut s,mut w,1.419,0.0,-4.53,1.047,-0.201)
+    s.animate(w,s.parent,5,0.031,6.8,0.023)
+    let _ = dz_soft(mut s,mut w,0x391f37,0.0,0.156,0.0,2.68,0.266,1.366)
+    let _ = dz_soft(mut s,mut w,0xc6203b,0.0,0.854,0.0,2.845,1.362,1.423)
+    let _ = dz_soft(mut s,mut w,0xec3e44,0.0,0.965,0.0,2.802,1.124,1.459)
+    let _ = dz_soft(mut s,mut w,0xa1c0cd,0.0,1.491,0.0,2.681,0.164,1.238)
+    for side in [-1.0f32,1.0] {
+        let _ = s.box(mut w,0x411d2b,side*0.651,1.572,0.0,1.184,0.041,0.483)
+        for lip in [-1.0f32,1.0] {
+            let _ = s.lamp(mut w,0xff580d,side*0.651,1.597,lip*0.189,1.122,0.025,0.034)
+        }
+        dz_toast(mut s,mut w,side*0.673,0.0,side*1.248)
+        let _ = s.lamp(mut w,0xffc492,side*0.998,1.274,0.731,0.406,0.042,0.021)
+    }
+    let _ = s.box(mut w,0x6f1d34,0.0,0.609,0.727,2.614,0.037,0.026)
+    let _ = s.box(mut w,0x413048,0.996,0.93,0.74,0.094,0.533,0.056)
+    let lever = dz_soft(mut s,mut w,0x23354b,0.996,0.946,0.851,0.467,0.146,0.306)
+    s.animate(w,lever,0,0.179,3.411,1.241)
+    dz_disk(mut s,mut w,0xe7f3e7,-0.959,0.931,0.754,0.437,0.071)
+    dz_disk(mut s,mut w,0x263149,-0.959,0.931,0.822,0.348,0.094)
+    let dial = dz_group(mut s,mut w,-0.959,0.931,0.876,1.0,0.0,0.751)
+    s.animate(w,s.parent,5,0.494,1.652,0.0)
+    let _ = s.box(mut w,0xffcd3d,0.0,0.091,0.0,0.033,0.118,0.03)
+    s.parent = dial
+    let _ = s.sign(mut w,"CHAR",0xffebbc,0.0,0.914,0.775,0.343)
+    for i in 0..18u64 {
+        let f = i.to_f32()
+        let crumb = s.box(mut w,if i%3 == 0 { 0xc27824 } else { 0xfbb13a },std.f32.sin(f*2.4)*1.461,1.824,-0.242-0.274*std.f32.cos(f),0.069,0.051,0.091)
+        s.animate(w,crumb,0,0.518+0.119*(i%5).to_f32(),3.411,f*0.37)
+        s.animate(w,crumb,8,1.0,3.68,f)
+    }
+    s.parent = old
+}
+
+priv fn dz_mouse(mut s: Stage, mut w: bxr.World) {
+    let old = dz_group(mut s,mut w,0.0,1.021,0.0,0.973,0.337,0.112)
+    s.animate(w,s.parent,5,0.14,2.215,0.17)
+    let fur: u32 = 0x736884
+    let pink: u32 = 0xf089a2
+    let _ = s.ball(mut w,fur,0.0,0.319,0.0,0.557,0.663,0.579)
+    let _ = s.ball(mut w,0xf9e8d9,0.0,0.311,0.113,0.521,0.626,0.454)
+    let _ = s.ball(mut w,fur,0.0,0.669,0.0,0.707,0.626,0.606)
+    let _ = s.ball(mut w,0xffdbc9,0.0,0.595,0.195,0.591,0.373,0.396)
+    for side in [-1.0f32,1.0] {
+        let _ = s.ball(mut w,fur,side*0.311,0.834,-0.036,0.446,0.485,0.195)
+        let _ = s.ball(mut w,pink,side*0.31,0.827,0.026,0.337,0.345,0.141)
+        let _ = s.ball(mut w,pink,side*0.176,0.044,0.118,0.215,0.123,0.311)
+        dz_line(mut s,mut w,fur,v(side*0.188,0.384,0.0),v(side*0.397,0.546,0.136),0.09)
+        let _ = s.ball(mut w,pink,side*0.403,0.554,0.138,0.143,0.168,0.165)
+        for i in 0..3u64 {
+            let f = i.to_f32()-1.0
+            dz_line(mut s,mut w,0x382136,v(side*0.163,0.56+0.035*f,0.363),v(side*0.483,0.551+0.097*f,0.373),0.014)
+        }
+    }
+    dz_eyes(mut s,mut w,0.0,0.726,0.274,0.259,0.184,0.123,0.032)
+    let _ = s.ball(mut w,0x35243f,0.0,0.605,0.399,0.175,0.133,0.149)
+    let _ = s.ball(mut w,0x472137,0.0,0.491,0.35,0.115,0.131,0.056)
+    let _ = s.box(mut w,0xfffbea,0.0,0.532,0.384,0.094,0.074,0.054)
+    let _ = s.ring(mut w,0xd3264e,0.0,0.45,0.0,0.609,1.124,0.583)
+    let hat = dz_group(mut s,mut w,0.0,0.916,-0.029,1.0,0.0,-0.16)
+    s.animate(w,s.parent,0,0.049,4.43,0.214)
+    let _ = s.can(mut w,0xfff4d9,0.0,0.091,0.0,0.534,0.197,0.511)
+    for i in 0..5u64 {
+        let (sn,cs) = std.f32.sin_cos(i.to_f32()*1.25664)
+        let _ = s.ball(mut w,0xfffdf5,sn*0.197,0.221,cs*0.177,0.394,0.362,0.337)
+    }
+    s.parent = hat
+    s.parent = old
+}
+
+priv fn dz_pancakes(mut s: Stage, mut w: bxr.World) {
+    let old = dz_group(mut s,mut w,-1.374,0.048,-3.536,1.014,0.036)
+    let plate = dz_lathe(mut w,"dz:plate",[
+        dz_p(0.0,0.0),dz_p(0.805,0.0),dz_p(1.178,0.029),dz_p(1.394,0.15),dz_p(1.363,0.182),
+        dz_p(1.269,0.185),dz_p(1.094,0.081),dz_p(0.0,0.081)
+    ],24)
+    let _ = dz_cast(mut s,mut w,plate,0xfffae7,math.Vec3.ZERO,math.Vec3.ONE)
+    let _ = s.ring(mut w,0x2572ad,0.0,0.182,0.0,2.658,0.469,2.658)
+    let pile = s.group(mut w,0.0,0.072,0.0)
+    s.animate(w,s.parent,5,0.124,2.215,3.16)
+    for i in 0..5u64 {
+        let f = i.to_f32()
+        let x = 0.071*std.f32.sin(f*2.4)
+        let d = 1.851-0.059*f
+        let _ = s.can(mut w,0xffbb5a,x,0.099+0.191*f,0.0,d,0.171,d)
+        let _ = s.can(mut w,0xaf5428,x,0.196+0.191*f,0.0,d*0.981,0.049,d*0.981)
+        let _ = s.ring(mut w,0xe89846,x,0.154+0.191*f,0.0,d,0.898,d)
+    }
+    let _ = s.ball(mut w,0xbf5421,0.0,0.981,0.0,1.573,0.078,1.431)
+    let butter = dz_soft(mut s,mut w,0xffd539,-0.428,1.092,0.275,0.463,0.19,0.384)
+    s.tilt(mut w,butter,0.0,-0.384,0.0)
+    for i in 0..6u64 {
+        let f = i.to_f32()
+        let (sn,cs) = std.f32.sin_cos(f*0.481-1.347)
+        let d = 0.295+(i%3).to_f32()*0.191
+        let drip = s.ball(mut w,0xcf5c19,sn*0.816,0.994-d*0.421,cs*0.825,0.179,d,0.181)
+        s.tilt(mut w,drip,-cs*0.191,0.0,sn*0.164)
+        let _ = s.ball(mut w,0xc95819,sn*0.873,0.993-d*0.854,cs*0.872,0.169,0.191,0.17)
+        let _ = s.ball(mut w,0x393778,sn*1.099,0.225,cs*1.097,0.23,0.21,0.218)
+    }
+    dz_mouse(mut s,mut w)
+    s.parent = pile
+    s.parent = old
+}
+
+fn dz_kitchen(mut s: Stage, mut w: bxr.World) {
+    s.sky(mut w,0x40b5dd,0xffdb9f,0xeaa05b)
+    let _ = s.box(mut w,0xd88d46,0.0,-0.197,0.0,16.31,0.364,17.94)
+    for i in 0..18u64 {
+        let _ = s.box(mut w,if i%3 == 1 { 0xedb36d } else { 0xffcf86 },0.0,-0.04,(i.to_f32()-8.5)*0.977,16.29,0.087,0.962)
+    }
+    let _ = s.box(mut w,0x58829d,0.0,3.246,-8.754,16.37,6.651,0.172)
+    for row in 0..5u64 {
+        for i in 0..13u64 {
+            let _ = s.box(mut w,if (i+row)%2 == 0 { 0x8cdedf } else { 0xfff3ce },(i.to_f32()-6.0)*1.233,0.589+row.to_f32()*1.194,-8.614,1.199,1.166,0.138)
+        }
+    }
+    for side in [-1.0f32,1.0] {
+        let _ = s.box(mut w,0x52acb9,side*7.88,2.217,0.0,0.194,4.611,17.31)
+        for i in 0..3u64 {
+            let x = side*(0.318+2.449*i.to_f32()+1.104)
+            let _ = dz_soft(mut s,mut w,0x55a7ae,x,4.847,-7.114,2.397,3.643,2.182)
+            let _ = s.box(mut w,0x357e96,x,4.778,-6.007,1.963,3.014,0.066)
+            let _ = s.box(mut w,0x72ced1,x,4.778,-5.935,1.798,2.857,0.126)
+            let _ = s.ball(mut w,0xffcb57,x-side*0.704,3.719,-5.728,0.227,0.22,0.324)
+        }
+    }
+    for i in 0..3u64 {
+        let x: f32 = if i==0 { -4.631 } else if i==1 { -6.432 } else { 5.314 }
+        let old = dz_group(mut s,mut w,x,0.0,if i==1 { -7.316 } else { -6.533 },if i==0 { 1.251 } else { 0.916 },0.0)
+        let _ = s.can(mut w,if i==1 { 0xf88742 } else { 0x1a858a },0.0,1.059,0.0,1.483,2.126,1.483)
+        let _ = s.can(mut w,0xfff3c3,0.0,1.157,0.0,1.496,0.771,1.496)
+        let _ = s.can(mut w,0xb23334,0.0,2.218,0.0,1.565,0.22,1.565)
+        let _ = s.ball(mut w,0xfaac27,0.0,2.406,0.0,0.357,0.3,0.354)
+        let _ = s.sign(mut w,if i==0 { "FLOUR" } else if i==1 { "SALT" } else { "SUGAR" },0x75233d,0.0,1.162,0.781,0.26)
+        s.parent = old
+    }
+    dz_blender(mut s,mut w)
+    dz_toaster(mut s,mut w)
+    dz_pancakes(mut s,mut w)
+    let fork = dz_group(mut s,mut w,2.271,0.089,-2.845,1.0,-0.71)
+    let _ = dz_soft(mut s,mut w,0x7697ab,0.0,0.0,-1.119,0.287,0.122,2.577)
+    let _ = dz_soft(mut s,mut w,0xc3d7df,0.0,0.031,0.082,0.936,0.113,0.466)
+    for i in 0..4u64 {
+        let _ = dz_soft(mut s,mut w,0xc3d7df,(i.to_f32()-1.5)*0.262,0.037,0.728,0.123,0.085,0.952)
+    }
+    s.parent = fork
+    for i in 0..26u64 {
+        let f = i.to_f32()
+        let d = 0.043+0.026*(i%4).to_f32()
+        let crumb = s.box(mut w,if i%3 == 0 { 0xb45f36 } else { 0xd78332 },std.f32.sin(2.3*f)*3.594,d*0.36,-1.621-(i%7).to_f32()*0.281,d,d*0.733,d*1.257)
+        s.tilt(mut w,crumb,f*0.081,f,0.326)
+    }
+}
+
+priv fn dz_blender(mut s: Stage, mut w: bxr.World) {
+    let old = dz_group(mut s,mut w,-0.523,0.013,-6.228,0.992,0.183)
+    s.animate(w,s.parent,5,0.026,10.411,0.032)
+    let _ = dz_soft(mut s,mut w,0x25384e,0.0,0.121,0.0,1.68,0.227,1.193)
+    let _ = dz_soft(mut s,mut w,0x18898a,0.0,0.53,0.0,1.566,0.858,1.203)
+    let _ = dz_soft(mut s,mut w,0x174560,0.0,0.514,0.596,1.302,0.394,0.102)
+    for i in 0..4u64 {
+        let x = (i.to_f32()-1.5)*0.289
+        let _ = dz_soft(mut s,mut w,if i==0 { 0xe22e3f } else { 0xffdc8f },x,0.494,0.645,0.224,0.214,0.121)
+        let _ = s.lamp(mut w,0xfff1a9,x,0.629,0.651,0.092,0.03,0.041)
+    }
+    let _ = s.can(mut w,0x263446,0.0,0.984,0.0,1.197,0.182,1.158)
+    let _ = s.can(mut w,0xbde0e4,0.0,1.108,0.0,1.158,0.181,1.144)
+    let jar = dz_lathe(mut w,"dz:blender",[
+        dz_p(0.462,1.176),dz_p(0.61,1.323),dz_p(0.714,2.713),dz_p(0.767,2.797)
+    ],10,true)
+    let glass = dz_glass(mut w)
+    let _ = s.part(mut w,jar,glass,0x8de7ff,math.Vec3.ZERO,math.Vec3.ONE)
+    let juice = dz_lathe(mut w,"dz:smoothie",[
+        dz_p(0.0,1.116),dz_p(0.414,1.116),dz_p(0.556,1.367),dz_p(0.619,1.98),
+        dz_p(0.539,1.947),dz_p(0.183,1.761),dz_p(0.0,1.389)
+    ],12,true)
+    let blend = dz_cast(mut s,mut w,juice,0xf44d62,math.Vec3.ZERO,math.Vec3.ONE)
+    s.animate(w,blend,7,1.0,2.032,0.62)
+    let handle = dz_pipe(mut w,"dz:blender handle",[
+        v(-0.624,2.56,0.0),v(-0.961,2.592,0.0),v(-1.036,2.427,0.0),
+        v(-0.926,1.712,0.0),v(-0.843,1.56,0.0),v(-0.571,1.535,0.0)
+    ],0.105)
+    let _ = dz_cast(mut s,mut w,handle,0x287f94,math.Vec3.ZERO,math.Vec3.ONE)
+    for i in 0..6u64 {
+        let f = i.to_f32()
+        let _ = s.lamp(mut w,0xbdfaf8,0.335,1.307+f*0.22,0.467+f*0.018,if i%2==0 { 0.226 } else { 0.121 },0.025,0.025)
+    }
+    let fruit = [0xffb316u32,0xd1313f,0x9ace30,0xf58431,0x8e3165]
+    for i in 0..10u64 {
+        let f = i.to_f32()
+        let core = s.group(mut w,0.0,2.061,0.0)
+        s.animate(w,s.parent,7,1.0,3.512+(i%3).to_f32()*0.56,f*2.4)
+        let piece = dz_soft(mut s,mut w,fruit[i%5],0.343,0.0,0.0,0.243,0.269,0.213)
+        s.tilt(mut w,piece,f,0.617*f,0.763*f)
+        s.animate(w,piece,0,0.261+0.131*std.f32.sin(f),3.721,1.37*f)
+        s.parent = core
+    }
+    let cap = s.group(mut w,0.0,2.831,0.0)
+    s.animate(w,s.parent,0,0.057,6.37,0.015)
+    s.animate(w,s.parent,5,0.157,4.106,0.611)
+    let _ = s.can(mut w,0x203046,0.0,0.0,0.0,1.613,0.142,1.613)
+    let _ = s.can(mut w,0x148385,0.0,0.103,0.0,1.485,0.135,1.485)
+    let _ = s.can(mut w,0xffe4ab,0.0,0.223,0.0,0.475,0.179,0.475)
+    s.parent = cap
+    s.parent = old
+}

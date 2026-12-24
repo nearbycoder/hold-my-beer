@@ -1,0 +1,170 @@
+/// Shared scenery palette. All levels use one instanced mesh per shape and finish.
+namespace beer
+
+fn v(x: f32, y: f32, z: f32) -> math.Vec3 { math.Vec3.new(x, y, z) }
+
+fn rgb(hex: u32) -> math.Vec3 {
+    let c = v(((hex >> 16) & 255).to_f32(), ((hex >> 8) & 255).to_f32(), (hex & 255).to_f32()).scale(1.0 / 255.0)
+    c.mul(c)
+}
+
+fn tint(hex: u32) -> u32 {
+    let c = rgb(hex)
+    bxr.rgba(c.x, c.y, c.z, 1.0)
+}
+
+fn ang(x: f32, y: f32, z: f32) -> math.Quat {
+    math.Quat.from_rotation_y(y).mul(math.Quat.from_rotation_x(x)).mul(math.Quat.from_rotation_z(z))
+}
+
+@derive(Copy)
+struct Motion {
+    entity: bxr.Entity
+    at: math.Vec3
+    rot: math.Quat
+    kind: u32
+    amount: f32
+    rate: f32
+    phase: f32
+}
+
+struct Stage {
+    root: bxr.Entity
+    parent: bxr.Entity
+    empty: bxr.MeshId
+    block: bxr.MeshId
+    orb: bxr.MeshId
+    drum: bxr.MeshId
+    tip: bxr.MeshId
+    hoop: bxr.MeshId
+    paint: bxr.MaterialId
+    neon: bxr.MaterialId
+    pen: bxr.ui.Pen
+    motions: Vec<Motion> = []
+}
+
+fn Stage.new(mut w: bxr.World) -> Stage {
+    w.env.exposure = 1.16
+    w.env.sun_dir = v(-0.38,-0.77,-0.5)
+    w.env.sun_color = v(3.6,3.2,2.85)
+    let empty = w.mesh(bxr.geo.Mesh.new())
+    let paint = w.material(bxr.Material { roughness: 0.62, color: v(1.9,1.9,1.9) })
+    let neon = w.material(bxr.Material { shade: bxr.abi.SHADE_UNLIT, color: v(5.1,5.1,5.1) })
+    let root = w.spawn(empty, paint, math.Vec3.ZERO)
+    Stage {
+        root, parent: root, empty, paint, neon
+        block: w.mesh(bxr.geo.cuboid(math.Vec3.ONE))
+        orb: w.mesh(bxr.geo.sphere(0.5,12,8))
+        drum: w.mesh(bxr.geo.cylinder(0.5,1.0,16))
+        tip: w.mesh(bxr.geo.cone(0.5,1.0,16))
+        hoop: w.mesh(bxr.geo.torus(0.45,0.05,20,6))
+        pen: bxr.ui.Pen.new(mut w)
+    }
+}
+
+fn Stage.sky(s: Stage, mut w: bxr.World, top: u32, horizon: u32, ground: u32) {
+    w.env.sky_top = bxr.ui.light(top, w.env.exposure)
+    w.env.sky_horizon = bxr.ui.light(horizon, w.env.exposure)
+    w.env.sky_ground = bxr.ui.light(ground, w.env.exposure)
+}
+
+fn Stage.group(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32) -> bxr.Entity {
+    let old = s.parent
+    s.parent = w.spawn(s.empty, s.paint, v(x,y,z))
+    w.set_parent(s.parent, .Some(old))
+    old
+}
+
+fn Stage.part(s: Stage, mut w: bxr.World, mesh: bxr.MeshId, mat: bxr.MaterialId, hex: u32, at: math.Vec3, size: math.Vec3) -> bxr.Entity {
+    let e = w.spawn(mesh, mat, at)
+    w.set_scale(e, size)
+    w.set_color(e, tint(hex))
+    w.set_parent(e, .Some(s.parent))
+    e
+}
+
+fn Stage.box(s: Stage, mut w: bxr.World, hex: u32, x: f32, y: f32, z: f32, dx: f32, dy: f32, dz: f32) -> bxr.Entity {
+    s.part(mut w, s.block, s.paint, hex, v(x,y,z), v(dx,dy,dz))
+}
+
+fn Stage.ball(s: Stage, mut w: bxr.World, hex: u32, x: f32, y: f32, z: f32, dx: f32, dy: f32, dz: f32) -> bxr.Entity {
+    s.part(mut w, s.orb, s.paint, hex, v(x,y,z), v(dx,dy,dz))
+}
+
+fn Stage.can(s: Stage, mut w: bxr.World, hex: u32, x: f32, y: f32, z: f32, dx: f32, dy: f32, dz: f32) -> bxr.Entity {
+    s.part(mut w, s.drum, s.paint, hex, v(x,y,z), v(dx,dy,dz))
+}
+
+fn Stage.cone(s: Stage, mut w: bxr.World, hex: u32, x: f32, y: f32, z: f32, dx: f32, dy: f32, dz: f32) -> bxr.Entity {
+    s.part(mut w, s.tip, s.paint, hex, v(x,y,z), v(dx,dy,dz))
+}
+
+fn Stage.ring(s: Stage, mut w: bxr.World, hex: u32, x: f32, y: f32, z: f32, dx: f32, dy: f32, dz: f32) -> bxr.Entity {
+    s.part(mut w, s.hoop, s.paint, hex, v(x,y,z), v(dx,dy,dz))
+}
+
+fn Stage.bulb(s: Stage, mut w: bxr.World, hex: u32, x: f32, y: f32, z: f32, dx: f32, dy: f32, dz: f32) -> bxr.Entity {
+    s.part(mut w, s.orb, s.neon, hex, v(x,y,z), v(dx,dy,dz))
+}
+
+fn Stage.lamp(s: Stage, mut w: bxr.World, hex: u32, x: f32, y: f32, z: f32, dx: f32, dy: f32, dz: f32) -> bxr.Entity {
+    s.part(mut w, s.block, s.neon, hex, v(x,y,z), v(dx,dy,dz))
+}
+
+fn Stage.sign(s: Stage, mut w: bxr.World, text: str, hex: u32, x: f32, y: f32, z: f32, size: f32) -> bxr.Entity {
+    let e = w.spawn(s.empty, s.paint, v(x,y,z))
+    w.set_parent(e, .Some(s.parent))
+    let label = bxr.ui.Text.written(mut w, s.pen, text, bxr.input.Pose { pos: math.Vec3.ZERO, rot: math.Quat.IDENTITY },
+        bxr.ui.TextStyle { size, color: hex, align: .Center, anchor: .Middle })
+    label.parent(mut w, e)
+    e
+}
+
+fn Stage.tilt(s: Stage, mut w: bxr.World, e: bxr.Entity, x: f32, y: f32, z: f32) {
+    w.set_rot(e,ang(x,y,z))
+}
+
+fn Stage.animate(mut s: Stage, w: bxr.World, e: bxr.Entity, kind: u32, amount: f32, rate: f32, phase: f32) {
+    s.motions.push(Motion { entity: e, at: w.pos(e), rot: w.rot(e), kind, amount, rate, phase })
+}
+
+fn Stage.tick(s: Stage, mut w: bxr.World, t: f32, intensity: f32, collapse: f32) {
+    for m in s.motions {
+        let a = (t * intensity) * m.rate + m.phase
+        let width = m.amount
+        let u = a / (2.0 * std.f32.PI)
+        let ramp = (u - std.f32.floor(u)) * 2.0 - 1.0
+        let wave = std.f32.sin(a) * width
+        if m.kind < 3 {
+            let axis = if m.kind == 0 { math.Vec3.Y } else if m.kind == 1 { math.Vec3.X } else { math.Vec3.Z }
+            w.set_pos(m.entity, m.at.add(axis.scale(wave)))
+        } else if m.kind < 9 {
+            let r = if m.kind < 6 { wave } else { a * width }
+            let axis = m.kind % 3
+            let q = if axis == 0 { math.Quat.from_rotation_x(r) } else if axis == 1 { math.Quat.from_rotation_y(r) } else { math.Quat.from_rotation_z(r) }
+            w.set_rot(m.entity,m.rot.mul(q))
+        } else if m.kind < 12 {
+            let axis = if m.kind == 9 { math.Vec3.X } else if m.kind == 10 { math.Vec3.Z } else { math.Vec3.Y.scale(-1.0) }
+            w.set_pos(m.entity, m.at.add(axis.scale(width * ramp)))
+        } else if m.kind == 12 {
+            let fall = collapse * intensity * width
+            w.set_pos(m.entity,m.at.add(v(fall * 0.18,-fall * fall,0.0)))
+            w.set_rot(m.entity,m.rot.mul(math.Quat.from_rotation_z(fall)))
+        } else {
+            w.set_shown(m.entity,intensity < 0.1 || std.f32.sin(a) > -0.5)
+        }
+    }
+}
+
+test "stage groups, text and animated props share one transform" {
+    let w = bxr.World.new()
+    let s = Stage.new(mut w)
+    let old = s.group(mut w, 0.0,1.0,-3.0)
+    let b = s.ball(mut w,0xff0000, 1.0,0.0,0.0, 0.4,0.4,0.4)
+    let _ = s.sign(mut w,"OK",0xffffff,0.0,0.0,0.0,0.2)
+    s.animate(w,b,1,0.5,1.0,0.0)
+    s.parent = old
+    s.tick(mut w, std.f32.PI * 0.5, 1.0, 0.0)
+    assert w.world_pos(b).sub(v(1.5,1.0,-3.0)).length() < 0.0001
+}
+

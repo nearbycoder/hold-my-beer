@@ -1,0 +1,72 @@
+namespace beer
+
+fn Bar.spray(bar: Bar,mut w: bxr.World,m: Mist,a: Run,p: Pilot) {
+    for i in 0..DROPS {
+        let e = bar.spill[i]
+        let d = m.drops[i]
+        w.set_shown(e,d.life > 0.0)
+        if d.life <= 0.0 { continue }
+        let r = d.radius
+        w.set_pos(e,d.at)
+        let mesh = if d.shard { bar.wedge } else { bar.drop }
+        let mat = if d.shard { bar.kit.crystal } else { bar.kit.liquid }
+        if w.mesh_of(e) != mesh { w.set_look(e,mesh,mat) }
+        if d.shard {
+            w.set_rot(e,ang(9.2*d.age+i.to_f32(),6.1*d.age,7.8*d.age))
+            w.set_scale(e,v(r*0.73,r*1.3,r*0.19))
+        } else {
+            w.set_rot(e,math.Quat.IDENTITY)
+            w.set_scale(e,v(r,r*(1.0+0.28*d.vel.y.abs()),r))
+        }
+    }
+    for i in 0..SPOTS {
+        let e = bar.marks[i]
+        let spot = m.stains[i]
+        let glove = spot.hand < 2
+        w.set_shown(e,spot.size > 0.0)
+        if spot.size <= 0.0 { continue }
+        if glove {
+            let first = a.cups[0].owner == spot.hand
+            let second = a.cups[1].active && a.cups[1].owner == spot.hand
+            let cup = if first { a.cups[0] } else { a.cups[1] }
+            let at = if first || second { cup.at } else { p.free }
+            let rot = if first || second { cup.rot } else { p.free_rot }
+            w.set_pos(e,at.add(rot.mul_vec3(spot.at)))
+            w.set_rot(e,rot.mul(math.Quat.from_rotation_x(1.38)))
+        } else {
+            w.set_pos(e,spot.at)
+            w.set_rot(e,math.Quat.from_rotation_y(i.to_f32()*1.72))
+        }
+        w.set_scale(e,v(spot.size,0.0013,spot.size*0.69))
+    }
+}
+
+/// In a miniature set the near wall and counter are only hand-sized. The
+/// horizon, glass and interaction distances remain fixed for comfort.
+fn Stage.frame(s: Stage,mut w: bxr.World,r: Rules,a: Run,p: Pilot) {
+    let d = a.director.weather
+    let tabletop = p.ar || r.mini
+    if tabletop {
+        let k = if p.ar { 0.099f32 } else { 0.155f32 }
+        w.set_scale(s.root,math.Vec3.splat(k))
+        w.set_pos(s.root,v(0.0,TABLE+0.004,-0.46))
+    } else {
+        w.set_scale(s.root,math.Vec3.ONE)
+        w.set_pos(s.root,math.Vec3.ZERO)
+    }
+    s.tick(mut w,a.time,r.motion,d.collapse)
+    if d.kind == RIFT || d.kind == SURGE || a.contact > 0.0 {
+        let flash = if a.contact > 0.0 { 1.0 } else { sat(d.glow+0.6) }
+        w.env.lamp = bxr.Lamp {
+            pos: if a.contact > 0.0 { a.impact_at } else { v(-0.45,1.75,-1.62) }
+            reach: 2.5, color: if d.kind == RIFT { v(1.7,0.12,5.4).scale(flash) } else { v(4.2,1.15,0.14).scale(flash) }
+        }
+    } else { w.env.lamp = bxr.Lamp {} }
+}
+
+fn Bar.frame(mut bar: Bar,mut w: bxr.World,r: Rules,a: Run,p: Pilot,m: Mist,cheap: bool) {
+    bar.hands(mut w,r,a,p,cheap,!r.preview)
+    bar.hazards(mut w,a,r,p)
+    bar.spray(mut w,m,a,p)
+}
+

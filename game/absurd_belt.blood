@@ -1,0 +1,151 @@
+/// The asteroid belt. One of these rocks really is made of cheese.
+namespace beer
+
+priv fn beltRock(mut s: Stage, mut w: bxr.World, pos: math.Vec3, size: f32, phase: f32, close: bool) {
+    let space = s.group(mut w,pos.x,pos.y,pos.z)
+    w.set_scale(s.parent,math.Vec3.splat(size))
+    s.tilt(mut w,s.parent,0.221*phase,0.031*phase,phase)
+    s.animate(w,s.parent,7,1.0,0.117+0.023*std.f32.sin(phase),phase)
+    s.animate(w,s.parent,0,0.16*size,0.815,phase)
+    let c: u32 = if std.f32.sin(phase)>0.0 { 0x69507d } else { 0x515979 }
+    // Displace shared positions, including the UV seam, before splitting
+    // the normals. This gives each turned rock a different angular horizon.
+    let stone = abMesh(mut w,"beer.absurd.basalt",|| {
+        let m = bxr.geo.icosphere(0.5,1)
+        for j in 0..m.vertex_count() {
+            let p = m.position(j)
+            let noise = std.f32.sin(7.19*p.x+4.334*p.z)*std.f32.cos(6.81*p.y-3.19*p.x)
+            m.set_position(j,p.scale(1.0+0.156*noise))
+        }
+        m.flat_shaded()
+    })
+    let _ = s.part(mut w,stone,s.paint,c,math.Vec3.ZERO,v(1.976,1.548,1.745))
+    let _ = s.part(mut w,stone,s.paint,c,v(0.333,0.215,0.163),v(1.016,1.189,1.212))
+    let _ = s.part(mut w,stone,s.paint,c,v(-0.427,-0.217,0.135),v(1.177,1.094,1.194))
+    if close {
+        for i in 0..4u64 {
+            let f = i.to_f32()
+            let (a,b) = std.f32.sin_cos(f*1.981+0.6)
+            let d = 0.481-0.056*f
+            let crater = s.group(mut w,a*0.882,0.11-0.11*f,b*0.817)
+            s.tilt(mut w,s.parent,-0.149+0.157*f,f*1.981+0.6,0.0)
+            s.abLoop(mut w,0x8d6683,0.0,0.0,0.0,d,d,0.527)
+            s.abDisc(mut w,0x261e41,0.0,0.0,0.0,d*0.878,d*0.879,0.031)
+            s.parent = crater
+        }
+        for d in [-1.0f32,1.0] {
+            s.abTip(mut w,0x27d4f2,v(d*0.126,0.529,0.302),v(d*0.336,1.209+0.124*d,0.492),0.247,true)
+            s.abTip(mut w,0x8456d9,v(d*0.396,0.513,0.289),v(d*0.772,0.872,0.439),0.298)
+        }
+    }
+    s.parent = space
+}
+
+priv fn beltMouse(mut s: Stage, mut w: bxr.World) {
+    // A pressure hose curls out of the pack like a tail.
+    for d in [-1.0f32,1.0] {
+        s.ball(mut w,0x2b3652,d*0.181,0.049,0.038,0.325,0.252,0.48)
+        s.abRod(mut w,0xff7626,v(d*0.186,0.107,0.0),v(d*0.151,0.414,0.0),0.216)
+        s.can(mut w,0xffdec2,d*0.181,0.187,0.0,0.248,0.084,0.252)
+    }
+    let waist = s.group(mut w,0.0,0.367,0.0)
+    s.animate(w,s.parent,5,0.111,2.561,-0.739)
+    let hose = abMesh(mut w,"beer.absurd.tail",|| bxr.geo.tube([
+        v(-0.261,0.241,-0.333),v(-0.435,-0.096,-0.469),v(-0.726,-0.231,-0.432),
+        v(-1.027,-0.194,-0.364),v(-1.242,-0.077,-0.295),v(-1.302,0.164,-0.216),
+        v(-1.244,0.317,-0.173),v(-1.132,0.353,-0.128),v(-1.061,0.28,-0.096)
+    ],0.033,7))
+    let _ = s.part(mut w,hose,s.paint,0xf79798,math.Vec3.ZERO,math.Vec3.ONE)
+    s.box(mut w,0x496384,-0.128,0.24,-0.249,0.609,0.581,0.293)
+    s.ball(mut w,0xff741a,0.0,0.185,0.0,0.696,0.755,0.601)
+    s.box(mut w,0x302343,0.0,0.211,0.289,0.339,0.191,0.076)
+    s.lamp(mut w,0x49d4ee,-0.043,0.238,0.333,0.186,0.065,0.022)
+    for x in [-0.117f32,0.0,0.117] { s.bulb(mut w,0xff9822,x,0.167,0.339,0.038,0.032,0.027) }
+    s.ring(mut w,0xffebcd,0.0,0.473,0.0,0.759,1.35,0.75)
+    let head = s.group(mut w,0.0,0.839,-0.031)
+    s.animate(w,s.parent,4,0.192,1.281,0.945)
+    s.ball(mut w,0xd4dbea,0.0,0.0,0.0,1.063,0.963,0.829)
+    s.abDisc(mut w,0x1a284b,0.0,0.0,0.237,0.923,0.888,0.192)
+    s.abLoop(mut w,0x31e7fb,0.0,0.0,0.347,0.929,0.926,0.71,true)
+    s.ball(mut w,0xb38b96,0.0,0.019,0.337,0.665,0.641,0.437)
+    for d in [-1.0f32,1.0] {
+        s.ball(mut w,0x9482a5,0.363*d,0.279,0.309,0.461,0.473,0.277)
+        s.ball(mut w,0xff8c9c,0.377*d,0.285,0.392,0.342,0.342,0.168)
+        s.ball(mut w,0xfff4dc,d*0.135,0.053,0.509,0.198,0.236,0.127)
+        s.ball(mut w,0x271b39,d*0.114,0.048,0.558,0.124,0.169,0.091)
+        s.bulb(mut w,0xfff8c9,d*0.114-0.022,0.082,0.601,0.041,0.047,0.022)
+        s.ball(mut w,0xf7ddb4,d*0.107,-0.11,0.509,0.251,0.204,0.239)
+        s.box(mut w,0xfff4db,d*0.042,-0.215,0.586,0.076,0.142,0.041)
+        for j in [-1.0f32,1.0] {
+            s.abBar(mut w,0xffdc9c,v(d*0.202,-0.116,0.565),v(d*0.447,-0.128+0.071*j,0.539),0.012,0.012)
+        }
+    }
+    s.ball(mut w,0xff618c,0.0,-0.056,0.636,0.185,0.141,0.102)
+    s.parent = head
+
+    s.abRod(mut w,0xef6b1d,v(-0.217,0.289,0.0),v(-0.544,0.121,0.112),0.213)
+    s.ball(mut w,0xffe4ba,-0.583,0.125,0.172,0.227,0.249,0.249)
+    s.abRod(mut w,0x9fb0be,v(-0.611,-0.409,0.161),v(-0.611,1.225,0.161),0.039)
+    s.box(mut w,0xe51543,-0.916,1.0,0.154,0.631,0.387,0.043)
+    s.abGlint(mut w,0xffc12c,-0.918,1.013,0.191,0.153)
+    let tool = s.group(mut w,0.218,0.301,0.089)
+    s.tilt(mut w,s.parent,0.0,0.0,-0.372)
+    s.animate(w,s.parent,5,0.657,2.561,-0.194)
+    s.abRod(mut w,0xf47626,v(0.0,0.0,0.0),v(0.421,0.071,0.173),0.176)
+    s.ball(mut w,0xffedc7,0.474,0.082,0.172,0.263,0.253,0.242)
+    s.abRod(mut w,0x80472a,v(0.358,-0.056,0.177),v(0.997,0.704,0.188),0.078)
+    s.abTip(mut w,0x98c2d7,v(0.948,0.655,0.179),v(1.179,0.209,0.191),0.169)
+    s.abTip(mut w,0xe8f3f1,v(0.948,0.655,0.179),v(0.497,0.786,0.181),0.179)
+    s.parent = tool
+    s.parent = waist
+}
+
+fn absBelt(mut s: Stage, mut w: bxr.World) {
+    s.sky(mut w,0x10134e,0x41146c,0x100f32)
+    w.env.lamp = bxr.Lamp { pos: v(-2.286,1.51,-3.634), reach: 3.113, color: v(0.311,1.738,4.873) }
+    s.abHaze(mut w,0x773abc,-2.649,1.53,-3.695,1.69)
+    s.abGalaxy(mut w,true)
+    s.abStars(mut w,183)
+    s.abSaturn(mut w,4.622,2.795,-11.739,2.046,0.35)
+    for i in 0..24u64 {
+        let f = i.to_f32()
+        let (a,b) = std.f32.sin_cos(f*0.2618+0.09)
+        let size = 0.189+((i*7)%11).to_f32()*0.064
+        let pos = v(8.822*a,1.334+2.621*a+1.354*std.f32.sin(4.41*f),-9.658*b)
+        beltRock(mut s,mut w,pos,size,f,false)
+        let rock = s.ball(mut w,0xa97f9e,pos.x+0.175,pos.y+size*1.577,pos.z+0.107,size*0.429,size*0.276,size*0.358)
+        s.animate(w,rock,8,1.0,0.387,f)
+    }
+    beltRock(mut s,mut w,v(-2.557,1.067,-3.539),0.722,-0.312,true)
+    beltRock(mut s,mut w,v(2.764,0.161,-3.763),0.887,0.77,true)
+    beltRock(mut s,mut w,v(-3.474,2.877,-5.518),0.416,1.347,true)
+    beltRock(mut s,mut w,v(1.938,1.505,-4.39),0.261,3.726,true)
+    beltRock(mut s,mut w,v(-1.115,-1.355,-2.938),0.351,1.92,true)
+    let orbit = s.group(mut w,-0.367,0.103,-4.813)
+    s.animate(w,s.parent,5,0.089,0.688,0.108)
+    s.animate(w,s.parent,0,0.076,1.174,0.456)
+    s.ball(mut w,0xff9f15,0.0,0.0,0.0,2.943,2.437,2.519)
+    s.ball(mut w,0xffbb1d,-0.082,0.406,0.071,2.654,1.763,2.201)
+    for i in 0..15u64 {
+        let yaw = (i%5).to_f32()*0.516-1.057+0.117*std.f32.sin(i.to_f32()*3.42)
+        let lat = (i/5).to_f32()*0.499-0.445+0.163*std.f32.cos(i.to_f32()*1.76)
+        let (a,b) = std.f32.sin_cos(yaw)
+        let (c,d) = std.f32.sin_cos(lat)
+        let crater = s.group(mut w,1.451*a*d,1.214*c,1.252*b*d)
+        s.tilt(mut w,s.parent,-lat,yaw,0.0)
+        let size = 0.219+((i*11)%5).to_f32()*0.063
+        s.abDisc(mut w,0x9e430f,0.0,0.0,0.016,size*0.87,size*0.87,0.047)
+        s.abLoop(mut w,0xf18710,0.0,0.0,0.048,size,size,size)
+        s.parent = crater
+    }
+    let feet = s.group(mut w,0.0,1.239,0.0)
+    beltMouse(mut s,mut w)
+    s.parent = feet
+    for i in 0..13u64 {
+        let f = i.to_f32()
+        let flake = s.box(mut w,0xffab13,0.925+0.409*std.f32.sin(f*2.21),1.208+0.274*std.f32.cos(f*1.821),0.29+0.036*f,0.103,0.076,0.093)
+        s.animate(w,flake,8,1.0,1.487,f)
+        s.animate(w,flake,0,0.287,2.561,0.3*f)
+    }
+    s.parent = orbit
+}

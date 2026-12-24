@@ -1,0 +1,156 @@
+/// Everyday, from the home team's local to the brewery that supplies it.
+namespace beer
+
+fn everyday(mut s: Stage, mut w: bxr.World, id: u32) {
+    match id {
+        0 => edTavern(mut s, mut w)
+        1 => edCookout(mut s, mut w)
+        2 => edTerminal(mut s, mut w)
+        3 => edMarket(mut s, mut w)
+        4 => edWedding(mut s, mut w)
+        5 => edBirthday(mut s, mut w)
+        6 => edOffice(mut s, mut w)
+        7 => edLaundry(mut s, mut w)
+        8 => edBowling(mut s, mut w)
+        9 => edLift(mut s, mut w)
+        10 => edWharf(mut s, mut w)
+        11 => edKaraoke(mut s, mut w)
+        12 => edBrewery(mut s, mut w)
+        _ => {}
+    }
+}
+
+// A few construction tools shared by the venues. Everything stays under the
+// stage parent, including signs, small moving parts and distant scenery.
+fn edBeam(mut s: Stage, mut w: bxr.World, color: u32, a: math.Vec3, b: math.Vec3, width: f32, lit: bool = false) {
+    let p = a.lerp(b, 0.5)
+    let d = b.sub(a)
+    let beam = if lit {
+        s.lamp(mut w, color, p.x,p.y,p.z, width,d.length(),width)
+    } else {
+        s.box(mut w, color, p.x,p.y,p.z, width,d.length(),width)
+    }
+    w.set_rot(beam, math.Quat.from_rotation_arc(math.Vec3.Y, d.normalize_or_zero()))
+}
+
+fn edRod(mut s: Stage, mut w: bxr.World, color: u32, a: math.Vec3, b: math.Vec3, width: f32) {
+    let p = a.lerp(b, 0.5)
+    let d = b.sub(a)
+    let rod = s.can(mut w, color, p.x,p.y,p.z, width,d.length(),width)
+    w.set_rot(rod, math.Quat.from_rotation_arc(math.Vec3.Y, d.normalize_or_zero()))
+}
+
+fn edDisc(mut s: Stage, mut w: bxr.World, color: u32, x: f32, y: f32, z: f32, width: f32, depth: f32) {
+    let disc = s.can(mut w, color, x,y,z, width,depth,width)
+    s.tilt(mut w, disc, 1.5708,0.0,0.0)
+}
+
+fn edHoop(mut s: Stage, mut w: bxr.World, color: u32, x: f32, y: f32, z: f32, width: f32, height: f32) {
+    let hoop = s.ring(mut w, color, x,y,z, width,width,height)
+    s.tilt(mut w, hoop, 1.5708,0.0,0.0)
+}
+
+fn edSlant(mut s: Stage, mut w: bxr.World, color: u32, x: f32, y: f32, z: f32, width: f32, height: f32, depth: f32, angle: f32) {
+    let part = s.box(mut w, color, x,y,z, width,height,depth)
+    s.tilt(mut w, part, 0.0,0.0,angle)
+}
+
+fn edLock(mut s: Stage, mut w: bxr.World, color: u32, x: f32, y: f32, z: f32, width: f32, height: f32, depth: f32, angle: f32) {
+    let part = s.ball(mut w, color, x,y,z, width,height,depth)
+    s.tilt(mut w, part, 0.0,0.0,angle)
+}
+
+// Each room is closed on all four sides. Width and height are measured from
+// the inside so that details mounted on the walls can use those coordinates.
+fn edRoom(mut s: Stage, mut w: bxr.World, half: f32, back: f32, high: f32, floor: u32, wall: u32, lid: u32) {
+    let z = (3.5 - back) * 0.5
+    let depth = 3.5 + back
+    let _ = s.box(mut w, floor, 0.0,-0.08,z, half * 2.0 + 0.32,0.16,depth + 0.32)
+    let _ = s.box(mut w, lid, 0.0,high + 0.08,z, half * 2.0 + 0.32,0.16,depth + 0.32)
+    for edge in [-back - 0.08, 3.58f32] {
+        let _ = s.box(mut w, wall, 0.0,high * 0.5,edge, half * 2.0 + 0.32,high,0.16)
+    }
+    for side in [-1.0f32, 1.0] {
+        let _ = s.box(mut w, wall, side * (half + 0.08),high * 0.5,z, 0.16,high,depth)
+    }
+}
+
+// A low upholstered booth. Separate channels catch the light along the seat.
+fn edBooth(mut s: Stage, mut w: bxr.World, color: u32, x: f32, z: f32, yaw: f32) {
+    let old = s.group(mut w, x,0.0,z)
+    s.tilt(mut w, s.parent, 0.0,yaw,0.0)
+    let _ = s.box(mut w, 0x321a29, 0.0,0.23,0.0, 1.90,0.46,0.80)
+    let _ = s.box(mut w, color, 0.0,0.50,0.0, 1.94,0.19,0.85)
+    let _ = s.box(mut w, 0x351e2b, 0.0,0.76,-0.39, 1.98,1.22,0.17)
+    let _ = s.box(mut w, 0xe89538, 0.0,1.32,-0.33, 1.99,0.035,0.15)
+    for i in 0..6u64 {
+        let x0 = (i.to_f32() - 2.5) * 0.315
+        let _ = s.ball(mut w, color, x0,0.91,-0.26, 0.41,0.86,0.26)
+        let _ = s.ball(mut w, 0xe89538, x0,0.92,-0.127, 0.048,0.048,0.026)
+    }
+    s.parent = old
+}
+
+fn edMug(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, side: f32) {
+    let _ = s.can(mut w, 0xff9516, x,y,z, 0.158,0.206,0.158)
+    let _ = s.can(mut w, 0xffc755, x,y - 0.098,z, 0.175,0.027,0.175)
+    let _ = s.can(mut w, 0xffefbb, x,y + 0.092,z, 0.181,0.051,0.181)
+    let _ = s.ball(mut w, 0xffefbb, x - 0.038 * side,y + 0.102,z + 0.05, 0.079,0.096,0.079)
+    edHoop(mut s, mut w, 0xffc755, x + 0.083 * side,y,z, 0.133,0.154)
+    let _ = s.lamp(mut w, 0xffcd62, x - 0.033,y - 0.011,z + 0.072, 0.016,0.127,0.008)
+}
+
+fn edBottle(mut s: Stage, mut w: bxr.World, color: u32, label: u32, x: f32, y: f32, z: f32, h: f32, capped: bool = true) {
+    let _ = s.can(mut w, color, x,y + h * 0.32,z, h * 0.33,h * 0.64,h * 0.33)
+    let _ = s.cone(mut w, color, x,y + h * 0.72,z, h * 0.33,h * 0.18,h * 0.33)
+    let _ = s.can(mut w, color, x,y + h * 0.85,z, h * 0.14,h * 0.30,h * 0.14)
+    let _ = s.can(mut w, label, x,y + h * 0.32,z, h * 0.346,h * 0.25,h * 0.346)
+    if capped { let _ = s.can(mut w, 0xe9a33b, x,y + h,z, h * 0.17,h * 0.07,h * 0.17) }
+}
+
+// Fade the light at the silhouette of a sphere. Different signs and lamps
+// share the same additive finish, even when the stage is built again.
+fn edLightFinish(mut w: bxr.World) -> bxr.MaterialId {
+    let flags = bxr.abi.MATF_ADDITIVE | bxr.abi.MATF_NO_DEPTH_WRITE
+    let falloff = math.Vec4.new(0.001,1.0,7.0,0.0)
+    let strength = v(1.49,1.49,1.49)
+    for i in 0..w.material_count() {
+        let id = bxr.MaterialId { raw: i.to_u32() }
+        let m = w.material_at(id)
+        if m.shade == bxr.abi.SHADE_GLOW && m.flags == flags && m.opacity == 0.489
+            && m.params == falloff && m.emissive == strength && m.color == math.Vec3.ONE {
+            return id
+        }
+    }
+    w.material(bxr.Material {
+        shade: bxr.abi.SHADE_GLOW, flags, emissive: strength, params: falloff, opacity: 0.489
+    })
+}
+
+fn edHalo(mut s: Stage, mut w: bxr.World, finish: bxr.MaterialId, color: u32, x: f32, y: f32, z: f32, width: f32, height: f32, depth: f32) {
+    let halo = s.ball(mut w, color, x,y,z, width,height,depth)
+    w.set_material(halo,finish)
+}
+
+// Build details on the wall behind the seat in the same coordinates as
+// the main view. Positive local Z comes off the wall into the room.
+fn edBehind(mut s: Stage, mut w: bxr.World, z: f32) -> bxr.Entity {
+    let old = s.group(mut w, 0.0,0.0,z)
+    s.tilt(mut w, s.parent, 0.0,3.14159,0.0)
+    old
+}
+
+fn edDoubleDoor(mut s: Stage, mut w: bxr.World, frame: u32, panel: u32, pane: u32) {
+    let _ = s.box(mut w, frame, 0.0,1.233,0.093, 2.449,2.466,0.169)
+    for d in [-1.0f32,1.0] {
+        let _ = s.box(mut w, panel, d * 0.572,1.181,0.191, 1.117,2.361,0.108)
+        let _ = s.box(mut w, frame, d * 0.621,1.673,0.278, 0.852,1.119,0.061)
+        let _ = s.lamp(mut w, pane, d * 0.621,1.673,0.317, 0.754,1.018,0.019)
+        let _ = s.box(mut w, frame, d * 0.58,0.523,0.269, 0.947,0.749,0.041)
+        let _ = s.box(mut w, panel, d * 0.58,0.523,0.301, 0.841,0.636,0.022)
+        let _ = s.can(mut w, 0xf6b34c, d * 0.139,1.16,0.366, 0.048,0.422,0.049)
+        for y in [0.984f32,1.326] {
+            edDisc(mut s, mut w, 0xe19949, d * 0.139,y,0.291, 0.059,0.15)
+        }
+    }
+}

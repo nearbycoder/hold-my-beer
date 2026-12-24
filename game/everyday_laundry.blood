@@ -1,0 +1,167 @@
+/// Spin City. The doors stay still while the clothes turn inside them.
+namespace beer
+
+priv fn edWasher(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, index: u64, openDoor: bool) {
+    let old = s.group(mut w, x,y,z)
+    let paint: u32 = if index % 2 == 0 { 0x29959a } else { 0x217288 }
+    let _ = s.box(mut w, paint, 0.0,0.667,0.0, 1.383,1.329,1.113)
+    let _ = s.box(mut w, 0xcfdfc8, 0.0,1.157,0.566, 1.291,0.231,0.068)
+    let _ = s.box(mut w, 0x162440, -0.307,1.159,0.612, 0.453,0.137,0.041)
+    let _ = s.lamp(mut w, if index % 3 == 1 { 0xff2214 } else { 0x42fa8e }, -0.307,1.16,0.636, 0.279,0.047,0.012)
+    for d in [0.193f32,0.461] {
+        edDisc(mut s, mut w, 0x36425d, d,1.154,0.632, 0.146,0.104)
+        edSlant(mut s, mut w, 0xffe3bb, d,1.155,0.689, 0.032,0.102,0.02,index.to_f32())
+    }
+    edDisc(mut s, mut w, 0x141c35, 0.0,0.546,0.601, 0.957,0.108)
+    edDisc(mut s, mut w, 0x153654, 0.0,0.546,0.669, 0.776,0.031)
+    let tub = s.group(mut w, 0.0,0.546,0.698)
+    let direction = if index % 2 == 0 { -1.0f32 } else { 1.0f32 }
+    if !openDoor {
+        s.animate(w, s.parent, 8, 1.0, direction * (1.729 + (index % 3).to_f32() * 0.293), index.to_f32())
+    }
+    edLock(mut s, mut w, 0xf04246, -0.146,0.073,0.0, 0.227,0.475,0.105,-0.448)
+    edLock(mut s, mut w, 0xffb235, 0.124,0.099,0.0, 0.378,0.191,0.096,-0.901)
+    edLock(mut s, mut w, 0xf8d9bc, 0.038,-0.198,0.0, 0.542,0.19,0.114,0.048)
+    s.parent = tub
+    let _ = s.group(mut w, if openDoor { 0.469 } else { -0.469 },0.546,0.739)
+    if openDoor { s.tilt(mut w, s.parent, 0.0,-0.809,0.0) }
+    edHoop(mut s, mut w, 0xc1d4cf, 0.469,0.0,0.0, 1.004,1.004)
+    edHoop(mut s, mut w, 0x364663, 0.469,0.0,0.0, 0.846,0.846)
+    let _ = s.box(mut w, 0x1f3147, 0.894,0.0,0.025, 0.117,0.255,0.137)
+    s.parent = old
+}
+
+priv fn edWashingLine(mut s: Stage, mut w: bxr.World, side: f32) {
+    let old = s.group(mut w, side * 3.956,0.0,-1.078)
+    s.tilt(mut w, s.parent, 0.0,-side * 1.571,0.0)
+    let _ = s.box(mut w, 0x193d57, 0.0,2.512,0.0, 6.66,0.035,0.035)
+    let colors = [0xdf1f46u32,0xff9d33,0x57228d,0xffefe3,0x1c82a2]
+    for i in 0..5u64 {
+        let x = (i.to_f32() - 2.0) * 1.143
+        let _ = s.box(mut w, 0xb7762a, x,2.496,0.029, 0.071,0.181,0.061)
+        let line = s.group(mut w, x,2.461,0.0)
+        s.animate(w, s.parent, 5, 0.086, 1.735, x)
+        let _ = s.box(mut w, colors[i], 0.0,-0.359,0.0, 0.547,0.73,0.039)
+        let _ = s.box(mut w, 0x202449, 0.0,-0.546,0.03, 0.55,0.094,0.018)
+        for d in [-1.0f32,1.0] {
+            edSlant(mut s, mut w, colors[i], d * 0.349,-0.158,0.0, 0.325,0.241,0.042,-d * 0.46)
+        }
+        s.parent = line
+    }
+    let _ = s.box(mut w, 0xc88939, 0.0,0.791,0.0, 6.811,0.139,1.037)
+    for x in [-2.617f32,0.0,2.617] {
+        let _ = s.box(mut w, 0x36455a, x,0.377,0.0, 0.144,0.753,0.898)
+    }
+    s.parent = old
+}
+
+fn edLaundry(mut s: Stage, mut w: bxr.World) {
+    s.sky(mut w, 0x40729c,0x669baa,0x252853)
+    edRoom(mut s, mut w, 4.655,5.924,3.869,0x557b8c,0x125162,0x284261)
+    for i in 0..12u64 {
+        let a = (i.to_f32() - 5.5) * 0.782
+        let _ = s.box(mut w, 0x47778b, a,0.006,-1.214, 0.022,0.012,9.396)
+        let _ = s.box(mut w, 0x47778b, 0.0,0.006,a - 1.214, 9.29,0.012,0.022)
+    }
+    for d in [-1.0f32,1.0] {
+        edWashingLine(mut s, mut w, d)
+        let _ = s.lamp(mut w, 0xb4ffff, d * 1.965,3.819,-1.35, 0.251,0.062,8.834)
+        let _ = s.lamp(mut w, 0xfe2864, d * 3.01,2.781,-4.922, 3.278,0.061,0.055)
+    }
+    for j in 0..5u64 {
+        let x = (j.to_f32() - 2.0) * 1.437
+        edWasher(mut s, mut w, x,0.018,-5.214,j,false)
+        if j != 2 { edWasher(mut s, mut w, x,1.369,-5.214,j + 5,false) }
+    }
+    let _ = s.box(mut w, 0x1a2352, 0.0,2.07,-4.608, 1.407,1.349,0.101)
+    let _ = s.sign(mut w, "SPIN", 0xff5672, 0.0,2.349,-4.541, 0.267)
+    let _ = s.sign(mut w, "CITY", 0xffd230, 0.0,1.934,-4.541, 0.301)
+    for y in [1.571f32,2.618] {
+        let _ = s.lamp(mut w, 0x10efb7, 0.0,y,-4.542, 1.247,0.043,0.026)
+    }
+    for d in [-1.0f32,1.0] {
+        let _ = s.box(mut w, 0x10203b, d * 2.991,3.178,-5.809, 3.131,0.389,0.117)
+        let _ = s.sign(mut w, if d < 0.0 { "WASH  50c" } else { "DRY  25c" }, 0xffcf45, d * 2.991,3.178,-5.713, 0.184)
+    }
+    edDisc(mut s, mut w, 0x1a2047, 0.0,3.179,-5.738, 0.652,0.178)
+    edDisc(mut s, mut w, 0xffddd0, 0.0,3.179,-5.635, 0.542,0.054)
+    edBeam(mut s, mut w, 0x10223b, v(0.0,3.179,-5.591),v(0.0,3.401,-5.591),0.036)
+    edBeam(mut s, mut w, 0xb41938, v(0.0,3.179,-5.593),v(-0.156,3.122,-5.593),0.049)
+    edChange(mut s, mut w)
+    let old = s.group(mut w, -1.689,0.0,-3.493)
+    s.tilt(mut w, s.parent, 0.0,0.295,0.0)
+    w.set_scale(s.parent, math.Vec3.splat(1.347))
+    edWasher(mut s, mut w, 0.0,0.012,0.0,0,true)
+    // Someone has gone in after the missing sock.
+    let _ = s.ball(mut w, 0x60281f, 0.017,0.578,0.818, 0.512,0.445,0.276)
+    for d in [-1.0f32,1.0] {
+        edLock(mut s, mut w, 0x7c311a, d * 0.178,0.737,0.79, 0.17,0.196,0.149,-d * 0.352)
+        let _ = s.ball(mut w, 0xfff3d5, d * 0.096,0.611,0.947, 0.149,0.149,0.067)
+        let pupil = s.ball(mut w, 0x180d26, d * 0.094,0.602,0.981, 0.071,0.099,0.039)
+        s.animate(w, pupil, 1, 0.019, 2.517, 0.325)
+        let _ = s.ball(mut w, 0xffd193, d * 0.057,0.506,0.956, 0.136,0.113,0.113)
+    }
+    let _ = s.ball(mut w, 0xd41535, 0.0,0.554,1.01, 0.083,0.064,0.047)
+    for i in 0..3u64 {
+        edBottle(mut s, mut w, if i == 0 { 0xef3b12 } else { 0x2070b7 },0xffd735,i.to_f32() * 0.245 - 0.449,1.349,0.071,0.455 - i.to_f32() * 0.056)
+    }
+    s.parent = old
+    let _ = s.can(mut w, 0x204c79, -0.945,0.023,-2.078, 1.703,0.025,1.049)
+    for i in 0..19u64 {
+        let a = i.to_f32()
+        let r = 0.162 + (i % 5).to_f32() * 0.037
+        let _ = s.ball(mut w, if i % 2 == 0 { 0x94d7dc } else { 0xb6f6ef }, -0.927 + 0.664 * std.f32.sin(a * 2.421),0.143,-2.181 + 0.274 * std.f32.cos(a), r,r,r)
+    }
+    for i in 0..9u64 {
+        let a = i.to_f32()
+        let _ = s.ball(mut w, 0xc6f5fa, -1.249 + std.f32.sin(a * 3.67) * 0.191,0.234 + a * 0.032,-2.046 - a * 0.011, 0.193,0.171,0.169)
+    }
+    for i in 0..8u64 {
+        let u = i.to_f32()
+        let bubble = s.group(mut w, -0.573 + 0.419 * std.f32.sin(u * 4.134),1.28,-2.241)
+        s.animate(w, s.parent, 11, 1.134, -0.741, u * 0.758)
+        let size = 0.078 + (i % 3).to_f32() * 0.039
+        edHoop(mut s, mut w, 0x7ce4fb, 0.0,0.0,0.0, size,size)
+        let _ = s.bulb(mut w, 0xfff6dd, -size * 0.291,size * 0.319,0.0, 0.025,0.026,0.015)
+        s.parent = bubble
+    }
+    edActor(mut s, mut w, 1.43,1.564,-2.834,-0.379,EdGuest {
+        style: .Bun, face: .Gasp, glasses: true, skin: 0xc16d47, nose: 0xb3412a
+        hair: 0xadc1d1, shirt: 0xad2875, trim: 0xffbf38, gaze: -0.013, lean: -0.141
+        left: v(-0.579,0.021,0.24), right: v(0.341,-0.428,0.236)
+    })
+    let basket = s.group(mut w, 1.034,0.0,-2.172)
+    let _ = s.box(mut w, 0x454567, 0.0,0.203,0.0, 0.819,0.366,0.531)
+    let _ = s.box(mut w, 0xff9b17, 0.0,0.403,0.0, 0.952,0.086,0.614)
+    for i in 0..10u64 {
+        let _ = s.box(mut w, 0xf2a923, i.to_f32() * 0.086 - 0.389,0.217,0.274, 0.049,0.342,0.034)
+    }
+    let _ = s.ball(mut w, 0xeb1763, 0.123,0.454,0.0, 0.575,0.214,0.416)
+    let _ = s.ball(mut w, 0xfdf3c4, -0.124,0.546,0.0, 0.519,0.20,0.311)
+    s.parent = basket
+    let _ = s.group(mut w, 0.808,1.574,-2.798)
+    s.animate(w, s.parent, 5, 0.113, 2.213, 0.2)
+    let _ = s.box(mut w, 0xd3142a, 0.0,-0.209,0.0, 0.157,0.419,0.098)
+    let _ = s.box(mut w, 0xffe1b5, 0.0,-0.082,0.0, 0.164,0.064,0.107)
+    let _ = s.ball(mut w, 0xd3142a, -0.076,-0.431,0.0, 0.32,0.161,0.125)
+    s.parent = old
+}
+
+priv fn edChange(mut s: Stage, mut w: bxr.World) {
+    let old = edBehind(mut s, mut w, 3.454)
+    for d in [-1.0f32,1.0] {
+        for j in 0..2u64 {
+            edWasher(mut s, mut w, d * 1.787,0.02 + j.to_f32() * 1.362,0.619,j,false)
+        }
+    }
+    let _ = s.box(mut w, 0x182540, 0.0,1.111,0.457, 1.643,2.232,0.883)
+    let _ = s.box(mut w, 0x86254a, 0.0,1.113,0.939, 1.486,2.097,0.083)
+    let _ = s.sign(mut w, "CHANGE", 0xffde67, 0.0,1.915,0.995, 0.177)
+    edDisc(mut s, mut w, 0xe78c1b, 0.0,1.467,1.015, 0.494,0.096)
+    let _ = s.sign(mut w, "$", 0xffed9e, 0.0,1.49,1.076, 0.285)
+    for y in [0.556f32,1.044] {
+        let _ = s.box(mut w, 0x171731, 0.0,y,1.047, 1.079,0.274,0.174)
+        let _ = s.lamp(mut w, 0x16d5ac, 0.0,y,1.146, 0.869,0.035,0.056)
+    }
+    s.parent = old
+}

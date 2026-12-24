@@ -1,0 +1,176 @@
+/// In the driving cab, with a second express hovering over the outbound line.
+namespace beer
+
+priv fn tr_skyline(mut s: Stage, mut w: bxr.World) {
+    let paints = [0x37335fu32, 0x41417b, 0x514387, 0x252850, 0x2b3568]
+    let lights = [0x1dbbdcu32, 0x8158ec, 0xfe5074, 0xff8849]
+    let _ = s.bulb(mut w, 0xff6239, -6.1, 4.8, -25.6, 7.1, 7.1, 0.5)
+    for i in 0..5u64 {
+        let _ = s.box(mut w, 0xa3456d, -6.1, 2.45 + i.to_f32() * 0.425, -25.31, 7.46, 0.19 - i.to_f32() * 0.025, 0.04)
+    }
+    for side in [-1.0f32, 1.0] {
+        for i in 0..11u64 {
+            let k = i.to_f32()
+            let x = (4.56 + 0.87 * k + 0.77 * std.f32.sin(k * 7.2 + side)) * side
+            let z = -23.0 + k * 2.42
+            let top = 4.73 + 2.21 * std.f32.cos(4.4 * k + side) + 1.62 * std.f32.sin(0.8 * k)
+            let color = paints[(i + 3) % 5]
+            let _ = s.box(mut w, color, x, top * 0.5 - 2.86, z, 2.24, top + 5.8, 2.38)
+            let _ = s.box(mut w, 0x22284c, x, top + 0.24, z, 1.72, 0.42, 1.82)
+            for n in 0..4u64 {
+                let y = top - 0.37 - n.to_f32() * 0.435
+                let _ = s.lamp(mut w, lights[i % 4], x, y, z + 1.2, 1.6, 0.099, 0.038)
+            }
+            let _ = s.lamp(mut w, lights[(i + 3) % 4], x - side * 1.13, top * 0.5, z + 0.76, 0.034, top, 0.225)
+            if i % 3 == 1 {
+                let _ = s.can(mut w, 0x2e3054, x, top + 0.85, z, 0.11, 1.55, 0.11)
+                let _ = s.bulb(mut w, 0xff406b, x, top + 1.69, z, 0.168, 0.168, 0.168)
+            }
+        }
+        // A second, lower silhouette at the opening of the canyon.
+        for i in 0..6u64 {
+            let x = (i.to_f32() * 2.18 + 0.85) * side
+            let top = 1.25 + 0.85 * std.f32.sin(x * 4.4)
+            let _ = s.box(mut w, 0x694784, x, top - 3.04, -22.8, 2.02, 6.08, 1.007)
+            let _ = s.lamp(mut w, 0xec6256, x, top - 0.24, -22.27, 1.72, 0.084, 0.05)
+        }
+    }
+    // The high viaduct and its stream of tail lights.
+    let _ = s.box(mut w, 0x201d44, 0.0, 3.83, -15.8, 26.0, 0.55, 1.2)
+    let _ = s.lamp(mut w, 0x3985ef, 0.0, 3.675, -15.15, 26.0, 0.074, 0.115)
+    for i in 0..7u64 {
+        let car = s.group(mut w, 0.0, 4.27, -15.8)
+        let _ = s.box(mut w, 0x292549, 0.0, 0.0, 0.0, 1.32, 0.34, 0.71)
+        let _ = s.lamp(mut w, 0xff2457, -0.43, 0.04, 0.374, 0.54, 0.105, 0.028)
+        let _ = s.lamp(mut w, 0xfdd762, 0.57, 0.04, 0.374, 0.159, 0.105, 0.028)
+        s.animate(w, s.parent, 9, 12.3, 1.04, i.to_f32() * 0.898)
+        s.parent = car
+    }
+}
+
+priv fn tr_express(mut s: Stage, mut w: bxr.World) {
+    let owner = s.group(mut w, 1.82, 1.245, -6.81)
+    s.animate(w, s.parent, 2, 1.06, 0.92, 0.45)
+    let hover = s.group(mut w, 0.0, 0.0, 0.0)
+    s.animate(w, s.parent, 0, 0.04, 2.61, 0.76)
+    for i in 0..3u64 {
+        let z = -1.97 - i.to_f32() * 4.32
+        let _ = tr_soft(s, mut w, 0xb3ceed, 0.0, 0.19, z, 1.98, 1.47, 4.16)
+        let _ = tr_soft(s, mut w, 0x321c58, 0.0, 0.338, z, 2.01, 0.675, 4.17)
+        let _ = s.ball(mut w, 0xe0f3ff, 0.0, 0.91, z, 1.983, 0.451, 4.44)
+        let _ = s.box(mut w, 0x27204b, 0.0, -0.623, z, 1.83, 0.194, 4.16)
+        for d in [-1.0f32, 1.0] {
+            let _ = s.lamp(mut w, 0x16d4ff, d * 0.987, -0.383, z, 0.069, 0.1, 4.118)
+            for j in 0..5u64 {
+                let _ = s.box(mut w, 0x4778b4, d * 1.01, 0.39, z - 1.63 + 0.81 * j.to_f32(), 0.01, 0.44, 0.675)
+            }
+        }
+    }
+    let _ = s.ball(mut w, 0x3f3869, 0.0, -0.311, 0.305, 2.14, 0.948, 2.966)
+    let _ = s.ball(mut w, 0xd9effd, 0.0, 0.22, 0.047, 2.115, 1.696, 2.426)
+    let _ = s.ball(mut w, 0x18254c, 0.0, 0.473, 0.523, 1.971, 1.022, 1.81)
+    let _ = s.ball(mut w, 0x225899, 0.0, 0.492, 0.651, 1.814, 0.763, 1.603)
+    let _ = s.ball(mut w, 0xebf6ff, 0.0, -0.165, 0.83, 2.154, 0.79, 2.18)
+    let _ = s.ball(mut w, 0x1a2e58, 0.0, -0.273, 1.507, 1.727, 0.503, 0.962)
+    let _ = s.ball(mut w, 0xc23666, 0.0, -0.07, 1.627, 0.436, 0.225, 0.697)
+    let _ = s.lamp(mut w, 0x1ae1f4, 0.0, -0.45, 1.846, 0.84, 0.054, 0.042)
+    let _ = s.box(mut w, 0x1d1c46, 0.0, 0.829, 1.144, 0.929, 0.237, 0.148)
+    let _ = s.sign(mut w, "EXPRESS", 0xffcd52, 0.0, 0.826, 1.229, 0.101)
+    for side in [-1.0f32, 1.0] {
+        let h = s.bulb(mut w, 0xc3ecff, side * 0.561, -0.205, 1.852, 0.45, 0.11, 0.196)
+        s.tilt(mut w, h, 0.0, side * 0.47, side * 0.305)
+        let _ = s.bulb(mut w, 0x24d9ff, side * 0.939, -0.29, 1.1, 0.139, 0.14, 0.59)
+        let _ = s.ball(mut w, 0x152a52, side * 0.529, 0.451, 1.177, 0.31, 0.42, 0.17)
+    }
+    tr_rod(mut s, mut w, 0x1b2145, v(0.0, 0.19, 1.41), v(0.0, 0.786, 1.306), 0.06)
+    s.parent = hover
+    s.parent = owner
+}
+
+priv fn tr_inspector(mut s: Stage, mut w: bxr.World) {
+    let station = s.group(mut w, -1.93, 1.46, -4.28)
+    s.tilt(mut w, s.parent, 0.0, 0.322, 0.0)
+    s.animate(w, s.parent, 0, 0.103, 2.4, 0.26)
+    let _ = s.ball(mut w, 0xfba938, 0.0, -0.22, 0.0, 0.71, 0.74, 0.573)
+    let _ = s.ball(mut w, 0x321d47, 0.0, -0.456, 0.0, 0.611, 0.39, 0.563)
+    let _ = s.ring(mut w, 0x07bed1, 0.0, -0.584, 0.0, 0.47, 0.57, 0.47)
+    let _ = s.bulb(mut w, 0x41e2ee, 0.0, -0.64, 0.0, 0.192, 0.126, 0.192)
+    let _ = s.ball(mut w, 0xffeed2, 0.0, 0.306, 0.0, 0.946, 0.676, 0.658)
+    let _ = s.ball(mut w, 0x11223d, 0.0, 0.306, 0.17, 0.906, 0.5, 0.432)
+    for d in [-1.0f32, 1.0] {
+        let _ = s.bulb(mut w, 0x1bf5ea, d * 0.166, 0.324, 0.382, 0.087, 0.193, 0.042)
+        let _ = s.ball(mut w, 0xf4a232, d * 0.46, 0.309, 0.0, 0.157, 0.245, 0.24)
+        let _ = s.ball(mut w, 0x332552, d * 0.312, -0.132, 0.0, 0.203, 0.228, 0.24)
+    }
+    let _ = s.can(mut w, 0x323364, 0.0, 0.65, 0.0, 0.685, 0.145, 0.589)
+    let _ = s.can(mut w, 0x1b203d, 0.0, 0.596, 0.092, 0.77, 0.05, 0.694)
+    let _ = s.box(mut w, 0xffb734, 0.0, 0.677, 0.28, 0.18, 0.097, 0.055)
+    let _ = s.box(mut w, 0x351c3a, 0.0, -0.157, 0.278, 0.32, 0.113, 0.06)
+    let _ = s.lamp(mut w, 0xf94645, 0.0, -0.158, 0.31, 0.257, 0.039, 0.012)
+    tr_rod(mut s, mut w, 0x7184a9, v(-0.338, -0.16, 0.0), v(-0.472, -0.41, 0.047), 0.09)
+    let _ = s.ball(mut w, 0xf9af34, -0.471, -0.43, 0.052, 0.222, 0.216, 0.209)
+    let wave = s.group(mut w, 0.335, -0.133, 0.018)
+    s.animate(w, s.parent, 5, 0.26, 3.46, 0.43)
+    tr_rod(mut s, mut w, 0x7184a9, v(0.0, 0.0, 0.0), v(0.292, 0.16, 0.0), 0.09)
+    let _ = s.ball(mut w, 0xffc04e, 0.315, 0.17, 0.0, 0.207, 0.187, 0.206)
+    let _ = s.box(mut w, 0x241e42, 0.316, 0.364, 0.0, 0.059, 0.392, 0.06)
+    tr_disk(mut s, mut w, 0xffe8bd, 0.316, 0.592, 0.0, 0.312, 0.075, 0.312)
+    let _ = s.bulb(mut w, 0x17dd8b, 0.316, 0.592, 0.039, 0.235, 0.235, 0.068)
+    s.parent = wave
+    s.parent = station
+}
+
+fn tr_maglev(mut s: Stage, mut w: bxr.World) {
+    s.sky(mut w, 0x262657, 0xc54e81, 0x1c1b3b)
+    tr_skyline(mut s, mut w)
+    for x in [-0.45f32, 1.82] {
+        let _ = s.box(mut w, 0x292446, x, 0.104, -11.83, 1.56, 0.5, 21.04)
+        let _ = s.box(mut w, 0x393c65, x, 0.3, -11.83, 1.85, 0.132, 21.04)
+        for side in [-1.0f32, 1.0] {
+            let _ = s.box(mut w, 0x695490, x + side * 0.812, 0.396, -11.83, 0.18, 0.176, 21.04)
+            let _ = s.lamp(mut w, 0x16cdec, x + side * 0.812, 0.488, -11.83, 0.098, 0.024, 21.04)
+            for i in 0..14u64 {
+                let dash = s.lamp(mut w, 0x649af2, x + side * 0.487, 0.38, -11.85, 0.102, 0.022, 0.642)
+                s.animate(w, dash, 10, 10.11, 2.03, i.to_f32() * 0.449)
+            }
+        }
+        for i in 0..6u64 {
+            let _ = s.box(mut w, 0x201c46, x, -2.73, -3.48 - 3.58 * i.to_f32(), 0.921, 5.45, 0.96)
+        }
+    }
+    tr_express(mut s, mut w)
+    let _ = s.box(mut w, 0x3d345d, -3.87, 0.275, -6.421, 4.14, 0.715, 8.15)
+    let _ = s.lamp(mut w, 0xf14e5e, -1.827, 0.651, -6.421, 0.067, 0.026, 8.11)
+    for i in 0..13u64 {
+        let _ = s.box(mut w, 0xffc24c, -2.017, 0.653, -2.675 - i.to_f32() * 0.627, 0.184, 0.038, 0.396)
+    }
+    tr_inspector(mut s, mut w)
+    // Arms of the windscreen leave the sight line to both tracks unobstructed.
+    let _ = s.box(mut w, 0x182039, 0.0, -0.072, 0.4, 4.45, 0.127, 5.88)
+    let _ = s.box(mut w, 0x162544, 0.0, 0.293, -1.72, 3.76, 0.615, 0.349)
+    let _ = s.box(mut w, 0x4d5b87, 0.0, 0.602, -1.704, 3.76, 0.09, 0.38)
+    let _ = s.lamp(mut w, 0x16cdee, 0.0, 0.636, -1.496, 3.67, 0.032, 0.024)
+    let _ = s.box(mut w, 0x1a2141, 0.0, 2.975, 0.53, 4.44, 0.2, 5.89)
+    let _ = s.box(mut w, 0x283657, 0.0, 2.679, -2.258, 4.421, 0.413, 0.276)
+    let _ = s.lamp(mut w, 0x34c8ff, 0.0, 2.526, -2.11, 3.414, 0.035, 0.029)
+    for d in [-1.0f32, 1.0] {
+        let _ = s.box(mut w, 0x233759, d * 2.06, 0.355, 0.42, 0.255, 0.804, 5.523)
+        let _ = s.box(mut w, 0x12204a, d * 2.05, 1.663, 2.84, 0.255, 2.592, 0.47)
+        tr_beam(mut s, mut w, 0x21345c, v(d * 1.78, 0.567, -1.804), v(d * 1.74, 2.67, -2.244), 0.199)
+        tr_beam(mut s, mut w, 0x546da1, v(d * 1.67, 0.658, -1.792), v(d * 1.63, 2.645, -2.231), 0.05)
+        let _ = s.box(mut w, 0x282647, d * 1.34, 0.72, -1.705, 0.793, 0.234, 0.306)
+        for i in 0..6u64 {
+            let _ = s.lamp(mut w, if i < 4 { 0x24dbe3 } else { 0xfa4952 }, d * (1.092 + i.to_f32() * 0.098), 0.769, -1.54, 0.074, 0.033, 0.018)
+        }
+    }
+    let _ = s.box(mut w, 0x121e3b, 0.0, 1.489, 3.265, 4.42, 2.978, 0.261)
+    // The platform board advertises the one stop the express can never make.
+    let _ = s.box(mut w, 0x142140, -3.955, 3.327, -7.627, 2.754, 0.942, 0.292)
+    let _ = s.lamp(mut w, 0xff414f, -3.955, 2.904, -7.466, 2.644, 0.057, 0.046)
+    let _ = s.sign(mut w, "NEXT STOP", 0xa7eff9, -3.955, 3.53, -7.447, 0.184)
+    let _ = s.sign(mut w, "YESTERDAY", 0xffc53f, -3.955, 3.196, -7.447, 0.243)
+    for d in [-1.0f32, 1.0] {
+        let _ = s.box(mut w, 0x282351, -3.955 + d * 1.253, 1.257, -7.74, 0.204, 3.5, 0.344)
+        let _ = s.lamp(mut w, 0x536fee, -3.955 + d * 1.253, 1.693, -7.545, 0.072, 2.39, 0.033)
+    }
+}

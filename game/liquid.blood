@@ -1,0 +1,264 @@
+/// Low-order free surface solver. Lengths are metres, volumes millilitres and
+/// accelerations m/s². The render mesh never owns any liquid.
+namespace beer
+
+fn sat(x: f32) -> f32 { std.f32.clamp(x,0.0,1.0) }
+fn mix(a: f32, b: f32, t: f32) -> f32 { a + (b-a)*t }
+fn xy(x: f32,y: f32) -> math.Vec2 { math.Vec2.new(x,y) }
+fn sq(x: f32) -> f32 { x*x }
+fn fract(x: f32) -> f32 { x - std.f32.floor(x) }
+
+/// A vessel's two interior frusta are independent of its ornamental base, handle and stem.
+/// The declared serving capacity calibrates the profile for wall thickness and garnish.
+@derive(Copy)
+struct Glass {
+    id: u32 = 0
+    bottom: f32 = 0.030
+    belly: f32 = 0.038
+    rim: f32 = 0.043
+    height: f32 = 0.155
+    stem: f32 = 0.010
+    mass: f32 = 0.29
+    center: f32 = 0.44
+    capacity: f32 = 568.0
+    fill: f32 = 0.935
+    strength: f32 = 4.8
+    grip: f32 = 1.0
+    difficulty: f32 = 1.0
+    trim: u32 = 0xffbf46
+    flags: u32 = 0
+}
+
+@derive(Copy)
+struct Recipe {
+    id: u32 = 0
+    color: u32 = 0xffa213
+    head: u32 = 0xffefca
+    density: f32 = 1.01
+    viscosity: f32 = 1.0
+    carbonation: f32 = 0.7
+    froth: f32 = 0.55
+    ice: u32 = 0
+    volatile: f32 = 0.0
+    glow: f32 = 0.0
+    pearls: bool = false
+    opacity: f32 = 0.86
+}
+
+fn Glass.radius(g: Glass, t: f32) -> f32 {
+    if t <= 0.5 { mix(g.bottom,g.belly,sat(2.0*t)) } else { mix(g.belly,g.rim,sat(t*2.0-1.0)) }
+}
+
+/// Integrated squared radius of a partial cone, including the cylindrical limit.
+priv fn frustum(a: f32,b: f32,t: f32) -> f32 {
+    let c = mix(a,b,t)
+    t*(a*a+a*c+c*c)
+}
+
+fn Glass.area(g: Glass, t: f32) -> f32 {
+    if t <= 0.5 { frustum(g.bottom,g.belly,sat(2.0*t)) }
+    else { frustum(g.bottom,g.belly,1.0) + frustum(g.belly,g.rim,sat(2.0*t-1.0)) }
+}
+
+fn Glass.level(g: Glass, volume: f32) -> f32 {
+    if volume <= 0.0 { return 0.0 }
+    if volume >= g.capacity { return 1.0 }
+    let target = g.area(1.0)*volume/g.capacity
+    let lo = 0.0f32
+    let hi = 1.0f32
+    for _ in 0..13u64 {
+        let mid = 0.5*(lo+hi)
+        if g.area(mid) < target { lo = mid } else { hi = mid }
+    }
+    0.5*(lo+hi)
+}
+
+/// Intersect a sloping surface with the line tracing a wall or a concentric
+/// fraction of the wall. Heights use the bottom of the inner bowl as origin.
+fn Glass.cut(g: Glass, center: f32, slope: f32) -> f32 {
+    let low = center + slope*g.bottom
+    let mid = center + slope*g.belly - 0.5*g.height
+    let top = center + slope*g.rim - g.height
+    if top >= 0.0 { return 1.0 }
+    if mid >= 0.0 { return 0.5 + 0.5*mid/(mid-top) }
+    if low <= 0.0 { return 0.0 }
+    0.5*low/(low-mid)
+}
+
+/// Two point quadrature in squared radius with eight azimuths. Rotation
+/// symmetry lets the integrator pair directions and cache the abscissae.
+priv fn fill_at(g: Glass, center: f32, slope: f32) -> f32 {
+    let samples = [0.424708f32,0.17592,0.820475,0.339851]
+    let sum = 0.0f32
+    for k in samples {
+        sum += g.area(g.cut(center,k*slope)) + g.area(g.cut(center,-k*slope))
+    }
+    sum/(8.0*g.area(1.0))
+}
+
+/// The mass-preserving height of the plane. A horizontal slice needs no quadrature.
+fn Glass.surface(g: Glass, volume: f32, slope: f32) -> f32 {
+    let flat = g.level(volume)*g.height
+    if slope < 0.025 { return flat }
+    let fraction = sat(volume/g.capacity)
+    let reach = std.f32.max(g.rim,std.f32.max(g.belly,g.bottom))*slope
+    let lo = flat-reach
+    let hi = flat+reach
+    for _ in 0..9u64 {
+        let mid = (lo+hi)*0.5
+        if fill_at(g,mid,slope) < fraction { lo = mid } else { hi = mid }
+    }
+    0.5*(lo+hi)
+}
+
+@derive(Copy)
+struct Liquid {
+    ml: f32 = 0.0
+    initial: f32 = 0.0
+    slope: math.Vec2 = math.Vec2.ZERO
+    speed: math.Vec2 = math.Vec2.ZERO
+    plane: f32 = 0.0
+    foam: f32 = 0.0
+    agitation: f32 = 0.0
+    peak: f32 = 0.0
+    wet: f32 = 0.0
+    pours: u32 = 0
+    pouring: bool = false
+    /// Hysteresis on spill incidents keeps a frothy rim from counting as 90 accidents.
+    dry_time: f32 = 0.0
+    direction: math.Vec2 = math.Vec2.X
+}
+
+fn Liquid.new(g: Glass, d: Recipe) -> Liquid {
+    let ml = g.capacity*g.fill
+    Liquid { ml, initial: ml, plane: g.level(ml)*g.height, foam: d.froth }
+}
+
+fn Liquid.pct(l: Liquid) -> f32 { if l.initial > 0.0 { 100.0*sat(l.ml/l.initial) } else { 0.0 } }
+
+fn Liquid.lose(mut l: Liquid, amount: f32) -> f32 {
+    let before = l.ml
+    l.ml = std.f32.max(0.0,l.ml - std.f32.max(0.0,amount))
+    if l.ml < 0.005 { l.ml = 0.0 }
+    let lost = before-l.ml
+    if lost > 0.0 {
+        if !l.pouring { l.pours += 1 }
+        l.pouring = true
+        l.dry_time = 0.0
+        l.wet = sat(l.wet+lost/20.0)
+    }
+    lost
+}
+
+/// A bump imparts a velocity to the first antisymmetric slosh mode.
+fn Liquid.kick(mut l: Liquid, x: f32, z: f32) {
+    l.speed = l.speed.add(xy(x,z))
+    l.agitation = sat(l.agitation + 0.24)
+}
+
+fn bounded(a: math.Vec2, limit: f32) -> math.Vec2 {
+    let len2 = a.length_sq()
+    if len2 > limit*limit { a.scale(limit/std.f32.sqrt(len2)) } else { a }
+}
+
+fn limited(a: math.Vec3, limit: f32) -> math.Vec3 {
+    let len2 = a.length_sq()
+    if len2 > limit*limit { a.scale(limit/std.f32.sqrt(len2)) } else { a }
+}
+
+/// `up` is apparent up in cup space, including translation of the player's
+/// hand and the moving platform. Call in fixed steps of at most 1/90 second.
+fn Liquid.step(mut l: Liquid, g: Glass, d: Recipe, up: math.Vec3, gravity: f32, time: f32, dt: f32) -> f32 {
+    if l.ml <= 0.0 || dt <= 0.0 { return 0.0 }
+    l.dry_time += dt
+    if l.dry_time > 0.16 { l.pouring = false }
+    let weight = std.f32.max(0.015,gravity)
+    let accel = up.length()
+    let geo = std.f32.max(0.005,g.radius(sat(l.plane/g.height)))
+    let depth = std.f32.max(0.006,l.plane)
+    // kR ≈ 1.84 for the first radial mode in a cylindrical vessel.
+    let k = 1.841/geo
+    let kd = k*depth
+    let tanh = if kd > 3.0 { 1.0 } else { 1.0-2.0/(std.f32.exp(2.0*kd)+1.0) }
+    let freq = std.f32.clamp(std.f32.sqrt((9.81*weight*k+1.1)*tanh),3.0,32.0)
+    let damping = std.f32.clamp(0.115+0.078*d.viscosity+0.014*d.ice.to_f32(),0.09,0.86)
+    let denom = std.f32.max(1.25,up.y)
+    let target = bounded(xy(-up.x/denom,-up.z/denom),3.6)
+    // Bubbles and volatile beverages excite the mode without adding volume.
+    let instability = d.volatile + std.f32.max(0.0,d.carbonation-1.0)*0.08
+    let rattle = xy(std.f32.sin(11.7*time),std.f32.sin(16.1*time+1.4)).scale(instability)
+    let spring = target.add(rattle).sub(l.slope).scale(freq*freq)
+    l.speed = bounded(l.speed.add(spring.scale(dt)).scale(1.0/(1.0+2.0*freq*damping*dt)),40.0)
+    l.slope = bounded(l.slope.add(l.speed.scale(dt)),4.5)
+    let slope = l.slope.length()
+    if slope > 0.001 { l.direction = l.slope.scale(1.0/slope) }
+    l.peak = std.f32.max(l.peak,slope)
+    l.agitation = mix(l.agitation, sat(l.speed.length()*0.09),dt*5.5)
+    l.foam = mix(l.foam,sat(d.froth+(0.3*d.carbonation+0.15)*l.agitation),dt*3.4)
+    l.plane = g.surface(l.ml,slope)
+    let head = l.plane + slope*g.rim - g.height
+    let flow = 0.0f32
+    if head > 0.0 {
+        let over = std.f32.min(head,g.height)
+        let width = g.rim*std.f32.clamp(2.0*std.f32.sqrt(over/(std.f32.max(slope*g.rim,0.0001))),0.18,2.0)
+        // Broad-crested weir discharge, converted from cubic metres to ml/s.
+        flow = 0.48*width*over*std.f32.sqrt(2.0*std.f32.max(accel,0.4)*over)*1000000.0
+        flow *= (1.0+0.12*d.carbonation+0.018*d.ice.to_f32())/(0.74+0.26*d.viscosity)
+    }
+    // A completely upside-down cup drains even when both lateral components vanish.
+    if up.y < 0.0 {
+        flow = std.f32.max(flow,g.capacity*1.65*sat(-up.y/4.0))
+    }
+    // In orbit an impulsive translation launches detached blobs. The magnetic
+    // collar on type 14 recaptures much of the escaping fluid.
+    if gravity < 0.18 {
+        flow = (flow*0.42 + g.capacity*0.14*std.f32.max(0.0,accel-1.1)) * (if g.id == 14 { 0.28 } else { 1.0 })
+    }
+    l.lose(std.f32.min(g.capacity*3.0,flow)*dt)
+}
+
+test "volume and radius are invertible across the two frusta" {
+    for g in [Glass {},Glass { bottom: 0.006,belly: 0.032,rim: 0.061 },Glass { bottom: 0.05,belly: 0.08,rim: 0.03 }] {
+        for n in 1..100u64 {
+            let f = n.to_f32()/100.0
+            let h = g.level(g.capacity*f)
+            assert (g.area(h)/g.area(1.0)-f).abs() < 0.0005
+            assert (g.cut(g.height*h,0.0)-h).abs() < 0.00001
+        }
+    }
+}
+
+test "a resting pint loses nothing and an inverted one empties" {
+    let g = Glass {}
+    let d = Recipe {}
+    let l = Liquid.new(g,d)
+    for _ in 0..3600u64 { let _ = l.step(g,d,v(0.0,9.81,0.0),1.0,0.0,1.0/120.0) }
+    assert l.ml == l.initial && l.pct() == 100.0
+    for _ in 0..120u64 { let _ = l.step(g,d,v(0.0,-9.81,0.0),1.0,0.0,1.0/120.0) }
+    assert l.ml == 0.0 && l.pours == 1
+}
+
+test "a tilted glass drains down to its lowest rim, then stops" {
+    let g = Glass {}
+    let d = Recipe {}
+    let l = Liquid.new(g,d)
+    let lost = 0.0f32
+    for _ in 0..600u64 { lost += l.step(g,d,v(5.0,8.5,0.0),1.0,0.0,1.0/120.0) }
+    assert l.ml > 0.0 && l.pct() < 94.0
+    assert (l.ml+lost-l.initial).abs() < 0.01
+    assert (l.plane+l.slope.length()*g.rim-g.height).abs() < 0.003
+}
+
+test "liquid stays bounded and never regains mass under moving gravity" (seed: u64) {
+    let g = Glass {}
+    let d = Recipe { volatile: 0.25 }
+    let l = Liquid.new(g,d)
+    for i in 0..720u64 {
+        let t = i.to_f32()/120.0 + (seed%30).to_f32()
+        let before = l.ml
+        let _ = l.step(g,d,v(5.0*std.f32.sin(t*3.2),9.81,3.8*std.f32.sin(t*7.8)),1.0,t,1.0/120.0)
+        assert l.ml >= 0.0 && l.ml <= before
+        assert l.slope.length() < 4.501
+    }
+}
+

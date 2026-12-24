@@ -1,0 +1,183 @@
+/// Gravity points at the chessboard on the ceiling.
+namespace beer
+
+priv fn teaService(mut s: Stage, mut w: bxr.World) {
+    // The pot, the stream and the cup share a single floating frame so the
+    // stream stays attached at both ends throughout the animation.
+    let room = s.group(mut w,0.0,1.32,-4.271)
+    s.animate(w,s.parent,5,0.041,1.496,0.17)
+    s.animate(w,s.parent,0,0.074,1.721,1.515)
+    let tray = s.group(mut w,0.801,-0.092,0.0)
+    s.tilt(mut w,s.parent,0.0,0.0,2.383)
+    s.abLoop(mut w,0xe6a132,-0.743,0.082,-0.016,1.071,0.995,1.724)
+    s.abLoop(mut w,0xffdbb9,-0.721,0.076,0.0,0.944,0.91,1.771)
+    s.ball(mut w,0x0e98a4,0.0,0.023,0.0,1.498,1.292,1.283)
+    s.can(mut w,0xffc04b,0.0,-0.481,0.0,0.993,0.127,0.941)
+    s.can(mut w,0xffebc9,0.0,-0.542,0.0,0.94,0.089,0.919)
+    s.can(mut w,0xf6ad33,0.0,0.46,0.0,1.193,0.121,1.117)
+    s.ball(mut w,0xffe6c7,0.0,0.541,0.0,1.137,0.321,1.108)
+    s.ball(mut w,0xe82b62,0.0,0.735,0.0,0.315,0.25,0.278)
+    s.ring(mut w,0xffda56,0.0,0.657,0.0,0.428,0.869,0.428)
+    for j in 0..12u64 {
+        let (a,b) = std.f32.sin_cos(j.to_f32()*0.523599)
+        s.ball(mut w,0xffd558,0.645*a,-0.252,0.561*b,0.114,0.155,0.129)
+    }
+    s.abOval(mut w,0xffe0bc,v(0.403,-0.136,0.0),v(1.147,0.378,0.0),0.446,0.399)
+    s.abRod(mut w,0xffdfba,v(0.889,0.15,0.0),v(1.157,0.45,0.0),0.251)
+    s.abRod(mut w,0xffe7c9,v(1.074,0.448,0.0),v(1.371,0.395,0.0),0.217)
+    s.abRod(mut w,0xffb33e,v(1.302,0.41,0.0),v(1.394,0.389,0.0),0.288)
+    for d in [-1.0f32,1.0] {
+        s.ball(mut w,0xfff1d9,d*0.228,0.168,0.567,0.345,0.33,0.174)
+        s.ball(mut w,0x232044,d*0.204+0.038,0.159,0.646,0.158,0.209,0.096)
+        s.bulb(mut w,0xfff3d7,d*0.203+0.073,0.206,0.691,0.049,0.058,0.03)
+        s.abOval(mut w,0x44203a,v(0.123*d,0.354,0.597),v(d*0.468,0.268,0.429),0.091,0.068)
+        s.ball(mut w,0xff7390,0.454*d,-0.037,0.503,0.192,0.092,0.068)
+        s.abOval(mut w,0x55223e,v(0.0,-0.028,0.648),v(d*0.285,-0.084,0.615),0.092,0.112)
+        s.abTip(mut w,0x482038,v(0.219*d,-0.071,0.624),v(0.379*d,0.033,0.566),0.073)
+    }
+    s.ball(mut w,0xf9a72e,0.0,0.035,0.669,0.165,0.158,0.125)
+    s.parent = tray
+
+    let saucer = s.group(mut w,-1.156,0.925,0.0)
+    s.tilt(mut w,s.parent,0.0,0.0,3.288)
+    s.abLoop(mut w,0xffb633,0.479,-0.01,0.0,0.452,0.505,0.791)
+    s.can(mut w,0xffbc40,0.0,-0.359,0.0,1.156,0.051,1.156)
+    s.ball(mut w,0xffecd6,0.0,-0.315,0.0,1.098,0.119,1.098)
+    s.ball(mut w,0xffecd6,0.0,-0.043,0.0,0.871,0.572,0.874)
+    s.can(mut w,0xffecd6,0.0,0.092,0.0,0.884,0.276,0.884)
+    s.can(mut w,0xde225c,0.0,0.139,0.0,0.89,0.069,0.891)
+    s.can(mut w,0xffaf31,0.0,0.234,0.0,0.916,0.057,0.916)
+    s.can(mut w,0x86322a,0.0,0.269,0.0,0.769,0.022,0.769)
+    for d in [-1.0f32,1.0] {
+        s.ball(mut w,0x432443,0.167*d,0.016,0.416,0.094,0.131,0.081)
+        s.ball(mut w,0xf07682,0.243*d,-0.071,0.362,0.111,0.058,0.053)
+    }
+    s.ball(mut w,0x811e42,0.0,-0.082,0.426,0.09,0.119,0.065)
+    s.parent = saucer
+    let pour = v(-0.457,0.585,0.0)
+    for i in 0..11u64 {
+        let f = i.to_f32()*0.1
+        let x = pour.x-0.698*f
+        let y = pour.y-0.277*f+0.363*f*f
+        s.ball(mut w,0xbb5114,x,y,0.0,0.152,0.119,0.107)
+        if i%3==0 {
+            let drop = s.ball(mut w,0xff9526,x,0.427,0.153,0.071,0.098,0.063)
+            s.animate(w,drop,11,0.189,-3.125,5.271*f)
+        }
+    }
+    s.parent = room
+}
+
+priv fn teaLamp(mut s: Stage, mut w: bxr.World, x: f32) {
+    let base = s.group(mut w,x,0.0,-3.922)
+    s.can(mut w,0xf3c14d,0.0,0.082,0.0,0.693,0.153,0.699)
+    s.can(mut w,0x9b4729,0.0,0.461,0.0,0.114,0.962,0.114)
+    s.ball(mut w,0xfecf59,0.0,0.679,0.0,0.296,0.377,0.289)
+    for j in 0..5u64 {
+        let f = j.to_f32()
+        let (a,b) = std.f32.sin_cos(f*1.257)
+        s.abRod(mut w,0xeba13a,v(0.0,0.511,0.0),v(a*0.425,0.807,b*0.425),0.049)
+        s.can(mut w,0xd38534,a*0.425,0.843,b*0.425,0.197,0.063,0.197)
+        s.can(mut w,0xfff0bd,a*0.425,0.979,b*0.425,0.089,0.236,0.089)
+        let flame = s.bulb(mut w,0xff9f27,a*0.425,1.175,b*0.425,0.119,0.217,0.104)
+        s.animate(w,flame,5,0.166,4.936,f)
+        s.abHaze(mut w,0xff8624,a*0.425,1.153,b*0.425,0.525)
+    }
+    s.parent = base
+}
+
+fn absTea(mut s: Stage, mut w: bxr.World) {
+    s.sky(mut w,0x315376,0xffbac6,0x66304a)
+    w.env.lamp = bxr.Lamp { pos: v(-2.236,1.128,-3.821), reach: 3.635, color: v(3.627,1.451,0.553) }
+    s.box(mut w,0xe1b18b,0.0,-0.073,-1.194,9.0,0.133,12.484)
+    s.box(mut w,0x223044,0.0,3.454,-1.194,9.0,0.131,12.484)
+    for x in 0..9u64 {
+        for z in 0..12u64 {
+            if (x+z)%2==0 { s.box(mut w,0xffdebd,x.to_f32()-4.0,3.387,z.to_f32()-6.866,0.987,0.041,0.988) }
+        }
+    }
+    for side in [-1.0f32,1.0] {
+        s.box(mut w,0xa42e57,0.0,1.71,-1.208+side*6.068,9.1,3.471,0.152)
+        s.box(mut w,0xb33762,side*4.429,1.71,-1.198,0.118,3.419,12.149)
+        s.box(mut w,0x713136,side*4.326,2.937,-1.181,0.181,1.017,12.2)
+        s.box(mut w,0xffbb47,side*4.311,2.479,-1.181,0.246,0.107,12.2)
+        s.box(mut w,0xffe9b0,0.0,0.161,-1.208+side*5.949,8.986,0.213,0.167)
+        for j in 0..17u64 {
+            let z = j.to_f32()*0.703-6.881
+            s.box(mut w,0xe75573,side*4.358,1.146,z,0.061,2.561,0.248)
+            s.box(mut w,0xe35374,0.478*j.to_f32()-3.827,1.713,-1.22+side*5.993,0.16,3.368,0.069)
+        }
+        // Skies and clouds framed the wrong way up.
+        let wall = s.group(mut w,side*2.367,1.605,-7.049)
+        s.box(mut w,0x633144,0.0,0.0,0.0,2.036,2.638,0.19)
+        s.lamp(mut w,0x3bc2ec,0.0,0.0,0.109,1.865,2.449,0.06)
+        s.ball(mut w,0xf4f5d7,0.235,-0.538,0.148,1.055,0.278,0.156)
+        s.ball(mut w,0xf8f4e5,0.351,-0.645,0.142,0.623,0.406,0.127)
+        s.bulb(mut w,0xffc055,-0.497,-0.849,0.133,0.396,0.396,0.117)
+        s.box(mut w,0xffe0b5,0.0,0.0,0.225,0.088,2.57,0.091)
+        s.box(mut w,0xffdec4,0.0,0.0,0.226,1.942,0.086,0.099)
+        for d in [-1.0f32,1.0] {
+            s.abOval(mut w,0xa1114b,v(0.84*d,1.489,0.291),v(1.192*d,-1.516,0.228),0.517,0.271)
+            s.ball(mut w,0xe62858,d*0.464,-1.249,0.321,1.425,0.466,0.255)
+        }
+        s.parent = wall
+        let chair = s.group(mut w,side*2.049,2.859,-5.638)
+        s.tilt(mut w,s.parent,0.0,-0.649*side,3.14159)
+        s.box(mut w,0x69363a,0.0,0.0,0.0,0.758,0.137,0.666)
+        s.ball(mut w,0x13bfbc,0.0,0.077,0.0,0.789,0.198,0.704)
+        for d in [-1.0f32,1.0] {
+            s.can(mut w,0x953e36,d*0.32,0.158,-0.255,0.082,1.351,0.082)
+            s.can(mut w,0x874030,d*0.32,-0.273,0.255,0.086,0.554,0.086)
+        }
+        s.ball(mut w,0x71313b,0.0,0.684,-0.262,0.805,0.431,0.15)
+        s.ball(mut w,0x16b8ad,0.0,0.687,-0.213,0.696,0.319,0.123)
+        s.parent = chair
+        teaLamp(mut s,mut w,side*2.248)
+    }
+    s.can(mut w,0x834439,0.0,3.091,-5.653,0.284,0.729,0.303)
+    s.can(mut w,0xffb347,0.0,3.331,-5.653,1.052,0.108,1.052)
+    s.can(mut w,0x743538,0.0,2.734,-5.653,2.643,0.145,2.643)
+    s.can(mut w,0xffe7c7,0.0,2.631,-5.653,2.695,0.097,2.695)
+    for j in 0..24u64 {
+        let (a,b) = std.f32.sin_cos(j.to_f32()*0.2618)
+        s.ball(mut w,if j%2==0 { 0xffebcc } else { 0xee5284 },1.213*a,2.701,-5.653+1.213*b,0.381,0.416,0.372)
+    }
+    // A ceiling rose underfoot, complete with a severed chandelier chain.
+    s.can(mut w,0xd18a53,0.0,0.006,-2.994,3.141,0.035,3.142)
+    s.can(mut w,0xffdec0,0.0,0.024,-2.994,2.862,0.035,2.862)
+    s.ring(mut w,0x995237,0.0,0.044,-2.994,2.433,0.271,2.433)
+    s.ring(mut w,0xfbb244,0.0,0.047,-2.994,1.406,0.337,1.406)
+    for i in 0..16u64 {
+        let angle = i.to_f32()*0.392699
+        let (a,b) = std.f32.sin_cos(angle)
+        let petal = s.ball(mut w,if i%2==0 { 0x21939b } else { 0xd74168 },a*0.876,0.052,-2.994+0.876*b,0.204,0.046,0.33)
+        s.tilt(mut w,petal,0.0,angle,0.0)
+        s.ball(mut w,0xe7b06b,a*1.287,0.054,-2.994+1.287*b,0.129,0.053,0.128)
+    }
+    s.can(mut w,0x9d4e32,0.0,0.077,-2.994,0.431,0.145,0.429)
+    s.abLoop(mut w,0xd99532,0.0,0.218,-2.994,0.212,0.269,0.379)
+    let chain = s.ring(mut w,0xefb43e,0.0,0.395,-2.994,0.213,0.361,0.266)
+    s.tilt(mut w,chain,1.571,1.032,0.0)
+    teaService(mut s,mut w)
+    for i in 0..13u64 {
+        let f = i.to_f32()
+        let (a,b) = std.f32.sin_cos(f*2.4)
+        // Keep crumbs outside the sight line between the cup and pot.
+        let x = if b>0.34 { a*2.325 } else { a*1.783 }
+        let z = if b>0.32 { -4.811f32 } else { -3.581+0.325*std.f32.sin(f*0.776) }
+        let loose = s.group(mut w,x,1.255+1.019*b,z)
+        s.animate(w,s.parent,0,0.141,1.385,f)
+        s.animate(w,s.parent,8,1.0,0.525,f)
+        if i%3==0 {
+            s.abDisc(mut w,0xd98736,0.0,0.0,0.0,0.28,0.28,0.075)
+            for j in 0..6u64 {
+                let (u,h) = std.f32.sin_cos(j.to_f32()*1.046)
+                s.ball(mut w,0x603335,0.083*u,0.083*h,0.042,0.048,0.059,0.024)
+            }
+        } else {
+            let sugar = s.box(mut w,0xfff2df,0.0,0.0,0.0,0.157,0.149,0.148)
+            s.tilt(mut w,sugar,f,0.568,0.0)
+        }
+        s.parent = loose
+    }
+}

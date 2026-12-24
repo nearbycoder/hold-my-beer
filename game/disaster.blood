@@ -1,0 +1,212 @@
+/// Moving scenery for the disaster chapter. Each scene owns one branch of the stage.
+namespace beer
+
+fn disaster(mut s: Stage, mut w: bxr.World, id: u32) {
+    match id {
+        26 => dz_quake(mut s, mut w)
+        27 => dz_twister(mut s, mut w)
+        28 => dz_pirates(mut s, mut w)
+        29 => dz_volcano(mut s, mut w)
+        30 => dz_palace(mut s, mut w)
+        31 => dz_warehouse(mut s, mut w)
+        32 => dz_kitchen(mut s, mut w)
+        33 => dz_breaker(mut s, mut w)
+        34 => dz_fireworks(mut s, mut w)
+        35 => dz_avalanche(mut s, mut w)
+        36 => dz_abduction(mut s, mut w)
+        37 => dz_aquarium(mut s, mut w)
+        38 => dz_demolition(mut s, mut w)
+        _ => {}
+    }
+}
+
+// A squared spar from joint to joint. The extra length closes tiny gaps at bends.
+fn dz_line(mut s: Stage, mut w: bxr.World, color: u32, a: math.Vec3, b: math.Vec3, width: f32,
+           lit: bool = false, depth: f32 = 0.0) {
+    let p = a.add(b).scale(0.5)
+    let axis = b.sub(a)
+    let length = axis.length() + width * 0.20
+    let thick = if depth > 0.0 { depth } else { width }
+    let bar = if lit {
+        s.lamp(mut w, color, p.x,p.y,p.z, width,length,thick)
+    } else {
+        s.box(mut w, color, p.x,p.y,p.z, width,length,thick)
+    }
+    w.set_rot(bar, math.Quat.from_rotation_arc(math.Vec3.Y, axis.normalize_or_zero()))
+}
+
+// Point the cone from the broad end towards the tip.
+fn dz_tip(mut s: Stage, mut w: bxr.World, color: u32, base: math.Vec3, tip: math.Vec3, width: f32) {
+    let p = base.add(tip).scale(0.5)
+    let axis = tip.sub(base)
+    let piece = s.cone(mut w, color, p.x,p.y,p.z, width,axis.length(),width)
+    w.set_rot(piece, math.Quat.from_rotation_arc(math.Vec3.Y, axis.normalize_or_zero()))
+}
+
+fn dz_slat(mut s: Stage, mut w: bxr.World, color: u32, x: f32, y: f32, z: f32,
+           wide: f32, high: f32, deep: f32, roll: f32) {
+    let piece = s.box(mut w, color, x,y,z, wide,high,deep)
+    s.tilt(mut w, piece, 0.0,0.0,roll)
+}
+
+fn dz_disk(mut s: Stage, mut w: bxr.World, color: u32, x: f32, y: f32, z: f32, d: f32, depth: f32) {
+    let piece = s.can(mut w, color, x,y,z, d,depth,d)
+    s.tilt(mut w, piece, 1.5708,0.0,0.0)
+}
+
+fn dz_hoop(mut s: Stage, mut w: bxr.World, color: u32, x: f32, y: f32, z: f32, d: f32) {
+    let piece = s.ring(mut w, color, x,y,z, d,d,d)
+    s.tilt(mut w, piece, 1.5708,0.0,0.0)
+}
+
+// Group scaling is uniform so that children can turn freely, including in miniature view.
+fn dz_group(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, size: f32,
+            yaw: f32 = 0.0, roll: f32 = 0.0) -> bxr.Entity {
+    let root = s.group(mut w, x,y,z)
+    w.set_scale(s.parent, math.Vec3.splat(size))
+    s.tilt(mut w, s.parent, 0.0,yaw,roll)
+    root
+}
+
+// One shared pair of glassy cartoon eyes. Gaze displaces the pupils in local eye diameters.
+fn dz_eyes(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, gap: f32, d: f32,
+           gaze: f32 = 0.0, up: f32 = 0.0) {
+    for side in [-1.0f32, 1.0] {
+        let a = x + side * gap * 0.5
+        let px = a + (gaze - side * 0.075) * d
+        let py = y + up * d
+        let _ = s.ball(mut w, 0xfff9e9, a,y,z, d,d*1.17,d*0.68)
+        let _ = s.ball(mut w, 0x211735, px,py,z+d*0.315, d*0.50,d*0.67,d*0.22)
+        let _ = s.bulb(mut w, 0xffffff, px-d*0.095,py+d*0.13,z+d*0.41, d*0.16,d*0.16,d*0.09)
+    }
+}
+
+// Origin at the bridge of the nose in Y. Leave the crown bare for the costume.
+fn dz_face(mut s: Stage, mut w: bxr.World, skin: u32, hair: u32, gaze: f32, worried: bool = true, eyewear: bool = false) {
+    let _ = s.ball(mut w, skin, 0.0,0.0,0.0, 0.55,0.56,0.48)
+    let _ = s.ball(mut w, hair, 0.0,0.105,-0.08, 0.575,0.46,0.42)
+    if !eyewear { dz_eyes(mut s, mut w, 0.0,0.044,0.203, 0.193,0.155, gaze,0.08) }
+    for side in [-1.0f32, 1.0] {
+        let _ = s.ball(mut w, skin, side*0.27,-0.012,-0.014, 0.102,0.15,0.085)
+        let _ = s.ball(mut w, hair, side*0.24,0.114,0.045, 0.071,0.185,0.121)
+        let _ = s.ball(mut w, 0xf06e62, side*0.167,-0.062,0.178, 0.098,0.043,0.041)
+        dz_slat(mut s, mut w, hair, side*0.112,0.161,0.184, 0.141,0.034,0.042, side * (if worried { -0.32 } else { 0.29 }))
+    }
+    let _ = s.ball(mut w, skin, 0.0,-0.036,0.236, 0.105,0.081,0.106)
+    if worried {
+        let _ = s.ball(mut w, 0x471132, 0.0,-0.147,0.197, 0.126,0.135,0.049)
+        let _ = s.ball(mut w, 0xfe6180, 0.0,-0.179,0.22, 0.078,0.044,0.019)
+    } else {
+        let _ = s.ball(mut w, 0x481528, 0.0,-0.132,0.19, 0.238,0.118,0.061)
+        let _ = s.box(mut w, 0xfff9e0, 0.0,-0.111,0.219, 0.179,0.043,0.024)
+    }
+}
+
+fn dz_helmet(mut s: Stage, mut w: bxr.World, color: u32) {
+    let _ = s.ball(mut w, color, 0.0,0.245,-0.012, 0.634,0.393,0.565)
+    let _ = s.can(mut w, color, 0.0,0.217,0.035, 0.67,0.052,0.675)
+    let _ = s.ball(mut w, 0xffd13c, 0.0,0.259,-0.012, 0.109,0.416,0.597)
+    let _ = s.box(mut w, 0xfffae0, 0.0,0.312,0.266, 0.125,0.108,0.023)
+    let _ = s.box(mut w, 0xcb3933, 0.0,0.312,0.282, 0.085,0.026,0.012)
+    let _ = s.box(mut w, 0xcb3933, 0.0,0.312,0.282, 0.026,0.081,0.013)
+}
+
+// A mitten with a thumb, posed at the exact end of the sleeve.
+fn dz_arm(mut s: Stage, mut w: bxr.World, shirt: u32, hand: u32, elbow: math.Vec3, end: math.Vec3) {
+    let side: f32 = if elbow.x < 0.0 { -1.0 } else { 1.0 }
+    dz_line(mut s, mut w, shirt, v(side*0.212,-0.398,0.0),elbow,0.148)
+    let _ = s.ball(mut w, shirt, elbow.x,elbow.y,elbow.z, 0.177,0.177,0.177)
+    dz_line(mut s, mut w, shirt, elbow,end,0.133)
+    let _ = s.ball(mut w, hand, end.x,end.y,end.z, 0.195,0.198,0.174)
+    let _ = s.ball(mut w, hand, end.x-side*0.088,end.y+0.033,end.z+0.02, 0.087,0.124,0.112)
+}
+
+// Four-point glints have a true silhouette from the sides as well.
+fn dz_glint(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, size: f32, hue: u32) {
+    let _ = s.lamp(mut w, hue, x,y,z, size*0.13,size,size*0.13)
+    let _ = s.lamp(mut w, hue, x,y,z, size*0.68,size*0.13,size*0.135)
+    let _ = s.bulb(mut w, 0xfff9dc, x,y,z, size*0.27,size*0.31,size*0.27)
+}
+
+// Keep the densest part of the star field in the narrow sky above a seated viewer.
+fn dz_stars(mut s: Stage, mut w: bxr.World, count: u64) {
+    for i in 0..count {
+        let a = if i%3 == 0 { i.to_f32()*2.4 } else { (i*29%73).to_f32()*0.023-0.828 }
+        let (sn,cs) = std.f32.sin_cos(a)
+        let y = 2.215 + (i*17%31).to_f32()*0.11
+        let d = 0.04 + (i%4).to_f32()*0.023
+        if i%7 == 0 {
+            dz_glint(mut s, mut w, sn*15.0,y,-cs*15.0,d*3.5,0x96efff)
+        } else {
+            let _ = s.lamp(mut w, 0xffefca, sn*15.0,y,-cs*15.0, d,d,d)
+        }
+    }
+}
+
+// Cache a few silhouettes the basic shapes can't express, even across revisits.
+// The paint, tinting, parenting and motion still go through the stage.
+fn dz_p(x: f32, y: f32) -> math.Vec2 { math.Vec2.new(x,y) }
+
+fn dz_cut(mut w: bxr.World, key: str, outline: [math.Vec2], depth: f32) -> bxr.MeshId {
+    if w.find_mesh(key) is .Some(id) { return id }
+    let id = w.mesh(bxr.geo.extrude(outline, depth, 0.42))
+    w.name_mesh(id, key)
+    id
+}
+
+fn dz_lathe(mut w: bxr.World, key: str, line: [math.Vec2], sides: u64, facets: bool = false) -> bxr.MeshId {
+    if w.find_mesh(key) is .Some(id) { return id }
+    let profile = bxr.geo.lathe(line, sides, 0.45)
+    let id = if facets { w.mesh(profile.flat_shaded()) } else { w.mesh(move profile) }
+    w.name_mesh(id, key)
+    id
+}
+
+fn dz_cast(mut s: Stage, mut w: bxr.World, mesh: bxr.MeshId, color: u32, at: math.Vec3, size: math.Vec3,
+           lit: bool = false) -> bxr.Entity {
+    s.part(mut w, mesh, if lit { s.neon } else { s.paint }, color, at, size)
+}
+
+fn dz_bottle(mut s: Stage, mut w: bxr.World, color: u32, label: u32, x: f32, y: f32, z: f32,
+             size: f32, roll: f32 = 0.0) {
+    let glass = dz_lathe(mut w, "dz:bottle", [
+        dz_p(0.0,0.0), dz_p(0.059,0.0), dz_p(0.065,0.02), dz_p(0.065,0.206),
+        dz_p(0.06,0.23), dz_p(0.032,0.258), dz_p(0.026,0.35), dz_p(0.0,0.35)
+    ],10)
+    let over = dz_group(mut s, mut w, x,y,z,size,0.0,roll)
+    let _ = dz_cast(mut s, mut w, glass,color,math.Vec3.ZERO,math.Vec3.ONE)
+    let _ = s.can(mut w, label, 0.0,0.115,0.0, 0.136,0.104,0.136)
+    let _ = s.can(mut w, 0xffbe30, 0.0,0.345,0.0, 0.069,0.036,0.069)
+    let _ = s.lamp(mut w, 0xfff6cb, -0.035,0.186,0.054, 0.013,0.048,0.009)
+    s.parent = over
+}
+
+fn dz_soft(mut s: Stage, mut w: bxr.World, color: u32, x: f32, y: f32, z: f32,
+           width: f32, height: f32, depth: f32) -> bxr.Entity {
+    let mesh = if w.find_mesh("dz:rounded") is .Some(id) { id } else {
+        let rounded = w.mesh(bxr.geo.rounded_box(math.Vec3.ONE,0.135,2))
+        w.name_mesh(rounded,"dz:rounded")
+        rounded
+    }
+    dz_cast(mut s,mut w,mesh,color,v(x,y,z),v(width,height,depth))
+}
+
+fn dz_pipe(mut w: bxr.World, key: str, path: [math.Vec3], radius: f32) -> bxr.MeshId {
+    if w.find_mesh(key) is .Some(id) { return id }
+    let id = w.mesh(bxr.geo.tube(path,radius,7))
+    w.name_mesh(id,key)
+    id
+}
+
+// One sorted, non-writing layer for the tractor beam and broken glass.
+fn dz_glass(mut w: bxr.World) -> bxr.MaterialId {
+    if w.find_material("dz:glass") is .Some(id) { return id }
+    let id = w.material(bxr.Material {
+        shade: bxr.abi.SHADE_UNLIT
+        flags: bxr.abi.MATF_BLEND | bxr.abi.MATF_NO_DEPTH_WRITE | bxr.abi.MATF_TWO_SIDED
+        color: v(2.8,2.8,2.8)
+        opacity: 0.156
+    })
+    w.name_material(id,"dz:glass")
+    id
+}

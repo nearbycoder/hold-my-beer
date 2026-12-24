@@ -1,0 +1,169 @@
+/// A runaway ore train. The other wagon follows the straight right-hand
+/// line. Wheel angle and wagon travel have the same phase and frequency.
+namespace beer
+
+priv fn tr_miner(mut s: Stage, mut w: bxr.World) {
+    let wagon = s.group(mut w, -0.108, 1.198, -0.031)
+    s.animate(w, s.parent, 5, 0.087, 3.12, 0.4)
+    let _ = s.ball(mut w, 0x188f95, 0.0, 0.04, 0.0, 0.718, 0.713, 0.551)
+    let _ = s.ball(mut w, 0x8b4028, 0.0, 0.311, 0.043, 0.689, 0.667, 0.598)
+    let _ = s.ball(mut w, 0xffae6a, 0.0, 0.449, 0.126, 0.598, 0.581, 0.512)
+    let _ = s.ball(mut w, 0x481932, 0.0, 0.31, 0.362, 0.167, 0.194, 0.069)
+    let _ = s.ball(mut w, 0xfb5753, 0.0, 0.263, 0.397, 0.096, 0.061, 0.025)
+    let _ = s.ball(mut w, 0xf18b55, 0.0, 0.417, 0.397, 0.161, 0.14, 0.117)
+    for d in [-1.0f32, 1.0] {
+        let _ = s.ball(mut w, 0xfff6cf, d * 0.122, 0.514, 0.362, 0.152, 0.157, 0.091)
+        let _ = s.ball(mut w, 0x1b2537, d * 0.102, 0.504, 0.404, 0.064, 0.092, 0.046)
+        let hair = s.ball(mut w, 0x72341d, d * 0.124, 0.373, 0.388, 0.222, 0.087, 0.072)
+        s.tilt(mut w, hair, 0.0, 0.0, -d * 0.254)
+        tr_rod(mut s, mut w, 0x188f95, v(d * 0.214, 0.162, 0.136), v(d * 0.363, 0.08, 0.655), 0.147)
+        let _ = s.ball(mut w, 0xf4a15f, d * 0.364, 0.074, 0.681, 0.209, 0.148, 0.202)
+    }
+    let _ = s.ball(mut w, 0xffb524, 0.0, 0.682, 0.071, 0.717, 0.449, 0.691)
+    let _ = s.can(mut w, 0xff971a, 0.0, 0.642, 0.134, 0.774, 0.074, 0.832)
+    tr_disk(mut s, mut w, 0x372d43, 0.0, 0.774, 0.397, 0.25, 0.183, 0.25)
+    let _ = s.bulb(mut w, 0xffde6f, 0.0, 0.776, 0.497, 0.187, 0.187, 0.144)
+    // The canary has already decided to bail out.
+    let bird = s.group(mut w, 0.47, 0.641, 0.234)
+    s.animate(w, s.parent, 0, 0.123, 3.432, 1.553)
+    let _ = s.ball(mut w, 0xffbc1b, 0.0, 0.0, 0.0, 0.237, 0.268, 0.236)
+    let _ = s.ball(mut w, 0xffcf1c, -0.014, 0.112, 0.058, 0.236, 0.235, 0.239)
+    for d in [-1.0f32, 1.0] {
+        let _ = s.ball(mut w, 0x35203a, d * 0.049 - 0.013, 0.135, 0.161, 0.041, 0.059, 0.036)
+        let joint = s.group(mut w, d * 0.082, 0.041, 0.0)
+        let _ = s.ball(mut w, 0xf98f1c, d * 0.125, 0.0, 0.0, 0.254, 0.069, 0.158)
+        s.animate(w, s.parent, 5, d * 0.865, 10.351, 0.0)
+        s.parent = joint
+    }
+    tr_spike(mut s, mut w, 0xed5722, v(-0.015, 0.087, 0.143), v(-0.041, 0.085, 0.292), 0.091)
+    s.parent = bird
+    s.parent = wagon
+}
+
+priv fn tr_wagon(mut s: Stage, mut w: bxr.World) {
+    let mine = s.group(mut w, 1.088, 0.0, -4.529)
+    s.animate(w, s.parent, 2, 0.672, 1.744, 0.548)
+    for d in [-1.0f32, 1.0] {
+        for z in [-0.436f32, 0.436] {
+            let wheel = s.group(mut w, d * 0.487, 0.413, z)
+            s.animate(w, s.parent, 3, 0.672 / 0.186, 1.744, 0.548)
+            let tread = s.can(mut w, 0x453849, 0.0, 0.0, 0.0, 0.372, 0.152, 0.372)
+            s.tilt(mut w, tread, 0.0, 0.0, std.f32.HALF_PI)
+            let hub = s.can(mut w, 0xd28030, d * 0.073, 0.0, 0.0, 0.201, 0.065, 0.201)
+            s.tilt(mut w, hub, 0.0, 0.0, std.f32.HALF_PI)
+            let _ = s.box(mut w, 0x5a3641, d * 0.119, 0.0, 0.0, 0.017, 0.034, 0.139)
+            s.parent = wheel
+        }
+    }
+    let _ = s.box(mut w, 0x27263c, 0.0, 0.595, 0.0, 1.115, 0.129, 1.312)
+    let _ = tr_soft(s, mut w, 0x724334, 0.0, 0.899, 0.0, 1.148, 0.616, 1.251)
+    for i in 0..3u64 {
+        let _ = s.box(mut w, if i % 2 == 0 { 0xc67535 } else { 0xa95829 }, 0.0, 0.695 + 0.198 * i.to_f32(), 0.624, 1.153, 0.182, 0.071)
+    }
+    let _ = tr_soft(s, mut w, 0x606780, 0.0, 1.175, 0.0, 1.326, 0.099, 1.389)
+    for d in [-1.0f32, 1.0] {
+        let _ = s.box(mut w, 0x44475b, d * 0.493, 0.893, 0.681, 0.128, 0.585, 0.054)
+        for i in 0..3u64 {
+            tr_disk(mut s, mut w, 0xb8b4b0, 0.492 * d, 0.71 + i.to_f32() * 0.186, 0.719, 0.07, 0.033, 0.069)
+        }
+        tr_disk(mut s, mut w, 0x252137, d * 0.334, 0.581, 0.693, 0.218, 0.148, 0.218)
+    }
+    let _ = s.box(mut w, 0xbc1f32, 0.0, 0.884, 0.693, 0.719, 0.292, 0.041)
+    let _ = s.sign(mut w, "TNT", 0xffe2ab, 0.0, 0.884, 0.724, 0.176)
+    for i in 0..3u64 {
+        let stick = s.group(mut w, 0.426, 1.332, -0.215 + i.to_f32() * 0.15)
+        s.tilt(mut w, s.parent, 0.089, 0.021, -0.277 - 0.144 * i.to_f32())
+        let _ = s.can(mut w, 0xef272b, 0.0, 0.0, 0.0, 0.129, 0.548, 0.129)
+        let _ = s.can(mut w, 0x4f303a, 0.0, 0.148, 0.0, 0.131, 0.047, 0.132)
+        let _ = s.can(mut w, 0x3b1929, 0.0, 0.318, 0.0, 0.021, 0.101, 0.022)
+        s.parent = stick
+    }
+    tr_miner(mut s, mut w)
+    s.parent = mine
+}
+
+priv fn tr_ore(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, amber: bool) {
+    let quartz = tr_mesh(mut w, "beer.transit.geode", || {
+        bxr.geo.lathe([math.Vec2.new(0.0, 0.0), math.Vec2.new(0.46, 0.0), math.Vec2.new(0.5, 0.728), math.Vec2.new(0.0, 1.0)], 6, 0.07)
+    })
+    let colors = [0x1dc0d7u32, 0x3679cc, 0x308de7, 0x64cfff]
+    for i in 0..4u64 {
+        let k = i.to_f32()
+        let c = if amber { if i % 2 == 0 { 0xffac20u32 } else { 0xf7781d } } else { colors[i] }
+        let shard = s.part(mut w, quartz, if i == 1 { s.neon } else { s.paint }, c,
+            v(x - 0.257 + k * 0.164, y, z + std.f32.sin(k) * 0.256), v(0.278, 0.76 + 0.432 * std.f32.cos(k * 5.103), 0.322))
+        s.tilt(mut w, shard, 0.197, k * 0.628, 0.751 - k * 0.418)
+    }
+}
+
+priv fn tr_pit_lamp(mut s: Stage, mut w: bxr.World, x: f32, z: f32) {
+    let joist = s.group(mut w, x, 3.013, z)
+    s.animate(w, s.parent, 5, 0.147, 1.892, z)
+    let _ = s.can(mut w, 0x2c1a2c, 0.0, -0.193, 0.0, 0.045, 0.431, 0.045)
+    let _ = s.bulb(mut w, 0xffac31, 0.0, -0.614, 0.0, 0.303, 0.44, 0.302)
+    let _ = s.cone(mut w, 0xa44a1d, 0.0, -0.386, 0.0, 0.541, 0.221, 0.531)
+    let _ = s.can(mut w, 0x3c2432, 0.0, -0.838, 0.0, 0.414, 0.102, 0.413)
+    for d in [-1.0f32, 1.0] { let _ = s.can(mut w, 0x582633, 0.18 * d, -0.62, 0.0, 0.041, 0.436, 0.041) }
+    s.parent = joist
+}
+
+fn tr_mine(mut s: Stage, mut w: bxr.World) {
+    s.sky(mut w, 0x16112a, 0x291537, 0x3c2037)
+    let _ = s.box(mut w, 0x522f35, 0.0, -0.12, -6.352, 12.02, 0.238, 24.45)
+    let _ = s.box(mut w, 0x22192c, 0.0, 4.457, -6.352, 11.945, 0.829, 24.45)
+    let _ = s.box(mut w, 0x160e25, 0.0, 1.804, -17.406, 10.133, 5.21, 0.365)
+    let _ = s.box(mut w, 0x3e2539, 0.0, 1.933, 4.718, 10.133, 4.11, 0.468)
+    let boulder = tr_mesh(mut w, "beer.transit.shale", || bxr.geo.icosphere(0.5, 1))
+    let rocks = [0x48304bu32, 0x50314a, 0x342839, 0x623c4a]
+    for d in [-1.0f32, 1.0] {
+        let _ = s.box(mut w, 0x2b203b, 5.055 * d, 1.866, -6.352, 0.496, 4.571, 24.45)
+        for i in 0..18u64 {
+            let k = i.to_f32()
+            let z = 4.172 - k * 1.237
+            let x = d * (4.061 + 0.255 * std.f32.cos(4.261 * k))
+            let lump = s.part(mut w, boulder, s.paint, rocks[i % 4], v(x, 1.246, z), v(2.227, 4.373, 2.577))
+            s.tilt(mut w, lump, -0.08, k, d * 0.167)
+            let _ = s.part(mut w, boulder, s.paint, rocks[(i + 2) % 4], v(2.83 * d, 3.744, z), v(3.7, 1.813, 2.731))
+            let _ = s.part(mut w, boulder, s.paint, rocks[(i + 1) % 4], v(2.911 * d, 0.305, z), v(1.177, 1.444, 1.672))
+            if i % 2 == 1 { tr_ore(mut s, mut w, d * 2.533, 0.536, z, i % 4 == 1) }
+        }
+    }
+    for i in 0..7u64 {
+        let z = -2.339 - 2.447 * i.to_f32()
+        let _ = s.box(mut w, 0x7f4326, 0.0, 3.14, z, 6.021, 0.318, 0.381)
+        for d in [-1.0f32, 1.0] {
+            let _ = s.box(mut w, 0x904d2d, 2.664 * d, 1.493, z, 0.3, 3.02, 0.319)
+            tr_beam(mut s, mut w, 0xc57337, v(2.527 * d, 2.011, z), v(1.748 * d, 2.995, z), 0.185)
+            for y in [0.431f32, 2.056, 2.812] {
+                let _ = s.box(mut w, 0x36283c, d * 2.661, y, z, 0.343, 0.126, 0.368)
+            }
+        }
+        if i > 0 { tr_pit_lamp(mut s, mut w, if i % 2 == 0 { 1.842 } else { -1.842 }, z) }
+    }
+    for line in [-0.664f32, 1.088] {
+        for d in [-1.0f32, 1.0] {
+            let x = line + 0.487 * d
+            let _ = s.box(mut w, 0x24273e, x, 0.156, -9.151, 0.087, 0.118, 15.682)
+            let _ = s.box(mut w, 0x9ba0b1, x, 0.204, -9.151, 0.127, 0.046, 15.682)
+        }
+        for i in 0..28u64 {
+            let z = -1.469 - i.to_f32() * 0.566
+            let _ = s.box(mut w, if i % 2 == 0 { 0x8a4f29 } else { 0xb86d3c }, line, 0.057, z, 1.561, 0.115, 0.291)
+            if i < 12 {
+                for d in [-1.0f32, 1.0] {
+                    let _ = s.box(mut w, 0x241934, line + 0.625 * d, 0.137, z, 0.094, 0.049, 0.113)
+                }
+            }
+        }
+    }
+    tr_wagon(mut s, mut w)
+    for x in [-1.473f32, 0.113] { let _ = s.can(mut w, 0x412537, x, 2.728, -7.126, 0.059, 0.619, 0.064) }
+    let _ = s.box(mut w, 0x7b3923, -0.68, 2.231, -7.119, 2.485, 0.551, 0.225)
+    let _ = s.box(mut w, 0xf0a928, -0.68, 2.227, -6.996, 2.345, 0.43, 0.082)
+    let _ = s.sign(mut w, "BRAKES  5 MI", 0x421d31, -0.68, 2.233, -6.944, 0.194)
+    for i in 0..16u64 {
+        let k = i.to_f32()
+        let spark = s.bulb(mut w, 0xf7aa26, -1.211 + 0.123 * std.f32.sin(3.115 * k), 0.403, -2.047 - k * 0.476, 0.042, 0.104, 0.048)
+        s.animate(w, spark, 0, 0.279, 4.069, 2.525 * k)
+    }
+}

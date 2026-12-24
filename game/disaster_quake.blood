@@ -1,0 +1,261 @@
+/// The house specialty is a double. Both halves of the bar shake independently.
+namespace beer
+
+priv fn dz_stool(mut s: Stage, mut w: bxr.World, x: f32, z: f32, roll: f32) {
+    let foot = s.group(mut w, x,0.0,z)
+    s.tilt(mut w, s.parent, 0.0,0.0,roll)
+    s.animate(w,s.parent,5,0.066,9.8,x*3.0)
+    let _ = s.can(mut w, 0x25162b, 0.0,0.025,0.0, 0.55,0.05,0.55)
+    let _ = s.can(mut w, 0xb38048, 0.0,0.065,0.0, 0.47,0.041,0.47)
+    let _ = s.can(mut w, 0xffbc5a, 0.0,0.391,0.0, 0.096,0.64,0.096)
+    let _ = s.ring(mut w, 0xd07b39, 0.0,0.265,0.0, 0.396,0.396,0.396)
+    for side in [-1.0f32,1.0] {
+        let _ = s.box(mut w, 0xbd8047, side*0.113,0.265,0.0, 0.155,0.038,0.033)
+    }
+    let _ = s.can(mut w, 0x7e1d42, 0.0,0.696,0.0, 0.54,0.099,0.54)
+    let _ = s.ring(mut w, 0xf66458, 0.0,0.755,0.0, 0.54,0.28,0.54)
+    let _ = s.ball(mut w, 0xe93348, 0.0,0.75,0.0, 0.543,0.166,0.543)
+    s.parent = foot
+}
+
+priv fn dz_shaker(mut s: Stage, mut w: bxr.World) {
+    let old = dz_group(mut s, mut w, -0.96,1.77,-3.62,1.16,0.26,-0.095)
+    s.animate(w,s.parent,0,0.071,11.1,3.0)
+    let _ = s.ball(mut w, 0xe5eff2, 0.0,-0.619,0.0, 0.694,0.81,0.464)
+    let _ = s.ball(mut w, 0x231941, 0.0,-0.646,0.075, 0.648,0.773,0.439)
+    for side in [-1.0f32,1.0] {
+        dz_slat(mut s, mut w, 0xffffff, side*0.069,-0.404,0.232, 0.142,0.238,0.06,-side*0.37)
+        let _ = s.ball(mut w, 0xd71f4b, side*0.075,-0.38,0.291, 0.151,0.127,0.076)
+    }
+    let _ = s.ball(mut w,0xffb123, 0.0,-0.38,0.318, 0.064,0.065,0.067)
+    dz_arm(mut s, mut w, 0xe5eff2,0xec9556, v(-0.531,-0.226,0.02),v(-0.478,0.148,0.066))
+    dz_arm(mut s, mut w, 0xe5eff2,0xec9556, v(0.447,-0.358,0.04),v(0.657,-0.114,0.146))
+    let neck = s.group(mut w, 0.0,0.0,0.0)
+    s.animate(w,s.parent,5,0.107,7.3,0.4)
+    dz_face(mut s, mut w, 0xec9556,0x34182b,0.155)
+    let curl = s.ball(mut w, 0x34182b, -0.073,0.274,0.045, 0.56,0.196,0.34)
+    s.tilt(mut w,curl,0.0,0.0,-0.135)
+    let _ = s.ball(mut w, 0x673341, -0.195,0.315,0.132, 0.257,0.083,0.177)
+    for side in [-1.0f32,1.0] {
+        let lip = s.ball(mut w,0x34182b,side*0.091,-0.084,0.248,0.195,0.072,0.074)
+        s.tilt(mut w,lip,0.0,0.0,side*0.27)
+    }
+    s.parent = neck
+    // A tin and its lid are already en route to different customers.
+    let tin = dz_group(mut s, mut w, -0.548,0.362,0.101,1.0,0.0,-0.38)
+    s.animate(w,s.parent,0,0.143,4.7,1.19)
+    s.animate(w,s.parent,8,1.0,1.43,0.38)
+    let _ = s.can(mut w,0x8ac8e9,0.0,0.0,0.0,0.133,0.25,0.133)
+    let _ = s.ring(mut w,0xd3f8ff,0.0,0.118,0.0,0.15,0.164,0.15)
+    let _ = s.can(mut w,0x213151,0.0,0.127,0.0,0.113,0.01,0.113)
+    s.parent = tin
+    let lid = s.can(mut w,0xffb538,0.668,0.142,0.0,0.15,0.062,0.15)
+    s.animate(w,lid,0,0.133,4.7,3.18)
+    s.animate(w,lid,6,1.0,5.0,0.0)
+    s.parent = old
+}
+
+priv fn dz_signboard(mut s: Stage, mut w: bxr.World, side: f32) {
+    let old = s.group(mut w, side*1.178,2.861,-5.13)
+    s.tilt(mut w,s.parent,0.0,0.0,-side*0.079)
+    s.animate(w,s.parent,5,0.035,8.8,side*1.3)
+    let _ = s.box(mut w,0x251531,0.0,0.0,0.0,2.13,0.795,0.18)
+    for edge in [-1.0f32,1.0] {
+        let _ = s.lamp(mut w,0xff2c78,0.0,edge*0.343,0.099,2.034,0.048,0.058)
+        let _ = s.lamp(mut w,0xff2c78,edge*1.014,0.0,0.099,0.048,0.709,0.058)
+        for row in [-1.0f32,1.0] {
+            let _ = s.bulb(mut w,0xffc546,edge*0.91,row*0.227,0.132,0.071,0.071,0.07)
+        }
+        let _ = s.box(mut w,0x251531,edge*0.785,0.811,0.0,0.045,0.91,0.045)
+    }
+    let _ = s.sign(mut w,if side < 0.0 { "FAULT" } else { "LINE" },0xffd95c,0.0,0.0,0.15,0.426)
+    s.parent = old
+}
+
+priv fn dz_backbar(mut s: Stage, mut w: bxr.World, side: f32) {
+    let glass = [0x138883u32,0xff7336,0x395baf,0x91ae24,0xdb2857]
+    for row in 0..2u64 {
+        let h = row.to_f32()
+        let old = s.group(mut w,side*1.67,1.166+0.655*h,-5.304)
+        s.tilt(mut w,s.parent,0.0,0.0,side*(0.022-h*0.078))
+        s.animate(w,s.parent,5,0.027,12.9,h+side)
+        let _ = s.box(mut w,0x572836,0.0,0.0,0.0,2.83,0.097,0.386)
+        let _ = s.lamp(mut w,0x14d4e8,0.0,-0.011,0.203,2.806,0.034,0.023)
+        for i in 0..9u64 {
+            let f = i.to_f32()
+            let high = 0.985 + ((i*3+row)%4).to_f32()*0.105
+            let x = side*(f-4.0)*0.303
+            let rack = s.group(mut w,x,0.05,0.0)
+            if i%4 == row {
+                s.animate(w,s.parent,12,side*1.07,0.0,0.0)
+            } else if i%3 == 1 {
+                s.animate(w,s.parent,5,0.23,10.9,f)
+            }
+            dz_bottle(mut s,mut w,glass[(i+row*3)%5],if i%2 == 0 { 0xffd160 } else { 0xffede1 },0.0,0.0,0.0,high,0.0)
+            s.parent = rack
+        }
+        s.parent = old
+    }
+    dz_signboard(mut s,mut w,side)
+}
+
+priv fn dz_counter(mut s: Stage, mut w: bxr.World, side: f32) {
+    let old = s.group(mut w,side*1.74,0.0,-2.935)
+    s.tilt(mut w,s.parent,0.0,0.0,side*0.034)
+    s.animate(w,s.parent,1,0.035,13.7,side*1.47)
+    let _ = s.box(mut w,0x472137,0.0,0.47,0.0,3.276,1.058,0.661)
+    for i in 0..10u64 {
+        let x = i.to_f32()*0.319-1.435
+        let _ = s.box(mut w,if i%2 == 0 { 0x9b3e2f } else { 0xb65233 },x,0.493,0.332,0.299,0.95,0.051)
+    }
+    let _ = s.box(mut w,0x6f3032,0.0,1.029,0.0,3.353,0.154,0.91)
+    let _ = s.box(mut w,0xd47a47,0.0,1.117,0.0,3.349,0.039,0.92)
+    let _ = s.lamp(mut w,0xffbf3c,0.0,1.045,0.457,3.33,0.054,0.019)
+    let _ = s.lamp(mut w,0xff3169,0.0,0.922,0.4,3.244,0.038,0.022)
+    let _ = s.box(mut w,0xd1833e,0.0,0.256,0.496,3.193,0.074,0.069)
+    for k in [-1.0f32,1.0] {
+        let _ = s.box(mut w,0x753637,k*1.34,0.255,0.418,0.063,0.063,0.19)
+    }
+    if side > 0.0 {
+        let base = dz_group(mut s,mut w,-0.55,1.14,-0.064,1.0,-0.22)
+        let _ = s.can(mut w,0x41223a,0.0,0.051,0.0,0.43,0.094,0.43)
+        let _ = s.can(mut w,0xffaa2d,0.0,0.28,0.0,0.15,0.454,0.15)
+        let _ = s.box(mut w,0xdc8835,0.0,0.458,0.0,0.75,0.152,0.144)
+        for k in 0..3u64 {
+            let x = (k.to_f32()-1.0)*0.299
+            let joint = s.group(mut w,x,0.454,0.046)
+            s.animate(w,s.parent,5,0.182,9.2,x*7.0)
+            let _ = s.can(mut w,0xffbe69,0.0,0.064,0.0,0.053,0.444,0.053)
+            let _ = s.ball(mut w,if k == 1 { 0x12cfda } else { 0xd72d43 },0.0,0.282,0.0,0.134,0.248,0.135)
+            let _ = s.ball(mut w,0xfff086,0.0,0.298,0.065,0.076,0.08,0.023)
+            let _ = s.box(mut w,0x391e36,0.0,-0.123,0.043,0.071,0.099,0.095)
+            s.parent = joint
+        }
+        s.parent = base
+        dz_bottle(mut s,mut w,0x009b81,0xffec84,0.793,1.14,0.044,1.29,-0.07)
+    } else {
+        for k in 0..3u64 {
+            dz_bottle(mut s,mut w,0x079793,0xffde69,-0.67+k.to_f32()*0.253,1.14,0.042,1.0,0.035+k.to_f32()*0.129)
+        }
+    }
+    s.parent = old
+}
+
+fn dz_quake(mut s: Stage, mut w: bxr.World) {
+    s.sky(mut w,0x231244,0x85305b,0x20102d)
+    let _ = s.box(mut w,0x2c172e,0.0,-0.085,0.0,8.91,0.144,11.28)
+    for i in 0..20u64 {
+        let _ = s.box(mut w,if i%3 == 0 { 0x633143 } else { 0x73394b },(i.to_f32()-9.5)*0.441,-0.022,0.0,0.432,0.045,11.26)
+    }
+    let _ = s.box(mut w,0x261333,0.0,3.965,0.0,9.13,0.18,11.45)
+    for side in [-1.0f32,1.0] {
+        let _ = s.box(mut w,0x421d40,0.0,1.966,side*5.661,8.99,4.06,0.165)
+        let _ = s.box(mut w,0x381837,side*4.463,1.966,0.0,0.167,4.06,11.41)
+        let _ = s.box(mut w,0x7e3547,side*4.304,0.472,0.0,0.19,0.96,11.31)
+        let _ = s.lamp(mut w,0xff3374,side*4.29,0.99,0.0,0.171,0.056,11.27)
+        let _ = s.lamp(mut w,0x08dbe2,side*4.29,3.229,0.0,0.174,0.06,11.27)
+        for i in 0..5u64 {
+            let z = (i.to_f32()-2.0)*2.21
+            let _ = s.box(mut w,0x602442,side*4.262,1.896,z,0.205,3.79,0.21)
+            let _ = s.lamp(mut w,0xb23887,side*4.152,1.995,z,0.039,1.66,0.095)
+            let _ = s.box(mut w,0x532337,side*2.157,3.792,z,4.314,0.234,0.206)
+        }
+        let _ = s.box(mut w,0x1c1532,side*1.68,1.682,-5.516,2.937,1.55,0.098)
+        let _ = s.lamp(mut w,0x1783af,side*1.663,2.393,-5.436,2.918,0.045,0.023)
+        for k in 0..3u64 {
+            let _ = s.box(mut w,0x773648,side*(3.294+k.to_f32()*0.394),1.902,-5.509,0.252,3.804,0.187)
+        }
+        dz_backbar(mut s,mut w,side)
+        dz_counter(mut s,mut w,side)
+        dz_regular(mut s,mut w,side,false)
+        dz_stool(mut s,mut w,side*1.555,-1.886,side*0.075)
+        let lamp = s.group(mut w,side*2.239,3.848,-3.711)
+        s.animate(w,s.parent,5,0.262,3.68,1.6*side)
+        let _ = s.can(mut w,0x161527,0.0,-0.57,0.0,0.039,1.15,0.039)
+        let _ = s.cone(mut w,0xad2141,0.0,-1.175,0.0,0.658,0.447,0.658)
+        let _ = s.ring(mut w,0xffab29,0.0,-1.391,0.0,0.669,0.552,0.669)
+        let _ = s.bulb(mut w,0xffdd68,0.0,-1.405,0.0,0.333,0.26,0.333)
+        s.parent = lamp
+    }
+    // A single forked fault cuts the masonry, the lettering and the bar.
+    let path = [v(0.191,3.91,-4.967),v(-0.114,3.074,-4.967),v(0.092,3.109,-4.966),
+                v(-0.164,2.485,-4.967),v(0.106,2.12,-4.965),v(-0.071,1.76,-4.965),
+                v(0.207,1.219,-4.962),v(-0.065,0.0,-4.961)]
+    for i in 0..7u64 {
+        dz_line(mut s,mut w,0x130e2d,path[i].sub(v(0.0,0.0,0.067)),path[i+1].sub(v(0.0,0.0,0.067)),0.167)
+        dz_line(mut s,mut w,0xff4b30,path[i],path[i+1],0.07,true)
+        dz_line(mut s,mut w,0xffec85,path[i].add(v(0.0,0.0,0.036)),path[i+1].add(v(0.0,0.0,0.036)),0.026,true)
+    }
+    for i in 0..14u64 {
+        let f = i.to_f32()
+        let d = 0.039+(i%4).to_f32()*0.019
+        let fragment = s.box(mut w,if i%3 == 0 { 0xfc7351 } else { 0x954445 },std.f32.sin(f*4.12)*0.415,2.043,-4.745+0.265*std.f32.sin(f),d*0.88,d*1.5,d)
+        s.animate(w,fragment,11,1.38,2.01+f*0.068,f*1.73)
+        s.animate(w,fragment,8,1.0,2.134,f*1.7)
+    }
+    dz_shaker(mut s,mut w)
+}
+
+// Two regulars turn up on the ship as well, in striped shirts and knotted bandanas.
+fn dz_regular(mut s: Stage, mut w: bxr.World, side: f32, pirate: bool) {
+    let left = side < 0.0
+    let skin: u32 = if left { 0xa8623c } else { 0xffc581 }
+    let shirt: u32 = if left { 0xf04b34 } else { 0x1aada9 }
+    let hair: u32 = if left { 0x301b31 } else { 0x9f4027 }
+    let x = if pirate { if left { -2.095f32 } else { 1.036f32 } } else { side*2.186 }
+    let y = if pirate { 1.472+0.207*side } else { 1.642+0.048*side }
+    let z = if pirate { if left { -3.574f32 } else { -3.943f32 } } else { -3.618f32 }
+    let over = dz_group(mut s,mut w,x,y,z,if pirate { 0.872 } else { 0.986 },-side*0.567,side*0.137)
+    s.animate(w,s.parent,5,if pirate { 0.125 } else { 0.061 },if pirate { 1.576 } else { 7.914 },1.375*side)
+    let _ = s.ball(mut w,shirt,0.0,-0.619,0.0,0.734,0.872,0.528)
+    let _ = s.can(mut w,0xffe1a4,0.0,-0.332,0.0,0.475,0.086,0.387)
+    if pirate {
+        for i in 0..3u64 {
+            let h = -0.467-i.to_f32()*0.166
+            let _ = s.can(mut w,0xffe3aa,0.0,h,0.0,0.714,0.061,0.528)
+        }
+        for leg in [-1.0f32,1.0] {
+            let _ = s.can(mut w,0x3c2238,leg*0.164,-1.262,0.0,0.242,0.677,0.237)
+            let _ = s.ball(mut w,0x4e2631,leg*0.164,-1.614,0.064,0.295,0.275,0.452)
+        }
+    }
+    dz_arm(mut s,mut w,shirt,skin,v(-side*0.404,-0.413,0.041),v(-side*0.493,-0.143,0.212))
+    dz_arm(mut s,mut w,shirt,skin,v(side*0.421,-0.331,0.055),v(side*0.426,0.032,0.061))
+    dz_face(mut s,mut w,skin,hair,-0.143*side,left)
+    if pirate {
+        let _ = s.can(mut w,shirt,0.0,0.233,0.0,0.62,0.114,0.555)
+        let _ = s.ball(mut w,shirt,0.0,0.256,-0.044,0.623,0.32,0.561)
+        for h in [0.126f32,0.267] {
+            let tail = s.ball(mut w,shirt,side*0.382,h,-0.033,0.254,0.115,0.105)
+            s.tilt(mut w,tail,0.0,0.0,(h-0.203)*side*5.38)
+        }
+        dz_hoop(mut s,mut w,0xffc439,side*0.282,-0.113,0.014,0.129)
+        for i in 0..4u64 {
+            let _ = s.ball(mut w,0xfff1c5,0.123*(i.to_f32()-1.5),0.246,0.267,0.036,0.036,0.038)
+        }
+    } else if left {
+        let _ = s.ball(mut w,0x254c99,0.0,0.248,0.0,0.633,0.352,0.581)
+        let _ = s.can(mut w,0xf0363c,0.0,0.212,0.104,0.636,0.048,0.661)
+        for sign in [-1.0f32,1.0] {
+            let _ = s.can(mut w,0xfdb22c,sign*0.318,0.342,-0.053,0.132,0.233,0.132)
+            let _ = s.can(mut w,0xe82b4a,sign*0.318,0.342,-0.053,0.138,0.101,0.139)
+            dz_line(mut s,mut w,0xffdf8d,v(sign*0.318,0.456,-0.053),v(sign*0.154,0.444,0.164),0.026)
+        }
+    } else {
+        let _ = s.ball(mut w,hair,0.052,0.337,-0.062,0.389,0.363,0.334)
+        let _ = s.ring(mut w,0xffbf27,0.054,0.295,-0.061,0.398,0.594,0.361)
+        for sign in [-1.0f32,1.0] {
+            dz_hoop(mut s,mut w,0xfb3577,sign*0.105,0.062,0.264,0.232)
+            let _ = s.ball(mut w,0xffbf39,sign*0.281,-0.108,0.0,0.073,0.119,0.072)
+        }
+    }
+    let mug = dz_group(mut s,mut w,-side*0.557,-0.084,0.271,1.0,0.0,0.183*side)
+    s.animate(w,s.parent,5,0.118,4.92,0.661*side)
+    let _ = s.can(mut w,0xce7226,0.0,0.0,0.0,0.234,0.316,0.234)
+    let _ = s.ring(mut w,0xffb630,0.0,-0.131,0.0,0.241,0.383,0.241)
+    for i in 0..3u64 {
+        let _ = s.ball(mut w,0xffefcf,0.075*(i.to_f32()-1.0),0.161+(i%2).to_f32()*0.037,0.0,0.127,0.109,0.225)
+    }
+    s.parent = mug
+    s.parent = over
+}

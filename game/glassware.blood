@@ -1,0 +1,252 @@
+/// The glass as seen in a hand. One shell mesh also carries its stem, foot
+/// and handle. The moving surface, head and garnish keep their own buffers.
+namespace beer
+
+const HANDLE: u32 = 1
+const SOLID_CUP: u32 = 2
+const HORN: u32 = 4
+const FACETS: u32 = 8
+const PAIL: u32 = 16
+const GILT: u32 = 32
+const STRAW: u32 = 64
+const ORBIT: u32 = 128
+
+fn Glass.hold(g: Glass) -> f32 { g.height * (0.32+0.19*g.center) - g.stem*0.18 }
+fn Glass.foot(g: Glass) -> f32 { g.stem+g.hold() }
+
+priv fn glass_shell(g: Glass) -> bxr.geo.Mesh {
+    let h = g.height
+    let wall = std.f32.clamp(g.rim*0.067,0.0015,0.004)
+    let base = g.bottom+wall
+    let lip = g.rim+wall
+    let thick = std.f32.min(g.stem,0.009)
+    let profile = [xy(0.0,-thick),xy(base-wall,-thick),xy(base,-thick*0.75),xy(base,0.0),
+        xy(g.belly+wall,0.5*h),xy(lip,h-wall),xy(lip+wall*0.25,h),xy(lip-wall*0.48,h+wall*0.52),
+        xy(g.rim,h),xy(g.belly,0.5*h),xy(g.bottom,0.0),xy(0.0,0.0)]
+    let bowl = bxr.geo.lathe(profile,if g.flags & FACETS != 0 { 12 } else { 36 },0.55)
+    if g.flags & HORN != 0 {
+        let path = [v(0.0,-0.004,0.0),v(0.0,-0.025,0.0),v(0.015,-0.042,0.0),
+            v(0.042,-0.053,0.0),v(0.070,-0.054,0.0),v(0.086,-0.040,0.0)]
+        bowl.append(bxr.geo.tube(path,g.bottom,10))
+    } else if g.stem > 0.013 {
+        let root = std.f32.clamp(g.rim*0.86,0.021,0.054)
+        let neck = std.f32.clamp(0.15*g.belly,0.003,0.009)
+        let stand = [xy(0.0,-g.stem),xy(root,-g.stem),xy(root,-g.stem+0.003),
+            xy(neck*1.8,-g.stem+0.007),xy(neck,-g.stem*0.8),xy(neck,-g.stem*0.26),
+            xy(std.f32.max(neck*1.3,base*0.9),-thick),xy(0.0,-thick)]
+        bowl.append(bxr.geo.lathe(stand,24))
+    }
+    if g.flags & HANDLE != 0 {
+        let reach = std.f32.max(g.rim,g.belly)
+        let handle = [v(-g.radius(0.80),0.8*h,0.0),v(-reach-0.024,0.84*h,0.0),
+            v(-reach-0.036,0.76*h,0.0),v(-reach-0.039,0.49*h,0.0),
+            v(-reach-0.028,0.30*h,0.0),v(-g.radius(0.21),0.21*h,0.0)]
+        bowl.append(bxr.geo.tube(handle,0.0065,10))
+    }
+    if g.flags & FACETS != 0 { return bowl.flat_shaded() }
+    bowl
+}
+
+priv fn embellish(g: Glass) -> bxr.geo.Mesh {
+    let lip = g.rim+0.002
+    let h = g.height
+    let r = std.f32.clamp(g.rim*0.054,0.0012,0.0035)
+    let top = [xy(lip-r,h),xy(lip,h-r),xy(lip+r,h),xy(lip,h+r),xy(lip-r,h)]
+    let m = bxr.geo.lathe(top,36)
+    let base = g.bottom+0.0025
+    let bottom = [xy(base,-0.006),xy(base+0.001,-0.004),xy(base+0.0015,-0.0015),xy(base,0.0001)]
+    m.append(bxr.geo.lathe(bottom,32))
+    if g.flags & PAIL != 0 {
+        let wire = [v(-lip,h*0.83,0.0),v(-lip-0.01,h*0.83,0.04),v(-lip*0.70,h*0.62,lip*0.82),
+            v(0.0,h*0.55,lip*1.22),v(lip*0.70,h*0.62,lip*0.82),v(lip+0.01,h*0.83,0.04),v(lip,h*0.83,0.0)]
+        m.append(bxr.geo.tube(wire,0.003,8))
+    }
+    if g.flags & STRAW != 0 {
+        let straw = [v(-0.003,h*0.06,-0.005),v(-g.rim*0.43,h+0.046,0.0),v(-g.rim*0.43-0.024,h+0.061,0.0)]
+        m.append(bxr.geo.tube(straw,0.0035,8))
+    }
+    if g.flags & (GILT|ORBIT) != 0 {
+        for f in [0.11f32,0.16,0.83,0.90] {
+            let rad = g.radius(f) + (if g.flags & ORBIT != 0 { 0.012 } else { 0.004 })
+            let y = h*f
+            let stripe = [xy(rad-r,y),xy(rad,y-r),xy(rad+r,y),xy(rad,y+r),xy(rad-r,y)]
+            m.append(bxr.geo.lathe(stripe,28))
+        }
+    }
+    m
+}
+
+@derive(Copy)
+struct BarKit {
+    glass: bxr.MaterialId
+    metal: bxr.MaterialId
+    ceramic: bxr.MaterialId
+    liquid: bxr.MaterialId
+    froth: bxr.MaterialId
+    crystal: bxr.MaterialId
+    bubble: bxr.MaterialId
+    cube: bxr.MeshId
+    bead: bxr.MeshId
+}
+
+fn BarKit.new(mut w: bxr.World, d: Recipe) -> BarKit {
+    BarKit {
+        glass: w.material(drink_finish(0xdaefff,0.075,1.0,6))
+        metal: w.material(bxr.Material { color: v(2.4,2.4,2.4), roughness: 0.19, metallic: 0.38 })
+        ceramic: w.material(bxr.Material { color: v(2.3,2.3,2.3), roughness: 0.24 })
+        liquid: w.material(drink_finish(d.color,d.opacity,2.0,2,d.glow))
+        froth: w.material(drink_finish(d.head,0.97,3.0,4))
+        crystal: w.material(drink_finish(0xc5f6ff,0.54,4.0,5))
+        bubble: w.material(bxr.Material { shade: bxr.abi.SHADE_UNLIT, flags: bxr.abi.MATF_BLEND | bxr.abi.MATF_NO_DEPTH_WRITE,
+            layer: 3, opacity: 0.52, color: v(4.5,3.8,2.8) })
+        cube: w.mesh(bxr.geo.rounded_box(math.Vec3.ONE,0.13,2))
+        bead: w.mesh(bxr.geo.icosphere(0.5,1))
+    }
+}
+
+struct GlassView {
+    root: bxr.Entity
+    body: bxr.Entity
+    band: bxr.Entity
+    drink: bxr.Entity
+    foam: bxr.Entity
+    body_mesh: bxr.MeshId
+    band_mesh: bxr.MeshId
+    fluid_mesh: bxr.MeshId
+    foam_mesh: bxr.MeshId
+    ice: Vec<bxr.Entity>
+    fizz: Vec<bxr.Entity>
+    pearls: Vec<bxr.Entity>
+    sweat: Vec<bxr.Entity>
+    last: u32
+}
+
+fn child_at(mut w: bxr.World, root: bxr.Entity, mesh: bxr.MeshId, mat: bxr.MaterialId) -> bxr.Entity {
+    let e = w.spawn(mesh,mat,math.Vec3.ZERO)
+    w.set_parent(e,.Some(root))
+    e
+}
+
+fn GlassView.new(mut w: bxr.World, s: Stage, kit: BarKit, g: Glass, d: Recipe) -> GlassView {
+    let root = w.spawn(s.empty,s.paint,math.Vec3.ZERO)
+    let body_mesh = w.mesh(glass_shell(g))
+    let band_mesh = w.mesh(embellish(g))
+    let fluid_mesh = w.stream_mesh(STREAM_VERTICES,STREAM_INDICES,0.6)
+    let foam_mesh = w.stream_mesh(STREAM_VERTICES,STREAM_INDICES,0.6)
+    let view = GlassView {
+        root, body_mesh, band_mesh, fluid_mesh, foam_mesh
+        body: child_at(mut w,root,body_mesh,kit.glass)
+        band: child_at(mut w,root,band_mesh,kit.metal)
+        drink: child_at(mut w,root,fluid_mesh,kit.liquid)
+        foam: child_at(mut w,root,foam_mesh,kit.froth)
+        ice: [], fizz: [], pearls: [], sweat: [], last: g.id
+    }
+    for _ in 0..d.ice.to_u64() { view.ice.push(child_at(mut w,root,kit.cube,kit.crystal)) }
+    let bubbles = std.f32.min(34.0,28.0*d.carbonation).to_u64()
+    for _ in 0..bubbles { view.fizz.push(child_at(mut w,root,kit.bead,kit.bubble)) }
+    if d.pearls {
+        for _ in 0..16u64 {
+            let p = child_at(mut w,root,kit.bead,kit.ceramic)
+            w.set_color(p,tint(0x342234))
+            w.set_scale(p,math.Vec3.splat(0.009))
+            view.pearls.push(p)
+        }
+    }
+    for _ in 0..14u64 { view.sweat.push(child_at(mut w,root,kit.bead,kit.crystal)) }
+    view.finish(mut w,kit,g)
+    view
+}
+
+fn GlassView.finish(view: GlassView,mut w: bxr.World,kit: BarKit,g: Glass) {
+    let opaque = g.flags & SOLID_CUP != 0
+    w.set_material(view.body,if opaque { kit.ceramic } else { kit.glass })
+    w.set_color(view.body,if opaque { tint(g.trim) } else { 0xffff_ffff })
+    let trim = g.flags & (GILT|ORBIT|STRAW|PAIL) != 0
+    w.set_material(view.band,if trim || opaque { kit.metal } else { kit.crystal })
+    w.set_color(view.band,if trim { tint(g.trim) } else { 0xffff_ffff })
+}
+
+/// Reuse shell slots when a cursed glass changes shape.
+fn GlassView.swap(mut view: GlassView,mut w: bxr.World,kit: BarKit,g: Glass) {
+    if g.id == view.last { return }
+    view.last = g.id
+    w.update_mesh(view.body_mesh,glass_shell(g))
+    w.update_mesh(view.band_mesh,embellish(g))
+    view.finish(mut w,kit,g)
+}
+
+fn GlassView.draw(view: GlassView, mut w: bxr.World, g: Glass, d: Recipe, l: Liquid, at: math.Vec3, rot: math.Quat,
+    time: f32, visible: bool, ghost: bool, ice_scale: f32, cheap: bool) {
+    w.set_shown(view.root,visible)
+    if !visible { return }
+    w.set_pos(view.root,at.sub(rot.mul_vec3(v(0.0,g.hold(),0.0))))
+    w.set_rot(view.root,rot)
+    let wet = !ghost && l.ml > 0.0
+    let head = wet && l.foam > 0.018
+    w.set_shown(view.drink,wet)
+    w.set_shown(view.foam,head)
+    if wet { write_surface(mut w,view.fluid_mesh,g,l,time,false) }
+    if head { write_surface(mut w,view.foam_mesh,g,l,time,true) }
+    for i in 0..view.ice.len() {
+        let e = view.ice[i]
+        let a = i.to_f32()*2.4 + 0.62*std.f32.sin(time*0.87+i.to_f32()) + l.agitation*0.6
+        let (x,z) = std.f32.sin_cos(a)
+        let length = std.f32.min(0.023*ice_scale,0.77*g.rim)
+        let r = std.f32.max(0.0,g.radius(sat(l.plane/g.height))-length*0.75)*0.77
+        let y = std.f32.clamp(l.plane+(l.slope.x*x+l.slope.y*z)*r-length*0.21,0.5*length,g.height)
+        w.set_pos(e,v(r*x,y,r*z))
+        w.set_scale(e,math.Vec3.splat(length))
+        w.set_rot(e,ang(0.2+l.slope.y,a,0.12+l.slope.x))
+        w.set_shown(e,wet)
+    }
+    for i in 0..view.fizz.len() {
+        let e = view.fizz[i]
+        if !wet || (cheap && i%2 == 1) { w.set_shown(e,false); continue }
+        let j = i.to_f32()
+        let t = fract(j*0.3431+time*(0.31+0.09*fract(j*1.31)+0.19*d.carbonation))
+        let a = 0.21*std.f32.sin(time*3.6+j)+2.4*j
+        let (x,z) = std.f32.sin_cos(a)
+        let radius = g.radius(t)*mix(0.38,0.935,fract(j*0.45))
+        let y = t*g.height
+        w.set_shown(e,y < l.plane+(l.slope.x*x+l.slope.y*z)*radius)
+        w.set_pos(e,v(radius*x,y,radius*z))
+        w.set_scale(e,math.Vec3.splat(0.0007+t*0.0017))
+    }
+    for i in 0..view.pearls.len() {
+        let e = view.pearls[i]
+        let j = i.to_f32()
+        let (x,z) = std.f32.sin_cos(2.4*j+time*0.28)
+        let r = g.bottom*(0.52+0.27*std.f32.sin(j))
+        w.set_pos(e,v(x*r,0.005+0.009*fract(j*0.31)+l.agitation*0.023,z*r))
+        w.set_shown(e,wet)
+    }
+    for i in 0..view.sweat.len() {
+        let e = view.sweat[i]
+        w.set_shown(e,!cheap)
+        if cheap { continue }
+        let j = i.to_f32()
+        let t = 0.07+0.81*fract(j*0.673+0.92-time*0.016)
+        let (x,z) = std.f32.sin_cos(2.4*j)
+        let r = g.radius(t)+0.0028
+        let rad = 0.0012+0.002*fract(j*0.743)
+        w.set_pos(e,v(x*r,t*g.height,z*r))
+        w.set_scale(e,v(rad,rad*1.38,rad))
+    }
+}
+
+test "200 warm glass frames reuse the stream and garnish buffers" {
+    let w = bxr.World.new()
+    let s = Stage.new(mut w)
+    let g = Glass { flags: HANDLE | GILT }
+    let d = Recipe { ice: 3, pearls: true }
+    let l = Liquid.new(g,d)
+    let kit = BarKit.new(mut w,d)
+    let view = GlassView.new(mut w,s,kit,g,d)
+    view.draw(mut w,g,d,l,v(0.0,1.25,-0.5),math.Quat.IDENTITY,0.0,true,false,1.0,false)
+    let allocations = std.perf.heap_allocs()
+    for i in 0..200u64 {
+        view.draw(mut w,g,d,l,v(0.0,1.25,-0.5),math.Quat.IDENTITY,i.to_f32()*0.01,true,false,1.0,false)
+    }
+    assert std.perf.heap_allocs() == allocations
+}
+

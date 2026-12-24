@@ -1,0 +1,200 @@
+/// A mechanical longhorn, the operator and a gallery of cowboys.
+namespace beer
+
+priv fn tr_longhorn(mut s: Stage, mut w: bxr.World) {
+    let drive = s.group(mut w, 0.0, 1.073, -4.18)
+    s.tilt(mut w, s.parent, 0.0, -0.46, 0.0)
+    s.animate(w, s.parent, 3, 0.203, 3.5, 0.7)
+    let gimbal = s.group(mut w, 0.0, 0.0, 0.0)
+    s.animate(w, s.parent, 5, 0.19, 2.35, 0.25)
+    // Saddle, cinch and stirrups. The actuator disappears into the belly.
+    let _ = s.can(mut w, 0x33334c, 0.0, -0.33, 0.0, 0.67, 0.45, 0.67)
+    let _ = s.ball(mut w, 0x702e27, 0.0, 0.04, -0.1, 1.23, 1.04, 2.08)
+    let _ = s.ball(mut w, 0xeaa05a, 0.0, 0.4, -0.18, 1.14, 0.54, 1.31)
+    let _ = s.ball(mut w, 0x432233, 0.0, 0.48, -0.24, 1.08, 0.5, 1.12)
+    let _ = s.ball(mut w, 0x572632, 0.0, 0.58, -0.72, 0.98, 0.56, 0.32)
+    let _ = s.ball(mut w, 0xb94325, 0.0, 0.61, -0.72, 0.89, 0.44, 0.35)
+    let _ = s.can(mut w, 0x542131, 0.0, 0.72, 0.19, 0.16, 0.28, 0.16)
+    let _ = s.ball(mut w, 0xffc54a, 0.0, 0.85, 0.19, 0.29, 0.11, 0.23)
+    for side in [-1.0f32, 1.0] {
+        let _ = s.ball(mut w, 0xb94b27, side * 0.48, 0.18, -0.2, 0.36, 0.86, 0.8)
+        let _ = s.box(mut w, 0x472233, side * 0.65, -0.03, -0.17, 0.063, 0.68, 0.18)
+        let buckle = s.ring(mut w, 0xffbf47, side * 0.66, -0.39, -0.17, 0.4, 0.5, 0.34)
+        s.tilt(mut w, buckle, 0.0, 0.0, std.f32.HALF_PI)
+        for i in 0..5u64 {
+            let _ = s.ball(mut w, 0xf6b537, side * 0.651, 0.22, -0.46 + i.to_f32() * 0.13, 0.05, 0.074, 0.074)
+        }
+    }
+    let tail = s.group(mut w, 0.0, 0.17, -1.01)
+    s.animate(w, s.parent, 5, 0.21, 4.2, 1.0)
+    tr_rod(mut s, mut w, 0x702e27, v(0.0, 0.0, 0.0), v(0.51, 0.25, -0.4), 0.075)
+    tr_rod(mut s, mut w, 0x702e27, v(0.51, 0.25, -0.4), v(0.76, 0.73, -0.29), 0.073)
+    tr_spike(mut s, mut w, 0x392033, v(0.76, 0.72, -0.29), v(0.98, 0.99, -0.19), 0.2)
+    s.parent = tail
+
+    let neck = s.group(mut w, 0.0, 0.374, 0.85)
+    s.tilt(mut w, s.parent, -0.06, 0.3, 0.0)
+    s.animate(w, s.parent, 4, 0.25, 1.8, 0.1)
+    let _ = s.ball(mut w, 0x451f27, 0.0, -0.04, -0.14, 1.43, 1.22, 0.94)
+    let _ = s.ball(mut w, 0x9b4028, 0.0, 0.02, 0.09, 1.25, 1.07, 0.91)
+    let _ = s.ball(mut w, 0xf6daa1, 0.0, 0.21, 0.47, 0.19, 0.54, 0.12)
+    let _ = s.ball(mut w, 0x482023, 0.0, -0.41, 0.43, 0.81, 0.4, 0.43)
+    let _ = s.ball(mut w, 0xff9372, 0.0, -0.245, 0.54, 1.04, 0.53, 0.56)
+    for side in [-1.0f32, 1.0] {
+        let d = side
+        // The cream tips point back up after the low part of the sweep.
+        tr_rod(mut s, mut w, 0xf5ad2f, v(d * 0.48, 0.33, -0.01), v(d * 0.71, 0.36, 0.0), 0.34)
+        tr_rod(mut s, mut w, 0xffdda1, v(d * 0.66, 0.36, 0.0), v(d * 0.94, 0.36, 0.02), 0.265)
+        let _ = s.ball(mut w, 0xffe9bc, d * 0.94, 0.38, 0.02, 0.275, 0.26, 0.27)
+        tr_rod(mut s, mut w, 0xffe9bc, v(d * 0.97, 0.38, 0.02), v(d * 1.15, 0.54, 0.05), 0.212)
+        tr_spike(mut s, mut w, 0xfff4cb, v(d * 1.12, 0.48, 0.04), v(d * 1.27, 0.94, 0.16), 0.225)
+        let ear = s.ball(mut w, 0x783124, d * 0.707, 0.08, -0.09, 0.56, 0.235, 0.22)
+        s.tilt(mut w, ear, 0.0, 0.0, -0.28 * d)
+        let blush = s.ball(mut w, 0xf18a66, d * 0.755, 0.08, 0.014, 0.35, 0.128, 0.06)
+        s.tilt(mut w, blush, 0.0, 0.0, -0.28 * d)
+        let _ = s.ball(mut w, 0xfff4cb, d * 0.267, 0.098, 0.48, 0.32, 0.295, 0.17)
+        let _ = s.ball(mut w, 0x321c2d, d * 0.227, 0.091, 0.55, 0.155, 0.197, 0.098)
+        let _ = s.bulb(mut w, 0xfff4cb, d * 0.227 - 0.03, 0.139, 0.59, 0.054, 0.056, 0.036)
+        let brow = s.ball(mut w, 0x3e1c2b, d * 0.273, 0.236, 0.532, 0.467, 0.155, 0.16)
+        s.tilt(mut w, brow, 0.0, 0.0, 0.36 * d)
+        let nostril = s.ball(mut w, 0x582132, d * 0.227, -0.214, 0.776, 0.19, 0.16, 0.062)
+        s.tilt(mut w, nostril, 0.0, 0.0, 0.4 * d)
+    }
+    let _ = s.box(mut w, 0xffbe33, 0.79, -0.081, 0.045, 0.135, 0.2, 0.04)
+    let _ = s.sign(mut w, "8", 0x472136, 0.79, -0.094, 0.073, 0.097)
+    for i in 0..3u64 {
+        let x = i.to_f32() - 1.0
+        tr_spike(mut s, mut w, 0x4e2030, v(x * 0.128, 0.47, 0.22), v(x * 0.198 - 0.082, 0.76 - 0.085 * x * x, 0.31), 0.23)
+    }
+    let brass = s.group(mut w, 0.0, -0.33, 0.798)
+    s.animate(w, s.parent, 3, 0.28, 5.3, 0.9)
+    tr_rim(mut s, mut w, 0xffbf27, 0.0, -0.134, 0.0, 0.34, 0.58, 0.34)
+    let _ = s.bulb(mut w, 0xffe79c, -0.085, -0.26, 0.021, 0.084, 0.032, 0.031)
+    s.parent = brass
+    s.parent = neck
+    s.parent = gimbal
+    s.parent = drive
+}
+
+priv fn tr_operator(mut s: Stage, mut w: bxr.World) {
+    let bar = s.group(mut w, 1.97, 0.0, -3.69)
+    s.tilt(mut w, s.parent, 0.0, -0.37, 0.0)
+    let _ = s.box(mut w, 0x532738, 0.0, 0.48, 0.1, 0.88, 0.96, 0.68)
+    for i in 0..5u64 {
+        let _ = s.box(mut w, 0xa85032, i.to_f32() * 0.171 - 0.342, 0.48, 0.447, 0.16, 0.92, 0.037)
+    }
+    let _ = s.box(mut w, 0x242036, 0.0, 0.98, 0.1, 0.98, 0.12, 0.75)
+    let _ = s.lamp(mut w, 0xf74737, 0.0, 0.952, 0.481, 0.82, 0.022, 0.021)
+    let _ = s.box(mut w, 0x342039, 0.0, 0.71, 0.468, 0.78, 0.26, 0.036)
+    let _ = s.sign(mut w, "TURBO", 0xffda87, 0.0, 0.713, 0.494, 0.116)
+    let _ = s.ball(mut w, 0xe5363f, 0.23, 1.04, 0.24, 0.24, 0.118, 0.24)
+    let _ = s.ball(mut w, 0x13a29a, 0.0, 1.15, -0.25, 0.66, 0.88, 0.47)
+    let _ = s.ball(mut w, 0xe64832, 0.0, 1.437, -0.186, 0.562, 0.18, 0.42)
+    tr_spike(mut s, mut w, 0xe64832, v(0.0, 1.43, 0.002), v(0.0, 1.2, 0.01), 0.29)
+    let _ = s.ball(mut w, 0xb86a41, 0.0, 1.656, -0.19, 0.483, 0.53, 0.444)
+    for d in [-1.0f32, 1.0] {
+        let _ = s.ball(mut w, 0x2b1a2c, d * 0.097, 1.694, 0.023, 0.055, 0.084, 0.04)
+        let moustache = s.ball(mut w, 0x442331, d * 0.102, 1.558, 0.046, 0.278, 0.096, 0.094)
+        s.tilt(mut w, moustache, 0.0, 0.0, -0.28 * d)
+        tr_rod(mut s, mut w, 0x13a29a, v(0.22 * d, 1.31, -0.18), v(0.37 * d, 1.124, 0.034), 0.18)
+    }
+    let _ = s.ball(mut w, 0xd98355, 0.0, 1.617, 0.046, 0.155, 0.106, 0.13)
+    let _ = s.ball(mut w, 0xe69f41, 0.0, 1.841, -0.164, 0.904, 0.071, 0.747)
+    let _ = s.can(mut w, 0xf0b74b, 0.0, 1.951, -0.17, 0.465, 0.22, 0.436)
+    let _ = s.can(mut w, 0x872d27, 0.0, 1.896, -0.17, 0.478, 0.072, 0.444)
+    tr_star(mut s, mut w, 0xffd462, 0.0, 1.945, 0.068, 0.101)
+    let _ = s.ball(mut w, 0xb86a41, 0.29, 1.164, 0.205, 0.19, 0.148, 0.205)
+    let control = s.group(mut w, -0.243, 1.05, 0.24)
+    s.animate(w, s.parent, 5, 0.29, 3.5, 0.7)
+    let _ = s.can(mut w, 0x9098ae, 0.0, 0.113, 0.0, 0.047, 0.244, 0.047)
+    let _ = s.ball(mut w, 0xfa3b32, 0.0, 0.25, 0.0, 0.142, 0.142, 0.142)
+    let _ = s.ball(mut w, 0xb86a41, -0.05, 0.183, -0.052, 0.19, 0.155, 0.19)
+    s.parent = control
+    s.parent = bar
+}
+
+fn tr_rodeo(mut s: Stage, mut w: bxr.World) {
+    s.sky(mut w, 0x301556, 0xfe925e, 0x683541)
+    let _ = s.box(mut w, 0x814030, 0.0, -0.12, -2.0, 19.0, 0.23, 16.0)
+    let _ = s.box(mut w, 0x441f30, 0.0, 2.04, -8.7, 17.6, 4.14, 0.38)
+    for i in 0..32u64 {
+        let x = i.to_f32() * 0.54 - 8.37
+        let color = if i % 3 == 0 { 0x8b382au32 } else { 0x702e29u32 }
+        let _ = s.box(mut w, color, x, 2.02, -8.48, 0.508, 4.18, 0.095)
+    }
+    for d in [-1.0f32, 1.0] {
+        let _ = s.box(mut w, 0x5b2b2a, 7.85 * d, 1.3, -1.5, 0.22, 2.6, 14.0)
+        for i in 0..5u64 {
+            let z = -7.97 + 3.0 * i.to_f32()
+            let _ = s.box(mut w, 0x492131, 7.6 * d, 2.28, z, 0.34, 4.56, 0.34)
+            tr_beam(mut s, mut w, 0x783a2c, v(7.6 * d, 4.3, z), v(0.0, 6.28, z), 0.25)
+            let _ = s.box(mut w, 0x56202f, 6.1 * d, 0.39, z, 0.2, 0.78, 0.19)
+        }
+        let _ = s.box(mut w, 0xe88a43, 6.1 * d, 0.77, -1.9, 0.15, 0.15, 12.5)
+        let _ = s.box(mut w, 0xe88a43, 6.1 * d, 0.35, -1.9, 0.15, 0.12, 12.5)
+        tr_gallery(mut s, mut w, d * 4.37, 1.35, -7.27, 9, true)
+        tr_gallery(mut s, mut w, d * 4.68, 2.01, -7.96, 8, true)
+        // Wooden gates and hay bales at the sides of the arena.
+        for i in 0..4u64 {
+            let xx = (2.62 + i.to_f32() * 1.08) * d
+            let _ = s.box(mut w, 0xac5230, xx, 0.62, -6.65, 0.16, 1.24, 0.18)
+            let _ = s.box(mut w, 0xffce74, xx, 1.2, -6.65, 0.19, 0.093, 0.21)
+        }
+        for i in 0..3u64 {
+            let _ = s.box(mut w, 0xe19345, 4.35 * d, 0.29 + i.to_f32() * 0.336, -6.586, 3.6, 0.124, 0.118)
+            let xx = d * (3.93 + (i % 2).to_f32() * 1.28 + (i / 2).to_f32() * 0.56)
+            let yy = 0.29 + (i / 2).to_f32() * 0.548
+            let _ = s.box(mut w, 0xe9a637, xx, yy, -5.05, 1.227, 0.534, 0.83)
+            for edge in [-0.354f32, 0.354] {
+                let _ = s.box(mut w, 0x965126, xx + edge, yy, -5.05, 0.063, 0.551, 0.853)
+            }
+        }
+        let _ = s.box(mut w, 0x2e1730, d * 4.14, 2.94, -7.67, 2.17, 0.657, 0.19)
+        let _ = s.sign(mut w, if d < 0.0 { "BULL  42" } else { "YOU  0" }, 0xffb632, d * 4.14, 2.94, -7.555, 0.213)
+        // A scallop of pink and amber bulbs drops down from the rafters.
+        for i in 0..11u64 {
+            let t = i.to_f32() * 0.1
+            let p = v(d * (2.34 + 5.42 * t), 3.78 - 2.16 * t * (1.0 - t), -7.54 + 3.95 * t)
+            if i != 0 {
+                let u = t - 0.1
+                tr_beam(mut s, mut w, 0x321827, v(d * (2.34 + 5.42 * u), 3.78 - 2.16 * u * (1.0 - u), -7.54 + 3.95 * u), p, 0.033)
+            }
+            let _ = s.bulb(mut w, if i % 2 == 0 { 0xffb947 } else { 0xff393b }, p.x, p.y - 0.062, p.z, 0.143, 0.183, 0.145)
+        }
+    }
+    let _ = s.box(mut w, 0x3a1c32, 0.0, 1.48, -7.96, 4.94, 2.98, 0.21)
+    for i in 0..13u64 {
+        let _ = s.box(mut w, 0x99412c, i.to_f32() * 0.358 - 2.148, 1.47, -7.816, 0.338, 2.89, 0.118)
+    }
+    for d in [-1.0f32, 1.0] {
+        tr_beam(mut s, mut w, 0xec984e, v(2.26 * d, 0.2, -7.716), v(0.02 * d, 2.73, -7.716), 0.156)
+        let _ = s.box(mut w, 0xe1873c, 2.42 * d, 1.9, -7.657, 0.2, 3.8, 0.283)
+    }
+    let _ = s.box(mut w, 0xffbf48, 0.0, 3.415, -7.7, 5.33, 0.934, 0.26)
+    let _ = s.box(mut w, 0x8e1637, 0.0, 3.415, -7.544, 5.17, 0.809, 0.082)
+    let _ = s.sign(mut w, "BUCK LUCK", 0xffefb9, 0.0, 3.415, -7.468, 0.365)
+    for side in [-1.0f32, 1.0] {
+        tr_star(mut s, mut w, 0xffb623, 2.145 * side, 3.416, -7.402, 0.335)
+        for i in 0..15u64 {
+            let _ = s.bulb(mut w, 0xffbd48, i.to_f32() * 0.297 - 2.079, 3.415 + side * 0.353, -7.486, 0.064, 0.064, 0.069)
+        }
+    }
+    let _ = s.can(mut w, 0x70233a, 0.0, 0.077, -4.18, 5.42, 0.155, 5.42)
+    let _ = s.can(mut w, 0x235661, 0.0, 0.16, -4.18, 5.06, 0.067, 5.06)
+    let _ = s.ring(mut w, 0xf7c34e, 0.0, 0.201, -4.18, 4.48, 0.432, 4.48)
+    let _ = s.ring(mut w, 0xeb3933, 0.0, 0.215, -4.18, 5.484, 4.6, 5.484)
+    for i in 0..16u64 {
+        let a = i.to_f32() * std.f32.TAU / 16.0
+        let (sn, cs) = std.f32.sin_cos(a)
+        let band = s.box(mut w, 0xffb127, 2.45 * sn, 0.245, -4.18 + 2.45 * cs, 0.098, 0.414, 0.534)
+        s.tilt(mut w, band, 0.0, a, 0.0)
+    }
+    let _ = s.can(mut w, 0x251b33, 0.0, 0.245, -4.18, 1.88, 0.115, 1.68)
+    let _ = s.can(mut w, 0xfc9334, 0.0, 0.34, -4.18, 1.001, 0.159, 1.001)
+    let _ = s.can(mut w, 0x8e9ba2, 0.0, 0.55, -4.18, 0.554, 0.38, 0.554)
+    for i in 0..4u64 {
+        let _ = s.ring(mut w, 0x332139, 0.0, 0.411 + i.to_f32() * 0.078, -4.18, 0.68, 0.67, 0.68)
+    }
+    tr_longhorn(mut s, mut w)
+    tr_operator(mut s, mut w)
+}

@@ -1,0 +1,131 @@
+/// Buddy's head, shrug and precarious tray each pivot independently of the
+/// chest. The caller owns the chest transform, including any flight motion.
+namespace beer
+
+priv fn prBuddyFace(mut s: Stage, mut w: bxr.World) {
+    let body = s.group(mut w, 0.0,0.116,0.0)
+    s.tilt(mut w, s.parent, -0.035,0.0,-0.065)
+    s.animate(w, s.parent, 5,0.072,1.85,0.3)
+    prPillow(s, mut w, 0xffefc2, v(0.0,0.0,-0.006),v(0.211,0.136,0.137))
+    prPillow(s, mut w, 0xe88b24, v(0.0,0.0,0.044),v(0.196,0.119,0.065))
+    prPillow(s, mut w, 0x17213a, v(0.0,0.0,0.060),v(0.185,0.108,0.044))
+    for d in [-1.0f32,1.0] {
+        let ear = s.can(mut w, 0x373250, d * 0.105,0.0,-0.005, 0.084,0.024,0.084)
+        s.tilt(mut w, ear, 0.0,0.0,std.f32.HALF_PI)
+        let plate = s.can(mut w, 0xffb831, d * 0.119,0.0,-0.005, 0.066,0.013,0.066)
+        s.tilt(mut w, plate, 0.0,0.0,std.f32.HALF_PI)
+        let _ = s.ball(mut w, 0xe43238, d * 0.125,0.0,-0.005, 0.019,0.039,0.039)
+        let _ = prBead(s, mut w, 0xff5952, v(d * 0.059,-0.014,0.081), v(0.020,0.008,0.007),true)
+        let angle: f32 = if d < 0.0 { -0.31 } else { 0.09 }
+        let brow = s.bulb(mut w, 0x80efff, d * 0.039,0.037 - d * 0.004,0.081, 0.041,0.007,0.009)
+        s.tilt(mut w, brow, 0.0,0.0,angle)
+    }
+
+    // One eye is permanently a little more convinced than the other.
+    let head = s.group(mut w, 0.0,0.008,0.082)
+    s.animate(w, s.parent, 1,0.004,2.71,0.43)
+    for d in [-1.0f32,1.0] {
+        let h: f32 = if d < 0.0 { 0.046 } else { 0.036 }
+        let _ = s.bulb(mut w, 0x46e4f6, d * 0.037,0.0,0.0, 0.034,h,0.010)
+        let _ = prBead(s, mut w, 0x13243c, v(d * 0.036 - 0.003,-0.001,0.005), v(0.015,h * 0.63,0.005))
+        let _ = prBead(s, mut w, 0xfff9da, v(d * 0.036 - 0.006,0.005,0.008), v(0.007,0.009,0.004),true)
+    }
+    s.parent = head
+    let smile = prMesh(mut w, "beer.prop.grin", || bxr.geo.tube([
+        v(-0.025,-0.022,0.0),v(-0.015,-0.029,0.0),v(-0.003,-0.031,0.0),
+        v(0.013,-0.029,0.0),v(0.026,-0.024,0.0),v(0.034,-0.015,0.0)
+    ], 0.0036, 8))
+    let _ = s.part(mut w, smile, s.neon, 0x56eaf9, v(0.0,0.0,0.084), math.Vec3.ONE)
+    let _ = s.lamp(mut w, 0xffefd0, 0.011,-0.026,0.085, 0.010,0.009,0.006)
+
+    let _ = s.can(mut w, 0x372645, -0.023,0.066,-0.007, 0.034,0.013,0.034)
+    let helmet = s.group(mut w, -0.023,0.069,-0.007)
+    s.animate(w, s.parent, 5,0.21,4.4,0.1)
+    prRod(s, mut w, 0xffb92d, math.Vec3.ZERO,v(0.021,0.039,0.0),0.008)
+    let _ = prBead(s, mut w, 0xe92b40, v(0.021,0.039,0.0), v(0.030,0.030,0.030))
+    let _ = prBead(s, mut w, 0xffb445, v(0.018,0.044,0.012), v(0.010,0.010,0.007),true)
+    s.parent = helmet
+    s.parent = body
+}
+
+priv fn prBuddySuit(mut s: Stage, mut w: bxr.World) {
+    let _ = s.can(mut w, 0x4a3851, 0.0,0.049,0.0, 0.057,0.041,0.057)
+    let _ = s.ball(mut w, 0x263450, 0.0,-0.004,0.0, 0.148,0.129,0.120)
+    let _ = s.ball(mut w, 0xffefca, 0.0,0.005,0.043, 0.081,0.103,0.045)
+    for d in [-1.0f32,1.0] {
+        prOval(s, mut w, 0x146876, d * 0.038,0.003,0.050, 0.028,0.096,0.022,-d * 0.43)
+        let bow = s.cone(mut w, 0xe42a3e, d * 0.024,0.031,0.067, 0.044,0.050,0.025)
+        s.tilt(mut w, bow, 0.0,0.0,d * std.f32.HALF_PI)
+        prOval(s, mut w, 0xff4b3c, d * 0.028,0.034,0.072, 0.036,0.030,0.016,d * 0.36)
+    }
+    let _ = s.ball(mut w, 0xa81939, 0.0,0.031,0.077, 0.032,0.034,0.024)
+    let _ = prStar(s, mut w, 0xffc129, v(0.0,0.032,0.089),0.023)
+    prDisc(s, mut w, 0x4a2134, 0.0,0.001,0.065,0.011,0.005)
+    prDisc(s, mut w, 0x4a2134, 0.0,-0.018,0.063,0.011,0.005)
+    let _ = s.can(mut w, 0xffb830, 0.0,-0.051,0.0, 0.115,0.014,0.115)
+    let _ = s.can(mut w, 0x342541, 0.0,-0.065,0.0, 0.095,0.020,0.095)
+    let _ = s.bulb(mut w, 0x49eee6, 0.0,-0.078,0.0, 0.076,0.022,0.076)
+    let halo = s.part(mut w, s.hoop, s.neon, 0x40c4ed, v(0.0,-0.110,0.0),v(0.071,0.040,0.071))
+    s.animate(w, halo, 0,0.006,4.4,0.37)
+}
+
+priv fn prTray(mut s: Stage, mut w: bxr.World) {
+    let arm = s.group(mut w, -0.116,-0.014,0.022)
+    s.tilt(mut w, s.parent, -0.035,0.0,-0.11)
+    s.animate(w, s.parent, 5,0.13,2.9,0.14)
+    let _ = s.can(mut w, 0xffaf2b, 0.0,0.008,0.0, 0.119,0.010,0.119)
+    let _ = s.can(mut w, 0x3f344b, 0.0,0.014,0.0, 0.109,0.004,0.109)
+    let _ = s.can(mut w, 0xe6770e, -0.007,0.045,0.0, 0.045,0.058,0.045)
+    let _ = s.can(mut w, 0xffdc80, -0.007,0.019,0.0, 0.049,0.007,0.049)
+    let handle = s.ring(mut w, 0xffca50, -0.032,0.045,0.0, 0.033,0.060,0.042)
+    s.tilt(mut w, handle, std.f32.HALF_PI,0.0,0.0)
+    let _ = s.ball(mut w, 0xffefbe, -0.007,0.075,0.0, 0.052,0.023,0.050)
+    let _ = prBead(s, mut w, 0xfff3ca, v(0.004,0.079,0.009), v(0.027,0.029,0.030))
+    let _ = s.ball(mut w, 0xfff3ca, -0.019,0.069,0.019, 0.019,0.032,0.016)
+    let _ = prBead(s, mut w, 0xfff3ca, v(-0.015,0.085,-0.004), v(0.025,0.019,0.029))
+    let _ = prBead(s, mut w, 0xffc84d, v(0.005,0.045,0.019), v(0.006,0.030,0.005))
+    s.parent = arm
+}
+
+priv fn prBuddyArm(mut s: Stage, mut w: bxr.World, d: f32) {
+    let body = s.group(mut w, d * 0.066,0.010,0.0)
+    let serving = d < 0.0
+    let angle: f32 = if serving { 0.055 } else { 0.20 }
+    s.animate(w, s.parent, 5,angle,2.13,d)
+    let elbow = v(d * 0.049,-0.046,0.010)
+    let wrist = if serving { v(-0.116,-0.014,0.022) } else { v(0.083,0.015,0.029) }
+    prRod(s, mut w, 0x342a43, math.Vec3.ZERO,elbow,0.024)
+    let _ = s.ball(mut w, 0xffe8b8, 0.005 * d,0.0,0.0, 0.050,0.054,0.057)
+    let _ = s.ball(mut w, 0xf3a025, elbow.x,elbow.y,elbow.z, 0.038,0.038,0.038)
+    prDisc(s, mut w, 0x563544, elbow.x,elbow.y,elbow.z + 0.017,0.019,0.007)
+    prRod(s, mut w, 0x372e48, elbow,wrist,0.025)
+    prRod(s, mut w, 0x218584, elbow.lerp(wrist,0.28),elbow.lerp(wrist,0.76),0.037)
+    prRod(s, mut w, 0xffce52, elbow.lerp(wrist,0.73),elbow.lerp(wrist,0.85),0.040)
+    let _ = s.ball(mut w, 0x4d3e52, wrist.x,wrist.y,wrist.z, 0.036,0.036,0.037)
+    if serving {
+        prTray(mut s, mut w)
+    } else {
+        let hand = s.group(mut w, wrist.x,wrist.y,wrist.z)
+        s.tilt(mut w, s.parent, 0.0,0.0,-0.41)
+        s.animate(w, s.parent, 5,0.27,4.2,0.7)
+        let _ = prSoft(s, mut w, 0xffefbf, 0.0,0.015,0.0, 0.056,0.038,0.034)
+        for side in [-1.0f32,1.0] {
+            prRod(s, mut w, 0xffbc36, v(side * 0.016,0.022,0.0),v(side * 0.028,0.046,0.0),0.015)
+            prOval(s, mut w, 0xffedc4, side * 0.023,0.053,0.0, 0.016,0.031,0.021,side * 0.65)
+        }
+        prDisc(s, mut w, 0xd62a39, 0.0,0.016,0.017,0.021,0.007)
+        s.parent = hand
+    }
+    s.parent = body
+}
+
+fn make_buddy(mut s: Stage, mut w: bxr.World) -> bxr.Entity {
+    let old = s.group(mut w, 0.0,0.0,0.0)
+    let root = s.parent
+    prBuddySuit(mut s, mut w)
+    prBuddyFace(mut s, mut w)
+    prBuddyArm(mut s, mut w, -1.0)
+    prBuddyArm(mut s, mut w, 1.0)
+    s.parent = old
+    root
+}

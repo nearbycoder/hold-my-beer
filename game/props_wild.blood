@@ -1,0 +1,236 @@
+/// More hazards from the far side of the bar.
+namespace beer
+
+fn prDino(s: Stage, mut w: bxr.World) {
+    let _ = s.ball(mut w, 0x40b057, -0.011,-0.019,0.0, 0.103,0.105,0.082)
+    let _ = s.ball(mut w, 0xc5e965, 0.009,-0.020,0.0, 0.071,0.088,0.079)
+    let tail = s.cone(mut w, 0x38ac62, -0.057,-0.024,0.0, 0.059,0.085,0.053)
+    s.tilt(mut w, tail, 0.0,0.0,1.14)
+    for i in 0..2u64 {
+        let x = i.to_f32() * 1.25
+        let spike = s.cone(mut w, 0xff6a24, -0.058 + x * 0.017,0.003 + x * 0.018,0.0, 0.024,0.035,0.024)
+        s.tilt(mut w, spike, 0.0,0.0,1.04 - x * 0.16)
+    }
+    prPillow(s, mut w, 0x50c74b, v(0.021,0.035,0.0),v(0.089,0.078,0.080))
+    let _ = prSoft(s, mut w, 0x23624a, 0.051,0.010,0.0, 0.068,0.020,0.071)
+    prPillow(s, mut w, 0x59c945, v(0.050,0.029,0.0),v(0.072,0.035,0.073))
+    for d in [-1.0f32,1.0] {
+        let _ = s.ball(mut w, 0xfff9db, 0.020,0.049,0.037 * d, 0.033,0.035,0.015)
+        let _ = prBead(s, mut w, 0x191e2e, v(0.025,0.050,0.044 * d), v(0.015,0.022,0.007))
+        let _ = prBead(s, mut w, 0x26513a, v(0.069,0.036,0.036 * d), v(0.009,0.009,0.004))
+        let fang = s.cone(mut w, 0xfff9df, 0.059,0.008,0.036 * d, 0.013,0.018,0.009)
+        s.tilt(mut w, fang, 0.0,0.0,std.f32.PI)
+        prOval(s, mut w, 0x33954f, 0.023,-0.021,0.040 * d, 0.040,0.016,0.017,-0.53)
+        let _ = prSoft(s, mut w, 0x258a4a, -0.003,-0.066,d * 0.025, 0.058,0.043,0.036)
+    }
+}
+
+// A teardrop with a kick at the tip. Its root is tucked inside the stone.
+priv fn prFlame(s: Stage, mut w: bxr.World, color: u32, a: math.Vec3, b: math.Vec3, width: f32, lit: bool) {
+    let plume = prMesh(mut w, "beer.prop.plume", || {
+        let m = bxr.geo.lathe([
+            math.Vec2.new(0.0,-0.50),math.Vec2.new(0.34,-0.43),
+            math.Vec2.new(0.49,-0.29),math.Vec2.new(0.44,-0.13),
+            math.Vec2.new(0.29,0.02),math.Vec2.new(0.17,0.17),
+            math.Vec2.new(0.09,0.31),math.Vec2.new(0.0,0.50)
+        ],9,1.25)
+        for i in 0..m.vertex_count() {
+            let p = m.position(i)
+            let bend = 0.125 * (p.y + 0.5) * std.f32.sin(p.y * std.f32.TAU)
+            m.set_position(i, v(p.x + bend,p.y,p.z))
+        }
+        m.recompute_normals()
+        move m
+    })
+    let d = b.sub(a)
+    let mat = if lit { s.neon } else { s.paint }
+    let flame = s.part(mut w, plume, mat, color, a.lerp(b,0.5), v(width,d.length(),width))
+    w.set_rot(flame, math.Quat.from_rotation_arc(math.Vec3.Y, d.normalize_or_zero()))
+}
+
+fn prMeteor(s: Stage, mut w: bxr.World) {
+    let at = v(-0.027,-0.024,0.0)
+    let rock = prMesh(mut w, "beer.prop.cinder", || bxr.geo.icosphere(0.056, 2).flat_shaded())
+    let _ = s.part(mut w, rock, s.paint, 0x412036, at, math.Vec3.ONE)
+    prFlame(s, mut w, 0xfb2c13, v(-0.021,-0.017,0.0),v(0.059,0.078,0.0),0.112,false)
+    prFlame(s, mut w, 0xff6612, v(-0.043,-0.009,-0.008),v(-0.002,0.086,-0.008),0.067,false)
+    prFlame(s, mut w, 0xff520b, v(-0.010,-0.039,0.002),v(0.087,0.010,0.002),0.067,false)
+    prFlame(s, mut w, 0xff7812, v(-0.009,-0.007,0.033),v(0.060,0.054,0.024),0.061,true)
+    prFlame(s, mut w, 0xff9c14, v(-0.009,-0.007,-0.033),v(0.047,0.059,-0.021),0.061,true)
+    prFlame(s, mut w, 0xffcd42, v(0.0,-0.003,0.043),v(0.042,0.034,0.052),0.043,true)
+    for axis in [v(-0.50,0.31,0.81),v(0.19,-0.38,0.91),v(-0.23,0.05,-0.97),v(-0.55,-0.81,-0.19)] {
+        prCrater(s, mut w, at, axis, 0.056, 0.028, 0xc94722, 0xff9a19)
+    }
+    for p in [v(0.027,0.078,0.010),v(0.066,0.038,-0.030),v(0.046,0.062,0.034)] {
+        let spark = prBead(s, mut w, 0xffb323, v(p.x,p.y,p.z), v(0.007,0.027,0.007),true)
+        s.tilt(mut w, spark, 0.0,0.0,-0.68)
+    }
+}
+
+fn prIce(s: Stage, mut w: bxr.World) {
+    let crystal = prMesh(mut w, "beer.prop.ice", || bxr.geo.lathe([
+        math.Vec2.new(0.0,-0.50),math.Vec2.new(0.35,-0.50),
+        math.Vec2.new(0.50,-0.32),math.Vec2.new(0.46,0.30),
+        math.Vec2.new(0.27,0.48),math.Vec2.new(0.0,0.50)
+    ], 6).flat_shaded())
+    let core = s.part(mut w, crystal, s.paint, 0x3bc8f5, v(0.0,0.004,0.0), v(0.122,0.162,0.122))
+    s.tilt(mut w, core, 0.16,0.18,-0.23)
+    let left = s.part(mut w, crystal, s.paint, 0x8ce8ff, v(-0.045,-0.006,0.011), v(0.079,0.111,0.067))
+    s.tilt(mut w, left, 0.18,0.02,0.62)
+    let right = s.part(mut w, crystal, s.paint, 0x297fea, v(0.043,-0.020,0.005), v(0.069,0.085,0.086))
+    s.tilt(mut w, right, -0.10,-0.18,-0.48)
+    let front = s.part(mut w, crystal, s.paint, 0x5edfff, v(0.009,-0.018,0.051), v(0.079,0.091,0.057))
+    s.tilt(mut w, front, 0.30,0.27,0.15)
+    let back = s.part(mut w, crystal, s.paint, 0x89dfff, v(0.007,-0.022,-0.045), v(0.091,0.086,0.079))
+    s.tilt(mut w, back, -0.21,-0.37,-0.23)
+    for p in [v(-0.051,0.024,0.044),v(0.037,0.054,0.053),v(0.023,-0.024,0.078)] {
+        let _ = prBead(s, mut w, 0xe2ffff, v(p.x,p.y,p.z), v(0.006,0.029,0.006),true)
+        let _ = prBead(s, mut w, 0xe2ffff, v(p.x,p.y,p.z), v(0.022,0.006,0.006),true)
+    }
+}
+
+fn prParcel(s: Stage, mut w: bxr.World) {
+    let _ = s.box(mut w, 0xc38445, 0.0,0.0,0.0, 0.129,0.103,0.095)
+    let _ = s.box(mut w, 0x935221, 0.0,0.0,0.0, 0.130,0.104,0.003)
+    let _ = s.box(mut w, 0xeabb79, 0.0,0.0,0.0, 0.131,0.106,0.023)
+    let _ = s.box(mut w, 0xdb9e5f, -0.038,0.0,0.0, 0.021,0.109,0.098)
+    let _ = s.box(mut w, 0x905323, 0.0,-0.035,0.0, 0.132,0.006,0.099)
+    let _ = s.box(mut w, 0xfff2d2, 0.013,0.015,0.049, 0.067,0.049,0.003)
+    for i in 0..7u64 {
+        let width: f32 = if i % 3 == 0 { 0.005 } else { 0.002 }
+        let _ = s.box(mut w, 0x3d2730, i.to_f32() * 0.006 - 0.012,0.005,0.051, width,0.017,0.002)
+    }
+    let _ = s.box(mut w, 0x392638, 0.011,0.030,0.051, 0.047,0.004,0.002)
+    let _ = s.box(mut w, 0x765147, 0.004,0.022,0.051, 0.034,0.003,0.002)
+    let arrow = prMesh(mut w, "beer.prop.up", || bxr.geo.extrude([
+        math.Vec2.new(-0.004,-0.016),math.Vec2.new(0.004,-0.016),
+        math.Vec2.new(0.004,0.002),math.Vec2.new(0.010,0.002),
+        math.Vec2.new(0.0,0.016),math.Vec2.new(-0.010,0.002),math.Vec2.new(-0.004,0.002)
+    ],0.003))
+    let _ = s.part(mut w, arrow, s.paint, 0xad2725, v(-0.038,0.008,0.050), math.Vec3.ONE)
+    for x in [-0.022f32,0.006] {
+        let _ = s.part(mut w, arrow, s.paint, 0x61332d, v(x,0.006,-0.048), math.Vec3.ONE)
+    }
+    let _ = s.box(mut w, 0x61332d, -0.008,-0.014,-0.048, 0.047,0.005,0.003)
+}
+
+// One orange-peel panel, repeated six times around the same axis. Shared
+// meridians give a clean seam even when a stripe slides across the horizon.
+priv fn prPanel() -> bxr.geo.Mesh {
+    let m = bxr.geo.Mesh.new()
+    for i in 0..=12u64 {
+        let (sy,cy) = std.f32.sin_cos((i.to_f32() / 12.0 - 0.5) * std.f32.PI)
+        for j in 0..=4u64 {
+            let (sn,cs) = std.f32.sin_cos(j.to_f32() * std.f32.TAU / 24.0)
+            let normal = v(cy * sn,sy,cy * cs)
+            let index = m.vertex(normal.scale(0.5), normal, 0.0,0.0)
+            if i > 0 && j > 0 {
+                if i > 1 { m.triangle(index - 6, index - 5, index) }
+                if i < 12 { m.triangle(index - 6, index, index - 1) }
+            }
+        }
+    }
+    m
+}
+
+fn prBeachBall(mut s: Stage, mut w: bxr.World) {
+    let panel = prMesh(mut w, "beer.prop.beach", || prPanel())
+    let old = s.group(mut w, 0.0,0.0,0.0)
+    s.tilt(mut w, s.parent, 0.98,-0.46,0.0)
+    let colors = [0xf52e40u32,0xffebc1,0x04afde,0xfff5d9,0xffc20d,0x15b799]
+    for i in 0..6u64 {
+        let e = s.part(mut w, panel, s.paint, colors[i], math.Vec3.ZERO, math.Vec3.splat(0.189))
+        s.tilt(mut w, e, 0.0,i.to_f32() * std.f32.TAU / 6.0,0.0)
+    }
+    for d in [-1.0f32,1.0] {
+        let _ = s.can(mut w, 0xfff7e7, 0.0,d * 0.092,0.0, 0.048,0.006,0.048)
+    }
+    let _ = s.can(mut w, 0x49bbd2, 0.0,0.096,0.0, 0.016,0.005,0.016)
+    s.parent = old
+}
+
+// Cut the black and yellow stripes from one sphere so their edges meet
+// exactly. Each band starts and ends on a latitude of the twelve-ring mesh.
+priv fn prStripes(yellow: bool) -> bxr.geo.Mesh {
+    let m = bxr.geo.sphere(0.5, 16, 12)
+    let faces: Vec<u32> = []
+    for i in 0..m.triangle_count() {
+        let a = m.indices[i * 3]
+        let b = m.indices[i * 3 + 1]
+        let c = m.indices[i * 3 + 2]
+        let y = (m.position(a.to_u64()).y + m.position(b.to_u64()).y + m.position(c.to_u64()).y) / 3.0
+        let gold = (y > -0.433 && y < -0.25) || (y > -0.129 && y < 0.129)
+        if gold == yellow { faces.push(a); faces.push(b); faces.push(c) }
+    }
+    m.indices = move faces
+    move m
+}
+
+fn prBee(s: Stage, mut w: bxr.World) {
+    let dark = prMesh(mut w, "beer.prop.bee.dark", || prStripes(false))
+    let gold = prMesh(mut w, "beer.prop.bee.gold", || prStripes(true))
+    let at = v(0.0,-0.012,-0.009)
+    let size = v(0.134,0.136,0.115)
+    let _ = s.part(mut w, dark, s.paint, 0x27213a, at,size)
+    let _ = s.part(mut w, gold, s.paint, 0xffb711, at,size)
+    let _ = s.ball(mut w, 0xffc611, 0.0,0.025,0.019, 0.118,0.092,0.105)
+    let sting = s.cone(mut w, 0x32243b, 0.0,-0.085,-0.010, 0.025,0.027,0.025)
+    s.tilt(mut w, sting, 0.0,0.0,std.f32.PI)
+    for d in [-1.0f32,1.0] {
+        prOval(s, mut w, 0x99efff, d * 0.051,0.025,-0.028, 0.045,0.074,0.030,-d * 0.76)
+        prOval(s, mut w, 0x6ab7db, d * 0.062,-0.003,-0.029, 0.057,0.035,0.021,d * 0.21)
+        prRod(s, mut w, 0x291e38, v(d * 0.018,0.057,0.017),v(d * 0.039,0.081,0.006),0.006)
+        let _ = prBead(s, mut w, 0x332135, v(d * 0.039,0.081,0.006), v(0.014,0.014,0.014))
+        let _ = s.ball(mut w, 0xfff9dc, d * 0.023,0.026,0.063, 0.043,0.043,0.025)
+        let _ = prBead(s, mut w, 0x211632, v(d * 0.017,0.024,0.074), v(0.016,0.021,0.009))
+        prOval(s, mut w, 0x25172a, d * 0.023,0.040,0.071, 0.049,0.014,0.008,d * 0.42)
+    }
+    prOval(s, mut w, 0x451933, 0.0,0.002,0.065, 0.027,0.009,0.007,0.12)
+}
+
+fn prCone(s: Stage, mut w: bxr.World) {
+    let _ = prSoft(s, mut w, 0x292337, 0.0,-0.049,0.0, 0.119,0.019,0.119)
+    let _ = prSoft(s, mut w, 0xe1390d, 0.0,-0.038,0.0, 0.113,0.009,0.113)
+    let _ = s.can(mut w, 0xff6a10, 0.0,-0.032,0.0, 0.108,0.009,0.108)
+    let body = prMesh(mut w, "beer.prop.pylon", || bxr.geo.lathe([
+        math.Vec2.new(0.052,-0.031), math.Vec2.new(0.013,0.086),
+        math.Vec2.new(0.009,0.086), math.Vec2.new(0.009,0.073)
+    ], 16))
+    let _ = s.part(mut w, body, s.paint, 0xff4910, math.Vec3.ZERO, math.Vec3.ONE)
+    let stripe = prMesh(mut w, "beer.prop.reflector", || bxr.geo.lathe([
+        math.Vec2.new(0.044,0.0), math.Vec2.new(0.034,0.030)
+    ], 16))
+    let _ = s.part(mut w, stripe, s.paint, 0xfff8e5, v(0.0,-0.004,0.0),math.Vec3.ONE)
+    let _ = s.part(mut w, stripe, s.paint, 0xfff8e5, v(0.0,0.044,0.0),math.Vec3.splat(0.635))
+    let _ = s.can(mut w, 0x632823, 0.0,0.074,0.0, 0.020,0.003,0.020)
+    let _ = s.ring(mut w, 0xff6b15, 0.0,0.085,0.0, 0.027,0.045,0.027)
+}
+
+fn prClock(s: Stage, mut w: bxr.World) {
+    prDisc(s, mut w, 0xbd1b31, 0.0,-0.008,0.0, 0.138,0.060)
+    prDisc(s, mut w, 0xffbc34, 0.0,-0.008,0.030, 0.129,0.010)
+    prDisc(s, mut w, 0xffedc6, 0.0,-0.008,0.036, 0.115,0.006)
+    for d in [-1.0f32,1.0] {
+        prOval(s, mut w, 0x38263c, d * 0.039,-0.071,0.0, 0.019,0.035,0.029,d * 0.40)
+        prRod(s, mut w, 0x48263c, v(d * 0.027,0.036,0.0),v(d * 0.043,0.072,0.0),0.011)
+        prOval(s, mut w, 0xe6272b, d * 0.041,0.059,0.0, 0.063,0.037,0.054,-d * 0.53)
+        let _ = s.box(mut w, 0x4a2c38, d * 0.047,-0.008,0.040, 0.013,0.006,0.004)
+        let _ = s.box(mut w, 0x4a2c38, 0.0,d * 0.047 - 0.008,0.040, 0.006,0.013,0.004)
+    }
+    let _ = s.can(mut w, 0x452438, 0.0,0.068,0.0, 0.007,0.027,0.007)
+    let _ = s.ball(mut w, 0xffb837, 0.0,0.084,0.0, 0.034,0.017,0.024)
+    prRod(s, mut w, 0x2f2034, v(0.0,-0.008,0.042),v(-0.027,0.011,0.042),0.010)
+    prRod(s, mut w, 0x2f2034, v(0.0,-0.008,0.043),v(0.036,0.016,0.043),0.007)
+    prRod(s, mut w, 0xe52b39, v(-0.005,0.003,0.046),v(0.018,-0.056,0.046),0.003)
+    prDisc(s, mut w, 0xe73123, 0.0,-0.008,0.046, 0.014,0.007)
+    let key = prMesh(mut w, "beer.prop.clock.key", || {
+        let m = bxr.geo.cylinder(0.006,0.020,10)
+        let looped = bxr.geo.torus(0.013,0.004,12,6)
+        for d in [-1.0f32,1.0] {
+            m.append(looped, math.Transform.from_translation(v(0.014 * d,-0.011,0.0)))
+        }
+        move m
+    })
+    let wind = s.part(mut w, key, s.paint, 0xe49c1e, v(0.0,-0.008,-0.039), math.Vec3.ONE)
+    w.set_rot(wind, math.Quat.from_rotation_z(-0.39).mul(math.Quat.from_rotation_x(std.f32.HALF_PI)))
+}

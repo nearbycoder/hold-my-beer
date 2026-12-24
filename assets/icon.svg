@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 128 128" fill="#161317" stroke-linecap="round" stroke-linejoin="round">
+  <title>Hold My Beer</title>
+  <defs>
+    <path id="cup" d="M-50-32H50L40 46Q39 53 30 54Q0 60-31 54Q-39 53-40 46Z"/>
+    <path id="suds" d="M-46-13C-56-17-55-31-46-35C-48-46-35-53-26-48C-20-60-3-60 4-52C14-62 30-55 31-48C45-51 53-42 50-33C58-26 54-15 46-14V-1C46 8 34 9 34-1L33-13Q23-10 18-17L-30-12Q-37-7-46-13Z"/>
+    <g id="silhouette">
+      <use xlink:href="#cup"/>
+      <use xlink:href="#suds"/>
+    </g>
+  </defs>
+  <g transform="translate(68 64) rotate(-12) scale(.944)">
+    <use xlink:href="#silhouette" fill="#fff2d4" stroke="#fff2d4" stroke-width="13"/>
+    <use xlink:href="#cup" fill="#ffb518" stroke="#161317" stroke-width="6"/>
+    <path fill="#ed740c" d="M31-15L44-14L37 45Q32 54 7 52Q27 39 31-15Z"/>
+    <path fill="#fff2d4" d="M-42-10L-36-9L-33 17L-39 11ZM-34 45Q0 50 34 45Q33 50 27 51Q0 56-27 51Q-33 50-34 45Z"/>
+    <use xlink:href="#suds" fill="#fff2d4" stroke="#161317" stroke-width="6"/>
+    <path d="M-42-24Q-41-36-25-38C-17-39-17-30-24-30Q-35-30-42-24ZM-8-37C-9-45 18-46 27-30Q12-37-2-33Q-7-32-8-37Z"/>
+    <path d="M-25-43Q-19-52-12-47Q-18-47-25-43ZM34-41Q44-42 44-34Q40-40 34-41Z" fill="#ed740c"/>
+    <g transform="translate(-1 -3) scale(.93)">
+      <g fill="#fffdf1" stroke="#161317" stroke-width="5.5">
+        <path d="M-18-22C-3-26 2-11-1 5C-3 18-18 21-26 11C-36-1-32-19-18-22Z"/>
+        <path d="M10-26C32-29 38 11 16 15C-9 21-14-23 10-26Z"/>
+      </g>
+      <path d="M-19-4L-26-8C-25-20-11-19-11-6C-11 9-24 12-26 0ZM8-7L0-12C2-23 17-22 17-8C17 7 1 9 0-3Z"/>
+    </g>
+    <path d="M-31 37Q-28 17-10 17Q4 19 15 16C30 11 34 44 19 41Q-1 33-22 42Q-31 45-31 37Z"/>
+    <path fill="#fffdf1" d="M-25 36Q-22 21-11 22Q1 25 17 20Q22 19 23 34Q2 28-25 36Z"/>
+    <path d="M-15 20H-11L-10 36H-14ZM4 21H8L10 34H6Z"/>
+  </g>
+</svg>

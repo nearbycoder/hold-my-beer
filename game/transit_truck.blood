@@ -1,0 +1,156 @@
+/// Four independent hubs, a sprung chassis and one very small driver.
+namespace beer
+
+priv fn tr_tyre(mut s: Stage, mut w: bxr.World, d: f32, z: f32) {
+    let axle = s.group(mut w, d * 1.574, 0.796, z)
+    s.animate(w, s.parent, 6, 1.0, 1.316, z)
+    let shoe = s.can(mut w, 0x211d31, 0.0, 0.0, 0.0, 1.412, 0.738, 1.412)
+    s.tilt(mut w, shoe, 0.0, 0.0, std.f32.HALF_PI)
+    for i in 0..14u64 {
+        let a = i.to_f32() * std.f32.TAU / 14.0
+        let (sn, cs) = std.f32.sin_cos(a)
+        let tread = s.box(mut w, 0x393347, 0.0, 0.705 * cs, 0.705 * sn, 0.793, 0.157, 0.181)
+        w.set_rot(tread, math.Quat.from_rotation_x(a).mul(math.Quat.from_rotation_y(if i % 2 == 0 { 0.185 } else { -0.185 })))
+    }
+    let face = s.group(mut w, d * 0.387, 0.0, 0.0)
+    s.tilt(mut w, s.parent, 0.0, d * std.f32.HALF_PI, 0.0)
+    tr_rim(mut s, mut w, 0x342a3d, 0.0, 0.0, -0.023, 1.214, 1.128, 1.214)
+    tr_disk(mut s, mut w, 0xe63935, 0.0, 0.0, 0.011, 0.962, 0.096, 0.962)
+    tr_rim(mut s, mut w, 0xff9c1c, 0.0, 0.0, 0.061, 0.863, 1.09, 0.863)
+    tr_disk(mut s, mut w, 0x302439, 0.0, 0.0, 0.073, 0.622, 0.068, 0.622)
+    tr_disk(mut s, mut w, 0xb3b1b8, 0.0, 0.0, 0.104, 0.273, 0.151, 0.273)
+    for i in 0..6u64 {
+        let (sn, cs) = std.f32.sin_cos(i.to_f32() * std.f32.TAU / 6.0)
+        tr_disk(mut s, mut w, 0xfebb3d, sn * 0.219, cs * 0.219, 0.116, 0.072, 0.045, 0.072)
+    }
+    s.parent = face
+    s.parent = axle
+}
+
+priv fn tr_helmet(mut s: Stage, mut w: bxr.World) {
+    let pilot = s.group(mut w, 0.027, 2.034, 0.139)
+    s.animate(w, s.parent, 5, 0.168, 4.547, 0.5)
+    let _ = s.ball(mut w, 0xe63c26, 0.0, 0.0, 0.0, 0.52, 0.55, 0.487)
+    let _ = s.ball(mut w, 0xffd437, 0.0, 0.003, 0.0, 0.178, 0.568, 0.498)
+    let _ = tr_soft(s, mut w, 0x22213c, 0.0, 0.015, 0.158, 0.493, 0.241, 0.229)
+    for d in [-1.0f32, 1.0] {
+        let _ = s.bulb(mut w, 0xfdf2d2, d * 0.089, 0.035, 0.274, 0.061, 0.088, 0.029)
+        let _ = s.ball(mut w, 0xd13928, 0.319 * d, -0.21, 0.304, 0.187, 0.166, 0.174)
+    }
+    s.parent = pilot
+}
+
+priv fn tr_fender(mut s: Stage, mut w: bxr.World) {
+    let _ = tr_soft(s, mut w, 0xd83c23, 0.0, 1.474, -0.176, 2.055, 0.543, 3.084)
+    let _ = tr_soft(s, mut w, 0xf64b28, 0.0, 1.564, 0.994, 2.261, 0.574, 1.384)
+    let _ = tr_soft(s, mut w, 0x4b2036, 0.0, 1.476, 1.677, 1.16, 0.536, 0.167)
+    let _ = s.box(mut w, 0x201e32, 0.0, 1.48, 1.757, 1.073, 0.387, 0.083)
+    for i in 0..7u64 {
+        let x = (i.to_f32() - 3.0) * 0.139
+        tr_spike(mut s, mut w, 0xffffcd, v(x, 1.662, 1.804), v(x, 1.489, 1.831), 0.144)
+        tr_spike(mut s, mut w, 0xffdcae, v(x, 1.295, 1.807), v(x, 1.423, 1.831), 0.137)
+    }
+    let _ = tr_soft(s, mut w, 0xc8c2bd, 0.0, 1.163, 1.717, 2.124, 0.184, 0.295)
+    let _ = s.box(mut w, 0xffb83b, 0.0, 1.164, 1.867, 0.526, 0.18, 0.047)
+    let _ = s.sign(mut w, "SIP 1", 0x312438, 0.0, 1.159, 1.899, 0.087)
+    let _ = tr_soft(s, mut w, 0x552237, 0.0, 2.01, -0.614, 1.664, 0.714, 0.148)
+    let _ = tr_soft(s, mut w, 0xee4426, 0.0, 2.442, -0.116, 1.972, 0.171, 1.43)
+    let _ = s.box(mut w, 0x252032, 0.0, 2.559, 0.416, 1.585, 0.136, 0.157)
+    for i in 0..7u64 {
+        let _ = s.bulb(mut w, 0xffc83e, -0.657 + i.to_f32() * 0.219, 2.578, 0.483, 0.171, 0.153, 0.138)
+    }
+    tr_helmet(mut s, mut w)
+    for d in [-1.0f32, 1.0] {
+        let _ = s.box(mut w, 0xffbc22, 0.109 * d, 1.853, 0.899, 0.152, 0.034, 1.23)
+        tr_beam(mut s, mut w, 0x452035, v(0.849 * d, 1.737, 0.647), v(0.777 * d, 2.372, 0.424), 0.152)
+        let _ = s.box(mut w, 0xab2332, 0.813 * d, 2.025, -0.627, 0.181, 0.678, 0.233)
+        let _ = s.box(mut w, 0xffb435, d * 1.044, 1.614, -0.521, 0.064, 0.105, 2.204)
+        let brow = tr_soft(s, mut w, 0x43223a, d * 0.812, 1.552, 1.673, 0.521, 0.266, 0.117)
+        s.tilt(mut w, brow, 0.0, 0.0, d * 0.245)
+        let eye = s.lamp(mut w, 0xffd958, d * 0.812, 1.54, 1.741, 0.412, 0.124, 0.047)
+        s.tilt(mut w, eye, 0.0, 0.0, d * 0.245)
+        let _ = s.can(mut w, 0x3e3f58, 0.941 * d, 2.086, -0.885, 0.241, 1.307, 0.24)
+        let _ = s.can(mut w, 0x99a4b6, 0.941 * d, 2.448, -0.885, 0.263, 0.452, 0.263)
+        let _ = s.ring(mut w, 0xb2bfce, 0.941 * d, 2.736, -0.885, 0.281, 0.427, 0.282)
+        for i in 0..3u64 {
+            let puff = s.ball(mut w, 0x89758a, (0.952 + 0.157 * i.to_f32()) * d, 3.321, -0.991 - 0.21 * i.to_f32(), 0.311, 0.412, 0.414)
+            s.animate(w, puff, 11, 0.608, -2.092, i.to_f32() * 2.094 + d)
+        }
+    }
+}
+
+priv fn tr_arena(mut s: Stage, mut w: bxr.World) {
+    let _ = s.box(mut w, 0x9e5030, 0.0, -0.145, -2.41, 31.2, 0.289, 26.5)
+    let _ = s.box(mut w, 0x311c40, 0.0, 1.403, -10.426, 19.616, 2.838, 0.371)
+    for d in [-1.0f32, 1.0] {
+        tr_gallery(mut s, mut w, d * 4.143, 1.602, -9.113, 12, false)
+        let _ = s.box(mut w, 0x422038, d * 8.412, 0.927, -1.771, 0.383, 1.881, 16.668)
+        let _ = s.box(mut w, 0x2b1a39, d * 6.726, 3.095, -9.996, 2.733, 1.292, 0.496)
+        let _ = s.sign(mut w, if d < 0.0 { "TRUCK" } else { "YEAH!" }, 0xffc435, d * 6.724, 3.113, -9.72, 0.322)
+        for i in 0..3u64 {
+            let x = d * (5.069 + 1.917 * i.to_f32())
+            let z = -9.284 + i.to_f32() * 3.702
+            let _ = s.can(mut w, 0x242442, x, 2.105, z, 0.158, 4.23, 0.158)
+            let lamp = s.group(mut w, x, 4.097, z)
+            s.tilt(mut w, s.parent, 0.211, -d * 0.738, 0.0)
+            let _ = s.box(mut w, 0x241734, 0.0, 0.0, 0.0, 2.155, 1.021, 0.243)
+            for j in 0..8u64 {
+                let _ = s.lamp(mut w, if j % 2 == 0 { 0xffc958 } else { 0xfbf5db }, -0.749 + 0.501 * (j % 4).to_f32(), -0.236 + 0.481 * (j / 4).to_f32(), 0.139, 0.409, 0.368, 0.064)
+            }
+            s.parent = lamp
+        }
+        for i in 0..9u64 {
+            let _ = tr_soft(s, mut w, if i % 2 == 0 { 0xde2735 } else { 0xf0d7b8 }, d * (0.512 + i.to_f32() * 1.024), 0.411, -8.364, 1.012, 0.831, 0.514)
+        }
+        // One already-flattened sedan on each side of the dirt lane.
+        let car = s.group(mut w, 3.741 * d, 0.356, -4.463)
+        s.tilt(mut w, s.parent, 0.0, -d * 0.712, 0.0)
+        let _ = tr_soft(s, mut w, if d < 0.0 { 0x1aa8b6 } else { 0xffc12e }, 0.0, 0.0, 0.0, 2.775, 0.459, 1.39)
+        let _ = tr_soft(s, mut w, 0x212d4c, -0.081, 0.279, 0.0, 1.628, 0.19, 1.291)
+        let roof = s.box(mut w, 0x835048, -0.113, 0.423, 0.035, 1.579, 0.119, 1.428)
+        s.tilt(mut w, roof, 0.123, -0.062, 0.061)
+        for a in [-1.0f32, 1.0] {
+            tr_disk(mut s, mut w, 0x242034, a * 0.915, -0.112, 0.663, 0.536, 0.136, 0.445)
+            tr_disk(mut s, mut w, 0x828c9d, a * 0.915, -0.112, 0.748, 0.273, 0.05, 0.204)
+        }
+        s.parent = car
+    }
+    let _ = tr_soft(s, mut w, 0xb2223b, 0.0, 3.974, -9.792, 7.411, 1.27, 0.379)
+    let _ = tr_soft(s, mut w, 0x402042, 0.0, 3.974, -9.572, 7.173, 1.044, 0.169)
+    let _ = s.sign(mut w, "MUD & THUNDER", 0xffc62e, 0.0, 3.98, -9.469, 0.381)
+    for d in [-1.0f32, 1.0] { tr_star(mut s, mut w, 0xfbbc25, 3.064 * d, 3.974, -9.399, 0.411) }
+}
+
+fn tr_truck(mut s: Stage, mut w: bxr.World) {
+    s.sky(mut w, 0x161941, 0x934474, 0x62322f)
+    tr_arena(mut s, mut w)
+    let truck = s.group(mut w, 0.06, 0.0, -5.377)
+    s.tilt(mut w, s.parent, 0.0, -0.542, 0.0)
+    for z in [-1.051f32, 1.051] {
+        tr_rod(mut s, mut w, 0x432838, v(-1.607, 0.796, z), v(1.607, 0.796, z), 0.169)
+        let _ = s.ball(mut w, 0x222037, 0.0, 0.795, z, 0.576, 0.422, 0.389)
+        for d in [-1.0f32, 1.0] {
+            tr_tyre(mut s, mut w, d, z)
+            tr_rod(mut s, mut w, 0xf4b328, v(d * 0.781, 0.784, z), v(d * 0.22, 1.423, z), 0.104)
+            let _ = s.can(mut w, 0x7598ab, d * 0.637, 1.047, z, 0.131, 0.721, 0.131)
+            for i in 0..4u64 {
+                let _ = s.ring(mut w, 0xf6ad1f, d * 0.637, 0.917 + 0.086 * i.to_f32(), z, 0.24, 0.482, 0.24)
+            }
+        }
+    }
+    let bounce = s.group(mut w, 0.0, 0.0, 0.0)
+    s.animate(w, s.parent, 0, 0.087, 2.944, 0.63)
+    tr_fender(mut s, mut w)
+    s.parent = bounce
+    // Tyre prints and the little clods of clay ejected by the front pair.
+    for d in [-1.0f32, 1.0] {
+        for i in 0..12u64 {
+            let k = i.to_f32()
+            let rut = s.box(mut w, 0x763929, d * 1.574, 0.013, -1.227 - k * 0.332, 0.81, 0.03, 0.188)
+            s.tilt(mut w, rut, 0.0, if i % 2 == 0 { 0.166 } else { -0.166 }, 0.0)
+            let mud = s.ball(mut w, if i % 2 == 0 { 0x743c28 } else { 0xd7782c }, (1.843 + k * 0.071) * d, 0.392, 0.31 + std.f32.cos(k * 4.712), 0.113, 0.156, 0.143)
+            s.animate(w, mud, 0, 0.255 + 0.057 * std.f32.sin(k), 4.331, k * 2.516)
+        }
+    }
+    s.parent = truck
+}

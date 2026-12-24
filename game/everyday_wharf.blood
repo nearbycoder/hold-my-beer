@@ -1,0 +1,191 @@
+/// A morning at the docks. The gull knows exactly where the catch lands.
+namespace beer
+
+priv fn edFish(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, size: f32, color: u32, angle: f32) {
+    let old = s.group(mut w, x,y,z)
+    s.tilt(mut w, s.parent, 0.0,0.0,angle)
+    w.set_scale(s.parent, math.Vec3.splat(size))
+    let _ = s.ball(mut w, color, 0.0,0.0,0.0, 0.733,0.329,0.242)
+    let _ = s.ball(mut w, 0xb4dede, 0.047,-0.067,0.004, 0.553,0.187,0.235)
+    let tail = s.cone(mut w, color, -0.348,0.0,0.0, 0.327,0.267,0.082)
+    s.tilt(mut w, tail, 0.0,0.0,-1.571)
+    let fin = s.cone(mut w, color, -0.015,0.142,0.0, 0.216,0.167,0.075)
+    s.tilt(mut w, fin, 0.0,0.0,0.316)
+    let _ = s.ball(mut w, 0xfff7d4, 0.204,0.053,0.089, 0.12,0.115,0.07)
+    let _ = s.ball(mut w, 0x15132b, 0.225,0.059,0.118, 0.053,0.068,0.036)
+    let _ = s.ball(mut w, 0xf4945a, 0.336,-0.018,0.025, 0.089,0.085,0.103)
+    edLock(mut s, mut w, 0x264869, -0.04,-0.019,0.111, 0.153,0.051,0.042,0.422)
+    s.parent = old
+}
+
+priv fn edGull(mut s: Stage, mut w: bxr.World) {
+    let old = s.group(mut w, 1.311,1.77,-3.351)
+    s.tilt(mut w, s.parent, 0.0,-0.26,-0.128)
+    s.animate(w, s.parent, 0, 0.088, 2.53, 1.442)
+    let _ = s.ball(mut w, 0xffefd3, 0.0,-0.168,-0.17, 0.506,0.419,0.781)
+    let _ = s.ball(mut w, 0xfff4d8, 0.0,0.0,0.106, 0.477,0.438,0.445)
+    for d in [-1.0f32,1.0] {
+        let _ = s.ball(mut w, 0xffba33, d * 0.104,0.049,0.292, 0.143,0.16,0.094)
+        let _ = s.ball(mut w, 0x211b34, d * 0.093,0.042,0.331, 0.079,0.097,0.053)
+        edSlant(mut s, mut w, 0x3c2e41, d * 0.111,0.135,0.272, 0.153,0.031,0.045,d * 0.292)
+        let body = s.group(mut w, d * 0.192,-0.121,-0.128)
+        s.animate(w, s.parent, 5, d * 0.407, 4.967, 0.0)
+        edLock(mut s, mut w, 0xf7f2d9, d * 0.291,0.089,0.0, 0.766,0.179,0.428,d * 0.313)
+        edLock(mut s, mut w, 0x324965, d * 0.773,0.186,-0.074, 0.498,0.111,0.279,-d * 0.136)
+        s.parent = body
+        edRod(mut s, mut w, 0xff9810, v(d * 0.125,-0.233,-0.207),v(d * 0.16,-0.443,-0.163),0.037)
+        let _ = s.ball(mut w, 0xff9810, d * 0.162,-0.448,-0.128, 0.103,0.056,0.157)
+    }
+    let beak = s.cone(mut w, 0xff9918, 0.0,-0.037,0.392, 0.176,0.328,0.147)
+    s.tilt(mut w, beak, 1.82,0.0,0.0)
+    edFish(mut s, mut w, 0.007,-0.199,0.477,0.715,0x08758a,0.18)
+    s.parent = old
+}
+
+priv fn edCatch(mut s: Stage, mut w: bxr.World, d: f32) {
+    let old = s.group(mut w, d * 1.708,0.0,-2.853)
+    s.tilt(mut w, s.parent, 0.0,-d * 0.27,0.0)
+    let _ = s.box(mut w, 0x542525, 0.0,0.444,0.0, 1.895,0.825,1.119)
+    for k in 0..4u64 {
+        let _ = s.box(mut w, if k % 2 == 0 { 0x98502a } else { 0x884326 }, 0.0,0.161 + k.to_f32() * 0.232,0.0, 1.97,0.204,1.163)
+    }
+    for p in [-1.0f32,1.0] {
+        let _ = s.box(mut w, 0x542126, p * 0.902,0.506,0.0, 0.157,1.011,1.212)
+        let _ = s.box(mut w, 0xb78f59, 0.0,0.954,p * 0.569, 2.065,0.084,0.138)
+    }
+    let _ = s.box(mut w, 0xa3d3d1, 0.0,0.946,0.0, 1.828,0.101,1.091)
+    for i in 0..11u64 {
+        let chip = s.box(mut w, 0xd4f2dc, (i.to_f32() - 5.0) * 0.155,1.007,0.362, 0.136,0.117,0.132)
+        s.tilt(mut w, chip, 0.195,i.to_f32(),0.346)
+    }
+    for j in 0..3u64 {
+        let color: u32 = if j % 2 == 0 { if d > 0.0 { 0x23458f } else { 0x0b657e } } else { 0xc93d2c }
+        edFish(mut s, mut w, -0.416,1.129,-0.269 + j.to_f32() * 0.308,0.907,color,0.034)
+        edFish(mut s, mut w, 0.371,1.124,-0.269 + j.to_f32() * 0.308,0.854,color,-0.067)
+    }
+    let _ = s.box(mut w, 0x174359, 0.0,0.604,0.626, 1.049,0.473,0.059)
+    let _ = s.sign(mut w, if d < 0.0 { "COD  5" } else { "TUNA  7" }, 0xffe9ab, 0.0,0.604,0.671, 0.128)
+    s.parent = old
+}
+
+priv fn edHarbor(mut s: Stage, mut w: bxr.World) {
+    let _ = s.box(mut w, 0x095081, 0.0,-0.657,0.0, 108.0,0.214,108.0)
+    let _ = s.bulb(mut w, 0xffbe42, -1.083,4.064,-14.135, 1.589,1.589,1.589)
+    for i in 0..38u64 {
+        let x = (i.to_f32() - 18.5) * 0.676
+        let z = -5.523 - ((i * 13) % 33).to_f32() * 0.329
+        let ripple = s.box(mut w, if i % 3 == 0 { 0xafd8bc } else { 0x15879c }, x,-0.529,z, 1.141,0.019,0.121)
+        s.animate(w, ripple, 1, 0.375, 0.834, x)
+    }
+    for i in 0..7u64 {
+        let x = (i.to_f32() - 3.0) * 6.178
+        let _ = s.ball(mut w, 0x287167, x,-0.378,-21.201, 8.312,2.017 + (i % 3).to_f32() * 1.149,5.672)
+        if i % 2 == 0 { edCloud(mut s, mut w, x,4.558,-18.788,1.241) }
+    }
+    let _ = s.ball(mut w, 0x385d6b, 9.909,-0.33,-12.556, 5.431,1.724,4.222)
+    for i in 0..5u64 {
+        let color: u32 = if i % 2 == 0 { 0xffe3bd } else { 0xc31c2e }
+        let width = 1.026 - i.to_f32() * 0.087
+        let _ = s.can(mut w, color, 9.909,0.599 + i.to_f32() * 0.621,-12.556, width,0.637,width)
+    }
+    let _ = s.can(mut w, 0x213c50, 9.909,3.415,-12.556, 1.125,0.121,1.123)
+    let _ = s.bulb(mut w, 0xffbb21, 9.909,3.749,-12.556, 0.598,0.712,0.607)
+    let _ = s.cone(mut w, 0xc31c25, 9.909,4.231,-12.556, 1.037,0.452,1.039)
+    let old = s.group(mut w, -0.049,0.082,-9.682)
+    s.animate(w, s.parent, 5, 0.068, 1.341, 0.991)
+    let _ = s.ball(mut w, 0x0c334e, 0.0,-0.117,0.0, 4.221,1.251,1.256)
+    let _ = s.box(mut w, 0xce2b25, 0.0,0.278,0.0, 3.88,0.287,1.192)
+    let _ = s.box(mut w, 0xffc24a, 0.0,0.436,0.0, 3.965,0.107,1.256)
+    let _ = s.box(mut w, 0xfedca2, 0.271,0.908,0.0, 1.623,0.877,0.958)
+    for i in 0..3u64 {
+        let _ = s.box(mut w, 0x173d5b, -0.246 + i.to_f32() * 0.515,0.984,0.5, 0.412,0.455,0.062)
+    }
+    let _ = s.box(mut w, 0xac252e, 0.271,1.363,0.0, 1.791,0.104,1.066)
+    let _ = s.can(mut w, 0x4a3541, -0.994,1.456,0.0, 0.072,2.108,0.072)
+    edBeam(mut s, mut w, 0x30243e, v(-1.828,0.465,0.0),v(-0.994,2.402,0.0),0.028)
+    edBeam(mut s, mut w, 0x30243e, v(1.292,0.465,0.0),v(-0.994,2.402,0.0),0.028)
+    let _ = s.box(mut w, 0xff5925, -0.619,2.313,0.0, 0.731,0.341,0.046)
+    for x in [-1.254f32,-0.61,1.129] {
+        edHoop(mut s, mut w, 0x271829, x,0.174,0.623, 0.476,0.476)
+    }
+    s.parent = old
+}
+
+fn edWharf(mut s: Stage, mut w: bxr.World) {
+    s.sky(mut w, 0x22549d,0xd68c6b,0x15355b)
+    edHarbor(mut s, mut w)
+    edBoathouse(mut s, mut w)
+    let _ = s.box(mut w, 0x4c2724, 0.0,-0.218,-0.127, 8.543,0.38,10.558)
+    for i in 0..27u64 {
+        let wood: u32 = if i % 3 == 0 { 0x90462a } else if i % 3 == 1 { 0x763825 } else { 0x85482f }
+        let _ = s.box(mut w, wood, (i.to_f32() - 13.0) * 0.315,0.0,-0.127, 0.301,0.064,10.558)
+    }
+    for d in [-1.0f32,1.0] {
+        for i in 0..5u64 {
+            let z = i.to_f32() * 2.411 - 4.866
+            let _ = s.can(mut w, 0x4b2924, d * 4.166,0.234,z, 0.314,1.623,0.315)
+            let _ = s.can(mut w, 0xd6aa73, d * 4.166,0.822,z, 0.339,0.131,0.339)
+            if i < 4 { edRod(mut s, mut w, 0xbaa078, v(d * 4.166,0.805,z),v(d * 4.166,0.805,z + 2.411),0.051) }
+        }
+        edCatch(mut s, mut w, d)
+    }
+    for d in [-1.0f32,1.0] {
+        let _ = s.can(mut w, 0x68382a, -2.255 + d * 1.211,1.313,-3.907, 0.092,2.617,0.093)
+    }
+    for i in 0..9u64 {
+        let x = -2.026 + (i.to_f32() - 4.0) * 0.354
+        let color: u32 = if i % 2 == 0 { 0xb10f29 } else { 0xffdfb3 }
+        let stripe = s.box(mut w, color, x,2.769,-3.957, 0.354,0.089,1.524)
+        s.tilt(mut w, stripe, 0.211,0.0,0.0)
+        let _ = s.ball(mut w, color, x,2.583,-3.229, 0.368,0.286,0.116)
+    }
+    let _ = s.box(mut w, 0x113954, -1.799,2.278,-3.292, 1.526,0.337,0.059)
+    let _ = s.sign(mut w, "FRESH!", 0xffe5a4, -1.799,2.278,-3.251, 0.201)
+    edActor(mut s, mut w, -1.577,1.641,-3.617,0.356,EdGuest {
+        style: .Beanie, face: .Yell, dress: .Apron, shirt: 0x0b516c, trim: 0xf49c14, size: 1.022
+        skin: 0xb66942, nose: 0x95331f, hair: 0x482331, right: v(0.478,-0.128,0.166), left: v(-0.449,0.09,0.092)
+    })
+    for i in 0..5u64 {
+        let width = 0.41 + i.to_f32() * 0.052
+        let _ = s.ring(mut w, 0xd4a459, 1.758,0.063 + i.to_f32() * 0.048,-1.833, width,0.574,width)
+    }
+    edGull(mut s, mut w)
+    let leap = s.group(mut w, -0.601,1.543,-2.681)
+    s.animate(w, s.parent, 0, 0.235, 2.497, 0.854)
+    let _ = s.group(mut w, 0.0,0.0,0.0)
+    s.animate(w, s.parent, 5, 0.277, 3.406, 0.01)
+    edFish(mut s, mut w, 0.0,0.0,0.0,0.739,0xdb4823,0.398)
+    s.parent = leap
+}
+
+priv fn edBoathouse(mut s: Stage, mut w: bxr.World) {
+    let old = edBehind(mut s, mut w, 5.129)
+    let _ = s.box(mut w, 0x21647c, 0.0,1.689,-0.465, 5.703,3.361,1.459)
+    let _ = s.box(mut w, 0x651e27, 0.0,3.438,-0.343, 6.238,0.262,2.136)
+    for i in 0..17u64 {
+        let _ = s.box(mut w, 0x164558, (i.to_f32() - 8.0) * 0.34,1.679,0.284, 0.036,3.316,0.036)
+    }
+    for d in [-1.0f32,1.0] {
+        let x = d * 1.998
+        let _ = s.box(mut w, 0xedc883, x,1.849,0.341, 1.262,1.416,0.08)
+        let _ = s.lamp(mut w, 0x124774, x,1.849,0.396, 1.129,1.282,0.051)
+        let _ = s.box(mut w, 0xe7cd81, x,1.849,0.442, 1.144,0.053,0.044)
+        let _ = s.box(mut w, 0xe7cd81, x,1.849,0.442, 0.052,1.328,0.044)
+        let _ = s.box(mut w, 0x913624, d * 0.553,1.261,0.369, 1.083,2.449,0.102)
+        for p in [-1.0f32,1.0] {
+            edBeam(mut s, mut w, 0xec9d43, v(d * (0.55 - p * 0.444),0.232,0.441),v(d * (0.55 + p * 0.444),2.196,0.441),0.067)
+            let _ = s.can(mut w, 0x4b2821, x + p * 0.289,0.437,0.946, 0.521,0.874,0.523)
+            for y in [0.161f32,0.644] {
+                let _ = s.can(mut w, 0xb07345, x + p * 0.289,y,0.946, 0.56,0.072,0.559)
+            }
+        }
+        edHoop(mut s, mut w, 0xe63623, x,1.863,0.539, 1.038,1.038)
+        for a in [-1.0f32,1.0] {
+            let _ = s.box(mut w, 0xffedbb, x + a * 0.466,1.863,0.547, 0.128,0.217,0.116)
+            let _ = s.box(mut w, 0xffedbb, x,1.863 + a * 0.466,0.547, 0.218,0.126,0.116)
+        }
+    }
+    let _ = s.box(mut w, 0x123144, 0.0,2.822,0.409, 3.286,0.596,0.178)
+    let _ = s.sign(mut w, "PIER  7", 0xffdb89, 0.0,2.824,0.536, 0.314)
+    s.parent = old
+}

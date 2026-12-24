@@ -1,0 +1,204 @@
+/// Competing free-hand objectives share the same control in flat mode.
+/// In XR their contact volumes and aim points are reachable while seated.
+namespace beer
+
+fn Run.new_target(mut a: Run) {
+    a.work.side = -a.work.side
+    a.work.cursor += 1
+    let s = a.work.side.to_f32()
+    a.work.target = v(s*(if a.work.cursor%2 == 0 { 0.205 } else { 0.164 }),1.31,-0.56)
+    a.work.dwell = 0.0
+    a.work.cooldown = 0.64
+    a.work.beam = 0.32
+    a.sound |= S_DING
+    a.pulse = 0.2
+    a.tally.streak(47)
+}
+
+fn Run.use_hands(mut a: Run,r: Rules,p: Pilot,pad: Pad,dt: f32) {
+    let off = 1-p.selected
+    let other = p.palms[off.to_u64()]
+    let main = p.palms[p.selected.to_u64()]
+    let holding = a.cups[0].owner < 2
+    let single = !r.mod(SOLO) && !r.pair()
+    let job = r.job
+    let act = pad.pressed(USE)
+    let beam = a.work.aim
+    let can = a.work.cooldown <= 0.0
+    let pick = pad.pressed(GRAB)
+    let catch_it = pad.pressed(TOSS) || (act && job == 7) || pick
+    let force_lend = a.director.fired == BOT && r.mod(INTERN)
+    if (pad.pressed(PASS) || (act && job == 6)) && single && holding && a.switch_cd <= 0.0 && !a.cups[1].active {
+        if !p.xr || (other.tracked && other.at.distance(a.cups[0].at) < 0.24*r.reach) {
+            a.cups[0].transfer(off)
+            a.tally.passed += 1
+            a.tally.streak(24)
+            a.switch_cd = 0.58
+            a.sound |= S_DING
+            a.note(6)
+        } else { a.note(17) }
+    }
+    if (pad.pressed(LEND) || (act && job == 8) || force_lend) && single && holding && a.switch_cd <= 0.0 {
+        a.cups[0].owner = ROBOT
+        a.cups[0].hang = 0.0
+        a.switch_cd = 1.6
+        a.work.hoot = 2.45
+        a.note(7)
+    } else if a.cups[0].owner == ROBOT && a.cups[0].hang > 1.65 {
+        if a.director.rng.roll() < (if r.mod(INTERN) { 0.70 } else { 0.23 }) {
+            a.cups[0].launch(v(side(p.selected)*0.63,1.72,0.6),v(0.4,0.0,0.53))
+            a.note(8)
+        } else {
+            a.cups[0].transfer(a.cups[0].last)
+            a.tally.robot += 1
+            a.tally.streak(55)
+            a.sound |= S_DING
+            a.note(9)
+        }
+    }
+    if a.director.fired == CATCH && !r.pair() && !r.mod(SOLO) {
+        a.cups[1] = Cup.new(a.cups[0].glass,r.recipe,off,true)
+        a.cups[1].at = v(0.19*side(off),2.14,-0.54)
+        a.cups[1].launch(v(-0.04*side(off),-0.04,0.0),v(0.05,0.12,0.05))
+        a.work.catch_time = 1.44
+        a.work.spare = 0.0
+        a.note(8)
+    }
+    if a.cups[1].active && !r.pair() {
+        let ready = a.cups[1].owner == LOOSE && a.cups[1].at.y < 1.935
+        let close = !p.xr || (other.tracked && other.at.distance(a.cups[1].at) < 0.27*r.reach)
+        if ready && (catch_it || (p.xr && other.squeeze)) && close {
+            a.cups[1].transfer(off)
+            a.cups[1].rescued = true
+            a.tally.caught += 1
+            a.tally.streak(92)
+            a.sound |= S_DING
+            a.work.spare = 2.65
+            a.work.catch_time = 0.0
+            a.note(10)
+        }
+        a.work.catch_time = std.f32.max(0.0,a.work.catch_time-dt)
+        a.work.spare = std.f32.max(0.0,a.work.spare-dt)
+        if a.work.catch_time == 0.0 && a.work.spare == 0.0 {
+            if a.cups[1].rescued && a.cups[1].liquid.pct() > 50.0 { a.tally.streak(72) }
+            a.cups[1].active = false
+        }
+    }
+    if a.cups[0].owner == LOOSE || a.cups[0].owner == PARKED {
+        let gap = main.at.distance(a.cups[0].at)
+        let eligible = !p.xr || gap < 0.27*r.reach
+        if eligible && (catch_it || act) && a.cups[0].hang > 0.105 {
+            if a.cups[0].owner == LOOSE {
+                a.tally.caught += 1
+                a.tally.juggled += 1
+                a.tally.streak(81)
+                a.note(10)
+            }
+            if a.work.hoot > 0.0 { a.tally.robot += 1; a.work.hoot = 0.0 }
+            a.cups[0].transfer(a.cups[0].last)
+            a.sound |= S_DING
+            a.catch_cd = 0.43
+        }
+    } else if holding && a.catch_cd <= 0.0 && !a.cups[1].active {
+        if pad.pressed(RELEASE) {
+            a.cups[0].launch(main.velocity,math.Vec3.ZERO)
+        } else if pad.pressed(TOSS) && !pick {
+            a.cups[0].launch(v(0.0,if r.orbit() { 0.39 } else { 2.35 },0.0),v(0.0,3.2,0.38))
+            a.note(8)
+        }
+    }
+    if !single { return }
+    if p.brace {
+        a.tally.brace += dt
+        a.work.lane += dt
+    } else { a.work.lane = 0.0 }
+    if p.guard && a.work.arm_rest <= 0.0 {
+        a.work.fatigue = sat(a.work.fatigue-0.38*dt)
+        if a.work.fatigue <= 0.0 { a.work.arm_rest = 0.94; a.note(11,0.9) }
+    } else { a.work.fatigue = sat(a.work.fatigue+dt*0.82) }
+    if a.work.carried != NONE && (act || (p.xr && other.up)) {
+        let i = a.work.carried.to_u64()
+        let point = if pad.aim_live { v(pad.aim.x*0.52,1.39+pad.aim.y*0.36,-1.26) } else { beam }
+        a.throw_at(i,a.danger[i].at,point)
+        a.note(12,0.6)
+        return
+    }
+    if job == 2 {
+        let gate = v(a.work.side.to_f32()*0.276,1.28,-0.62)
+        let in_reach = other.at.distance(gate) < 0.18 || aim_at(other.aim,gate.z).distance(gate) < 0.28
+        if act && can && (!p.xr || in_reach) {
+            a.work.open = !a.work.open
+            a.tally.gates += 1
+            a.new_target()
+            a.work.cooldown = 1.55
+            a.note(13)
+        } else if act && can { a.note(18) }
+    } else if job == 3 && act && can {
+        let direction = if pad.aim_live { pad.aim.x } else { a.cups[0].at.x }
+        if direction*a.work.side.to_f32() > 0.044 {
+            a.tally.repaired += 1
+            a.new_target()
+            a.note(14)
+        } else {
+            a.cups[0].liquid.kick(1.3,1.2)
+            a.note(15)
+        }
+    } else if job == 5 && act && can && !a.danger[11].live {
+        let point = if pad.aim_live { v(pad.aim.x*0.52,1.39+pad.aim.y*0.36,-1.26) }
+            else { v(std.f32.clamp(a.cups[0].at.x*1.61,-0.48,0.48),1.42,-1.26) }
+        a.throw_at(11,p.free,point)
+        a.note(12,0.52)
+    }
+}
+
+fn Run.objectives(mut a: Run,r: Rules,p: Pilot,pad: Pad,dt: f32) {
+    let done = a.tally.progress(r.job,a.pct(r)) >= r.quota
+    let s = a.work.side.to_f32()
+    a.work.aim = v(s*0.32,1.44+0.056*std.f32.sin(a.time*1.7),-1.26)
+    a.work.gate = mix(a.work.gate,if a.work.open { 1.0 } else { 0.0 },dt*5.0)
+    a.work.cooldown = std.f32.max(0.0,a.work.cooldown-dt)
+    a.work.target_hit = std.f32.max(0.0,a.work.target_hit-dt)
+    a.work.beam = std.f32.max(0.0,a.work.beam-dt)
+    a.work.arm_rest = std.f32.max(0.0,a.work.arm_rest-dt)
+    a.work.hoot = std.f32.max(0.0,a.work.hoot-dt)
+    a.work.toss = std.f32.max(0.0,a.work.toss-dt)
+    if a.director.fired == BOT { a.work.hoot = 2.35 }
+    a.use_hands(r,p,pad,dt)
+    if done || a.work.cooldown > 0.0 { return }
+    let spot = a.cups[0].at
+    if r.job == 4 || r.job == 11 {
+        let steer = r.job == 4
+        let tight = if steer { 0.122f32 } else { 0.096f32 }
+        let portable = if p.xr { 1.0f32 } else { std.f32.clamp(pad.aspect*0.96,0.54,1.0) }
+        a.work.target.x = s*portable*(0.189+0.034*std.f32.sin(a.time*1.3))
+        let stick = if p.xr { p.palms[p.selected.to_u64()].stick.x*0.26 } else { pad.position.x*0.24 }
+        let lateral = if steer && stick.abs() > 0.035 { stick } else { spot.x }
+        let near = (lateral-a.work.target.x).abs() < tight && (steer || ((spot.z+0.52).abs() < 0.235 && (spot.y-1.26).abs() < 0.265))
+        if near && a.cups[0].owner < 2 && a.cups[0].rot.mul_vec3(math.Vec3.Y).y > 0.78 {
+            a.work.dwell += dt
+            if a.work.dwell > (if steer { 0.56 } else { 0.73 }) {
+                if steer { a.tally.lanes += 1; a.note(16) }
+                else { a.tally.served += 1; a.note(19) }
+                a.new_target()
+            }
+        } else { a.work.dwell = std.f32.max(0.0,a.work.dwell-2.0*dt) }
+    }
+}
+
+test "a delivery requires stable contact, then the destination moves" {
+    let r = Rules { mode: DELIVERY,job: 11,quota: 3 }
+    let a = Run.new(r)
+    a.cups[0].at = a.work.target
+    for _ in 0..108u64 { a.objectives(r,Pilot {},Pad {},TICK) }
+    assert a.tally.served == 1 && a.work.target.x > 0.0
+}
+
+test "the off hand cycles the gate with a real cooldown" {
+    let r = Rules { job: 2 }
+    let a = Run.new(r)
+    let pad = Pad { hit: USE }
+    a.objectives(r,Pilot {},pad,TICK)
+    a.objectives(r,Pilot {},pad,TICK)
+    assert a.tally.gates == 1 && a.work.open
+}
+

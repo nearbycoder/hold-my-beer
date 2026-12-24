@@ -1,0 +1,188 @@
+/// Sports gear, tools, furniture and increasingly improbable projectiles.
+namespace beer
+
+fn prBowling(s: Stage, mut w: bxr.World) {
+    let ball = prMesh(mut w, "beer.prop.lacquer", || bxr.geo.sphere(0.5, 24, 14))
+    let _ = s.part(mut w, ball, s.paint, 0x5c2fa9, math.Vec3.ZERO, math.Vec3.splat(0.184))
+    for axis in [v(-0.25,0.39,0.90), v(0.23,0.47,0.87), v(0.16,-0.10,0.99)] {
+        let n = axis.normalize_or_zero()
+        let q = math.Quat.from_rotation_arc(math.Vec3.Y, n)
+        let rim = s.part(mut w, s.hoop, s.paint, 0x9e68e1, n.scale(0.0895), v(0.035,0.044,0.035))
+        let hole = s.part(mut w, s.drum, s.paint, 0x190e29, n.scale(0.090), v(0.029,0.006,0.029))
+        w.set_rot(rim, q)
+        w.set_rot(hole, q)
+    }
+    let shine = s.ball(mut w, 0xd8c6ff, -0.060,0.059,0.035, 0.043,0.012,0.014)
+    w.set_rot(shine, math.Quat.from_rotation_z(0.77))
+    let _ = prBead(s, mut w, 0xffefeb, v(-0.071,0.041,0.040), v(0.010,0.012,0.012))
+    for n in [v(-0.44,-0.32,0.84),v(-0.28,-0.62,0.73),v(0.44,-0.32,-0.84),v(0.28,-0.62,-0.73)] {
+        let normal = n.normalize_or_zero()
+        let width: f32 = if n.y < -0.5 { 0.019 } else { 0.033 }
+        let star = prStar(s, mut w, 0xffbf2f, normal.scale(0.0918), width)
+        w.set_rot(star, math.Quat.from_rotation_arc(math.Vec3.Z, normal))
+    }
+}
+
+fn prBoot(s: Stage, mut w: bxr.World) {
+    let _ = prSoft(s, mut w, 0x382032, -0.005,-0.052,0.0, 0.146,0.018,0.065)
+    let _ = prSoft(s, mut w, 0x28192b, 0.042,-0.064,0.0, 0.044,0.021,0.062)
+    let _ = s.ball(mut w, 0x994020, -0.014,-0.033,0.0, 0.145,0.056,0.073)
+    let _ = prSoft(s, mut w, 0xa54821, 0.027,0.010,0.0, 0.076,0.114,0.068)
+    let _ = s.can(mut w, 0x642431, 0.026,0.059,0.0, 0.088,0.023,0.078)
+    let _ = s.can(mut w, 0xffac29, 0.026,0.066,0.0, 0.089,0.006,0.079)
+    let _ = s.can(mut w, 0x341827, 0.026,0.071,0.0, 0.068,0.003,0.061)
+    let _ = prSoft(s, mut w, 0x542732, 0.023,-0.010,0.0, 0.084,0.015,0.073)
+    let _ = s.ball(mut w, 0xbd5d24, -0.060,-0.035,0.0, 0.057,0.046,0.065)
+    for d in [-1.0f32,1.0] {
+        let _ = prSoft(s, mut w, 0xc8702d, 0.029,0.064,0.036 * d, 0.020,0.038,0.010)
+        let _ = prStar(s, mut w, 0xffba2f, v(0.025,0.025,0.035 * d),0.043)
+        let _ = prBead(s, mut w, 0xffbf37, v(0.032,-0.010,0.037 * d), v(0.016,0.015,0.008))
+    }
+}
+
+fn prWrench(s: Stage, mut w: bxr.World) {
+    // Open jaw, with a deep hexagonal throat. The other end is a ring spanner.
+    let steel = prMesh(mut w, "beer.prop.spanner", || bxr.geo.extrude([
+        math.Vec2.new(-0.012,-0.057),math.Vec2.new(0.012,-0.057),
+        math.Vec2.new(0.014,0.019),math.Vec2.new(0.035,0.036),
+        math.Vec2.new(0.043,0.052),math.Vec2.new(0.043,0.067),
+        math.Vec2.new(0.029,0.086),math.Vec2.new(0.021,0.089),
+        math.Vec2.new(0.021,0.059),math.Vec2.new(0.0,0.046),
+        math.Vec2.new(-0.021,0.059),math.Vec2.new(-0.021,0.089),
+        math.Vec2.new(-0.029,0.086),math.Vec2.new(-0.043,0.067),
+        math.Vec2.new(-0.043,0.052),math.Vec2.new(-0.035,0.036),
+        math.Vec2.new(-0.014,0.019)
+    ], 0.022))
+    let _ = s.part(mut w, steel, s.paint, 0xb6cddc, math.Vec3.ZERO, math.Vec3.ONE)
+    let end = prMesh(mut w, "beer.prop.socket", || bxr.geo.lathe([
+        math.Vec2.new(0.013,-0.011),math.Vec2.new(0.022,-0.011),
+        math.Vec2.new(0.025,-0.008),math.Vec2.new(0.025,0.008),
+        math.Vec2.new(0.022,0.011),math.Vec2.new(0.013,0.011),
+        math.Vec2.new(0.013,-0.011)
+    ], 12))
+    let ring = s.part(mut w, end, s.paint, 0x859eaf, v(0.0,-0.072,0.0), math.Vec3.ONE)
+    s.tilt(mut w, ring, std.f32.HALF_PI,0.0,0.0)
+    let _ = prSoft(s, mut w, 0x374355, 0.0,-0.014,0.0, 0.037,0.081,0.032)
+    let _ = prSoft(s, mut w, 0xe72e26, 0.0,-0.014,0.0, 0.038,0.068,0.034)
+    for y in [-0.034f32,-0.022,-0.010,0.002] {
+        let tread = prSoft(s, mut w, 0x83202b, 0.0,y,0.0, 0.035,0.005,0.036)
+        s.tilt(mut w, tread, 0.0,0.0,0.16)
+    }
+    prDisc(s, mut w, 0x526378, 0.0,0.034,0.011, 0.018,0.004)
+    prDisc(s, mut w, 0xffae28, 0.0,0.034,0.013, 0.011,0.004)
+}
+
+fn prSaucer(s: Stage, mut w: bxr.World) {
+    let _ = s.ball(mut w, 0x6336ab, 0.0,-0.010,0.0, 0.183,0.056,0.183)
+    let _ = s.can(mut w, 0xffb332, 0.0,-0.009,0.0, 0.190,0.010,0.190)
+    let _ = s.can(mut w, 0x263151, 0.0,-0.035,0.0, 0.111,0.016,0.111)
+    let _ = s.bulb(mut w, 0x40eede, 0.0,-0.045,0.0, 0.088,0.021,0.088)
+    let _ = s.ring(mut w, 0x64cacd, 0.0,0.012,0.0, 0.120,0.15,0.120)
+    let _ = s.ball(mut w, 0x94df2a, 0.0,0.034,0.0, 0.096,0.081,0.089)
+    for d in [-1.0f32,1.0] {
+        prOval(s, mut w, 0x1d1740, d * 0.019,0.042,0.040, 0.018,0.032,0.012,-d * 0.52)
+        let _ = prBead(s, mut w, 0xa0ffef, v(d * 0.018,0.047,0.045), v(0.006,0.007,0.004),true)
+    }
+    let _ = prBead(s, mut w, 0x492137, v(0.0,0.026,0.044), v(0.014,0.008,0.005))
+    prRod(s, mut w, 0x508b26, v(0.0,0.070,0.0),v(-0.011,0.090,0.0),0.005)
+    let _ = prBead(s, mut w, 0xff4872, v(-0.011,0.090,0.0), v(0.014,0.014,0.014),true)
+    for i in 0..6u64 {
+        let (sn,cs) = std.f32.sin_cos(i.to_f32() * std.f32.TAU / 6.0)
+        let _ = prBead(s, mut w, 0x4bffed, v(sn * 0.092,-0.009,cs * 0.092), v(0.014,0.014,0.014),true)
+    }
+}
+
+fn prChair(s: Stage, mut w: bxr.World) {
+    let _ = prSoft(s, mut w, 0x81341b, 0.0,-0.014,0.0, 0.121,0.018,0.107)
+    let _ = prSoft(s, mut w, 0xcf1d40, 0.0,-0.002,0.003, 0.117,0.021,0.100)
+    for d in [-1.0f32,1.0] {
+        for end in [-1.0f32,1.0] {
+            prRod(s, mut w, 0x8c3d22, v(d * 0.043,-0.017,end * 0.037),v(d * 0.047,-0.067,end * 0.041),0.014)
+        }
+        prRod(s, mut w, 0xa45827, v(d * 0.045,-0.012,-0.041),v(d * 0.045,0.061,-0.043),0.014)
+        let _ = prBead(s, mut w, 0xffbc36, v(d * 0.045,0.065,-0.043), v(0.018,0.018,0.018))
+        let _ = s.box(mut w, 0xa95427, d * 0.045,-0.043,0.0, 0.009,0.009,0.080)
+        let _ = s.can(mut w, 0xa95427, d * 0.014,0.024,-0.043, 0.011,0.041,0.011)
+    }
+    let _ = prSoft(s, mut w, 0x7b3122, 0.0,0.054,-0.043, 0.100,0.036,0.020)
+    let _ = prSoft(s, mut w, 0xd22240, 0.0,0.054,-0.032, 0.074,0.027,0.010)
+    let _ = prStar(s, mut w, 0xffc74a, v(0.0,0.054,-0.0263), 0.023)
+}
+
+fn prFish(s: Stage, mut w: bxr.World) {
+    let _ = s.ball(mut w, 0x1daeaf, 0.011,0.002,0.0, 0.147,0.105,0.080)
+    let _ = s.ball(mut w, 0xffefb2, 0.016,-0.020,0.0, 0.126,0.070,0.072)
+    prOval(s, mut w, 0xf45031, -0.009,0.043,0.0, 0.054,0.047,0.022,-0.60)
+    for d in [-1.0f32,1.0] {
+        prOval(s, mut w, 0xff7431, -0.066,0.022 * d,0.0, 0.037,0.067,0.030,d * 0.65)
+        let _ = s.ball(mut w, 0xffffff, 0.048,0.017,0.029 * d, 0.040,0.042,0.021)
+        let _ = prBead(s, mut w, 0x1b203a, v(0.054,0.018,0.038 * d), v(0.020,0.025,0.010))
+        let _ = prBead(s, mut w, 0xffffff, v(0.058,0.023,0.043 * d), v(0.006,0.007,0.004),true)
+        prOval(s, mut w, 0x097280, -0.025,0.015,0.033 * d, 0.014,0.050,0.012,0.32)
+        prOval(s, mut w, 0x117684, -0.003,0.022,0.034 * d, 0.013,0.042,0.012,0.32)
+        prOval(s, mut w, 0x27dbbf, -0.006,-0.007,0.040 * d, 0.057,0.027,0.018,0.41)
+    }
+    let _ = s.ball(mut w, 0xff833d, 0.083,-0.004,0.0, 0.023,0.014,0.037)
+    let _ = s.ball(mut w, 0xf65136, 0.083,-0.016,0.0, 0.021,0.013,0.032)
+}
+
+fn prSkull(s: Stage, mut w: bxr.World) {
+    let _ = s.ball(mut w, 0xffe8be, 0.0,0.022,-0.006, 0.157,0.138,0.130)
+    let _ = prSoft(s, mut w, 0xffe8be, 0.0,-0.034,0.004, 0.103,0.054,0.090)
+    let _ = prSoft(s, mut w, 0x381932, 0.0,-0.060,0.017, 0.095,0.026,0.061)
+    for d in [-1.0f32,1.0] {
+        let _ = s.ball(mut w, 0xffe8be, d * 0.052,-0.020,0.022, 0.042,0.039,0.047)
+        prOval(s, mut w, 0x352039, 0.033 * d,0.016,0.049, 0.054,0.060,0.031,-d * 0.18)
+        let _ = prBead(s, mut w, 0x51d7af, v(0.033 * d - 0.004,0.017,0.064), v(0.009,0.012,0.005),true)
+        prOval(s, mut w, 0x382135, 0.005 * d,-0.018,0.050, 0.013,0.021,0.011,d * 0.33)
+    }
+    for i in 0..5u64 {
+        let x = (i.to_f32() - 2.0) * 0.019
+        let tooth: u32 = if i == 3 { 0xffac17 } else { 0xffebc8 }
+        let _ = prSoft(s, mut w, tooth, x,-0.058 + x.abs() * 0.1,0.043 - x.abs() * 0.24, 0.016,0.034,0.023)
+    }
+    let _ = prSoft(s, mut w, 0xf0c799, 0.0,-0.074,0.014, 0.090,0.018,0.060)
+    prOval(s, mut w, 0x955942, 0.006,0.068,0.042, 0.005,0.022,0.010,-0.49)
+    prOval(s, mut w, 0x955942, 0.003,0.056,0.050, 0.005,0.014,0.008,0.47)
+}
+
+// Keep the crater rim proud of the surrounding facets as the rock spins.
+fn prCrater(s: Stage, mut w: bxr.World, center: math.Vec3, axis: math.Vec3, radius: f32, size: f32, edge: u32, floor: u32) {
+    let n = axis.normalize_or_zero()
+    let q = math.Quat.from_rotation_arc(math.Vec3.Y, n)
+    let lip = prMesh(mut w, "beer.prop.crater", || bxr.geo.lathe([
+        math.Vec2.new(0.55,-0.25),math.Vec2.new(0.49,0.02),
+        math.Vec2.new(0.42,0.11),math.Vec2.new(0.35,0.12),
+        math.Vec2.new(0.30,0.01),math.Vec2.new(0.30,-0.08)
+    ], 10, 0.0).flat_shaded())
+    let rim = s.part(mut w, lip, s.paint, edge, center.add(n.scale(radius)), math.Vec3.splat(size))
+    let hollow = s.part(mut w, s.drum, s.paint, floor, center.add(n.scale(radius - 0.002)), v(size * 0.73,0.008,size * 0.73))
+    w.set_rot(rim, q)
+    w.set_rot(hollow, q)
+}
+
+fn prAsteroid(s: Stage, mut w: bxr.World) {
+    let rock = prMesh(mut w, "beer.prop.moon", || {
+        let m = bxr.geo.icosphere(0.079, 2)
+        for i in 0..m.vertex_count() {
+            let p = m.position(i)
+            let n = bxr.geo.value3(391, p.scale(51.0))
+            m.set_position(i, p.scale(0.96 + n * 0.046))
+        }
+        m.flat_shaded()
+    })
+    let at = v(0.0,-0.007,0.0)
+    let _ = s.part(mut w, rock, s.paint, 0x897991, at, math.Vec3.ONE)
+    for axis in [v(-0.39,0.32,0.86),v(0.42,-0.33,0.84),v(0.50,0.56,-0.67),v(-0.85,-0.30,-0.43)] {
+        let size: f32 = if axis.x < 0.0 { 0.048 } else { 0.032 }
+        prCrater(s, mut w, at, axis, 0.078, size, 0xb1a1ab, 0x433953)
+    }
+    for axis in [v(-0.35,-0.46,0.82),v(0.59,0.41,0.68),v(-0.03,0.72,-0.68)] {
+        let p = at.add(axis.normalize_or_zero().scale(0.074))
+        let _ = prBead(s, mut w, 0x635575, v(p.x,p.y,p.z), v(0.021,0.021,0.021))
+    }
+    // A tiny claim flag has survived the launch.
+    prRod(s, mut w, 0xffedb9, v(-0.024,0.050,0.0),v(-0.018,0.096,0.0),0.004)
+    let _ = s.box(mut w, 0xef2443, -0.003,0.087,0.0, 0.031,0.016,0.004)
+    let _ = prStar(s, mut w, 0xffdf54, v(0.0,0.087,0.002), 0.012)
+}

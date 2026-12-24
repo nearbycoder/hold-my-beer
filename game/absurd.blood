@@ -1,0 +1,117 @@
+/// Absurdity. The foam on the jousting lances turns up once more at the end of time.
+namespace beer
+
+fn absurd(mut s: Stage, mut w: bxr.World, id: u32) {
+    match id {
+        39 => absRex(mut s, mut w)
+        40 => absTourney(mut s, mut w)
+        41 => absMarket(mut s, mut w)
+        42 => absMonster(mut s, mut w)
+        43 => absSiege(mut s, mut w)
+        44 => absLaunch(mut s, mut w)
+        45 => absBelt(mut s, mut w)
+        46 => absStation(mut s, mut w)
+        47 => absClock(mut s, mut w)
+        48 => absTea(mut s, mut w)
+        49 => absDisco(mut s, mut w)
+        50 => absTrial(mut s, mut w)
+        51 => absLastCall(mut s, mut w)
+        _ => {}
+    }
+}
+
+// A world survives a change of location. Reuse the few special silhouettes
+// on return visits and let all their instances share stage materials.
+fn abMesh(mut w: bxr.World, key: str, make: || -> bxr.geo.Mesh) -> bxr.MeshId {
+    if w.find_mesh(key) is .Some(id) { return id }
+    let id = w.mesh(make())
+    w.name_mesh(id,key)
+    id
+}
+
+fn abPt(x: f32, y: f32) -> math.Vec2 { math.Vec2.new(x,y) }
+
+// Link bones and aim spines in parent-local coordinates. These keep the
+// same meshes and batches as all the other stages.
+fn Stage.abRod(s: Stage, mut w: bxr.World, c: u32, a: math.Vec3, b: math.Vec3, size: f32) {
+    let d = b.sub(a)
+    let e = s.part(mut w,s.drum,s.paint,c,a.lerp(b,0.5),v(size,d.length(),size))
+    w.set_rot(e, math.Quat.from_rotation_arc(math.Vec3.Y,d))
+}
+
+fn Stage.abTip(s: Stage, mut w: bxr.World, c: u32, a: math.Vec3, b: math.Vec3, size: f32, glow: bool = false) {
+    let d = b.sub(a)
+    let mat = if glow { s.neon } else { s.paint }
+    let e = s.part(mut w,s.tip,mat,c,a.lerp(b,0.5),v(size,d.length(),size))
+    w.set_rot(e,math.Quat.from_rotation_arc(math.Vec3.Y,d))
+}
+
+fn Stage.abOval(s: Stage, mut w: bxr.World, c: u32, a: math.Vec3, b: math.Vec3, size: f32, depth: f32) {
+    let d = b.sub(a)
+    let e = s.part(mut w,s.orb,s.paint,c,a.lerp(b,0.5),v(size,d.length(),depth))
+    w.set_rot(e,math.Quat.from_rotation_arc(math.Vec3.Y,d))
+}
+
+fn Stage.abBar(s: Stage, mut w: bxr.World, c: u32, a: math.Vec3, b: math.Vec3, size: f32, depth: f32, glow: bool = false) {
+    let d = b.sub(a)
+    let mat = if glow { s.neon } else { s.paint }
+    let e = s.part(mut w,s.block,mat,c,a.lerp(b,0.5),v(size,d.length(),depth))
+    w.set_rot(e,math.Quat.from_rotation_arc(math.Vec3.Y,d))
+}
+
+// A ring in the picture plane with an independent side profile.
+fn Stage.abLoop(s: Stage, mut w: bxr.World, c: u32, x: f32, y: f32, z: f32, dx: f32, dy: f32, depth: f32, glow: bool = false) {
+    let mat = if glow { s.neon } else { s.paint }
+    let e = s.part(mut w,s.hoop,mat,c,v(x,y,z),v(dx,depth,dy))
+    s.tilt(mut w,e,std.f32.HALF_PI,0.0,0.0)
+}
+
+fn Stage.abDisc(s: Stage, mut w: bxr.World, c: u32, x: f32, y: f32, z: f32, dx: f32, dy: f32, depth: f32, glow: bool = false) {
+    let mat = if glow { s.neon } else { s.paint }
+    let e = s.part(mut w,s.drum,mat,c,v(x,y,z),v(dx,depth,dy))
+    s.tilt(mut w,e,std.f32.HALF_PI,0.0,0.0)
+}
+
+fn Stage.abGlint(s: Stage, mut w: bxr.World, c: u32, x: f32, y: f32, z: f32, size: f32) {
+    let mesh = abMesh(mut w,"beer.absurd.glint",|| bxr.geo.extrude([
+        abPt(0.0,1.0),abPt(0.082,0.272),abPt(0.154,0.131),abPt(0.674,0.0),
+        abPt(0.154,-0.131),abPt(0.082,-0.272),abPt(0.0,-1.0),abPt(-0.082,-0.272),
+        abPt(-0.154,-0.131),abPt(-0.674,0.0),abPt(-0.154,0.131),abPt(-0.082,0.272)
+    ],0.102))
+    let _ = s.part(mut w,mesh,s.neon,c,v(x,y,z),math.Vec3.splat(size))
+}
+
+// A soft halo follows its source in stage space, including in miniature.
+// Additive instances share a single draw and never write into the depth buffer.
+fn Stage.abHaze(s: Stage, mut w: bxr.World, c: u32, x: f32, y: f32, z: f32, diameter: f32) {
+    let key = "beer.absurd.halo"
+    let mat = if w.find_material(key) is .Some(id) { id } else {
+        let id = w.material(bxr.Material {
+            shade: bxr.abi.SHADE_GLOW
+            flags: bxr.abi.MATF_ADDITIVE | bxr.abi.MATF_NO_DEPTH_WRITE
+            opacity: 0.4
+            emissive: v(1.45,1.45,1.45)
+            params: math.Vec4.new(0.1,2.0,6.0,0.0)
+        })
+        w.name_material(id,key)
+        id
+    }
+    let _ = s.part(mut w,s.orb,mat,c,v(x,y,z),math.Vec3.splat(diameter))
+}
+
+// Enamel stein with a brass foot and a spilled head.
+fn Stage.abStein(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, size: f32, side: f32, roll: f32) {
+    let owner = s.group(mut w,x,y,z)
+    w.set_scale(s.parent,math.Vec3.splat(size))
+    s.tilt(mut w,s.parent,0.0,0.0,roll)
+    s.abLoop(mut w,0xffbc37,side*0.35,0.0,0.0,0.48,0.65,1.05)
+    s.can(mut w,0xe67812,0.0,0.0,0.0,0.68,0.84,0.68)
+    s.can(mut w,0xffca4c,0.0,-0.39,0.0,0.74,0.14,0.74)
+    s.can(mut w,0xffda89,0.0,0.35,0.0,0.74,0.1,0.74)
+    s.lamp(mut w,0xffbc42,-0.11,0.0,0.325,0.07,0.54,0.018)
+    s.ball(mut w,0xffecb5,0.0,0.41,0.0,0.84,0.27,0.77)
+    s.ball(mut w,0xfff6cf,-0.18,0.48,0.08,0.42,0.28,0.45)
+    s.ball(mut w,0xfff9da,0.12,0.49,0.04,0.39,0.36,0.45)
+    s.ball(mut w,0xffefbf,0.13,0.33,0.31,0.14,0.37,0.15)
+    s.parent = owner
+}

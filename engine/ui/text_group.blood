@@ -1,0 +1,8 @@
+/// Group a permanent sign with the object that carries it. The glyphs are now
+/// local to the sign, so a whole set can be moved or miniaturised at once.
+namespace bxr.ui
+
+pub fn Text.parent(t: Text, mut w: bxr.World, e: bxr.Entity) {
+    for glyph in t.entities { w.set_parent(glyph, .Some(e)) }
+}
+

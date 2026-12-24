@@ -1,0 +1,76 @@
+namespace beer
+
+// A second translation on the same entity replaces the first. Combining spin,
+// translation and visibility is fine, but two translations need nested groups.
+priv fn dz_channels(kind: u32) -> u32 {
+    if kind == 13 { 4 } else if kind == 12 { 3 }
+    else if kind < 3 || kind >= 9 { 1 } else { 2 }
+}
+
+test "disaster animation tracks compose and stay clear of the seated player" {
+    for id in 26..39u32 {
+        let w = bxr.World.new()
+        let s = Stage.new(mut w)
+        disaster(mut s,mut w,id)
+        assert s.parent == s.root && s.motions.len() > 0
+        let channels: Vec<u32> = Vec.filled(w.slots(),0)
+        for m in s.motions {
+            assert w.alive(m.entity)
+            let slot = m.entity.slot.to_u64()
+            let bits = dz_channels(m.kind)
+            assert channels[slot] & bits == 0
+            channels[slot] = channels[slot] | bits
+        }
+        let triangles = 0u64
+        let info = [0u32; 5]
+        for i in 0..5u64 {
+            s.tick(mut w,i.to_f32()*0.831,1.0,i.to_f32()*0.25)
+            for slot in 0..w.slots() {
+                let e = w.entity_at(slot) ?? continue
+                if w.mesh_of(e) == s.empty { continue }
+                if i == 0 {
+                    w.mesh_info(w.mesh_of(e).raw,mut info)
+                    triangles += info[1].to_u64()/3
+                }
+                let center = w.world_pos(e)
+                let turn = w.world_rot(e)
+                let size = w.world_scale(e)
+                assert center.is_finite() && turn.is_finite() && size.is_finite()
+                assert size.x > 0.0 && size.y > 0.0 && size.z > 0.0
+                // Nearest point on the oriented bounds, including long planks and floors.
+                let eye = turn.conjugate().mul_vec3(v(0.0,1.55,0.0).sub(center))
+                let (lo,hi) = w.mesh_bounds(w.mesh_of(e))
+                let near = eye.max(lo.mul(size)).min(hi.mul(size))
+                assert near.distance(eye) >= 1.2
+            }
+        }
+        assert triangles > 0 && triangles < 75000
+    }
+}
+
+test "disaster sets can be revisited without retaining props or duplicating meshes" {
+    let w = bxr.World.new()
+    let s = Stage.new(mut w)
+    let start = w.count()
+    for visit in 0..2u64 {
+        let meshes = w.mesh_count()
+        let materials = w.material_count()
+        for id in 26..39u32 {
+            let prior = s.group(mut w,0.0,0.0,0.0)
+            let scene = s.parent
+            disaster(mut s,mut w,id)
+            assert s.parent == scene
+            let before = std.perf.heap_allocs()
+            s.tick(mut w,1.37,1.0,0.35)
+            assert std.perf.heap_allocs() == before
+            w.despawn(scene)
+            s.parent = prior
+            s.motions.clear()
+            assert w.count() == start
+        }
+        if visit > 0 {
+            assert w.mesh_count() == meshes
+            assert w.material_count() == materials
+        }
+    }
+}

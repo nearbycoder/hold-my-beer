@@ -1,0 +1,133 @@
+/// A drive-through wash with a suspiciously large bath toy in the rinse bay.
+namespace beer
+
+priv fn tr_brush(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, side: f32, overhead: bool) {
+    let machine = s.group(mut w, x, y, z)
+    if overhead { s.tilt(mut w, s.parent, 0.0, 0.0, std.f32.HALF_PI) }
+    s.animate(w, s.parent, 7, 1.0, side * 2.76, side * 0.039)
+    let _ = s.can(mut w, 0x24284f, 0.0, 0.0, 0.0, 0.246, 3.207, 0.246)
+    let pink = [0xf22768u32, 0xa91d77, 0xff6548]
+    let blue = [0x18cbccu32, 0x0376ae, 0x58e7d7]
+    for i in 0..6u64 {
+        let yy = -1.073 + 0.429 * i.to_f32()
+        let bright = (i % 2 == 1) == (side > 0.0)
+        let _ = s.can(mut w, if bright { 0xef3478 } else { 0x0db8c4 }, 0.0, yy, 0.0, 0.904, 0.421, 0.904)
+        for j in 0..8u64 {
+            let a = 0.7854 * j.to_f32() + side * i.to_f32() * 0.161
+            let (sn, cs) = std.f32.sin_cos(a)
+            let color = if bright { pink[j % 3] } else { blue[j % 3] }
+            let flap = tr_soft(s, mut w, color, sn * 0.458, yy, cs * 0.458, 0.263, 0.458, 0.473)
+            s.tilt(mut w, flap, -0.095, a + side * 0.407, side * 0.18)
+        }
+    }
+    for d in [-1.0f32, 1.0] {
+        let _ = s.can(mut w, 0x493960, 0.0, d * 1.32, 0.0, 0.721, 0.103, 0.72)
+        let _ = s.can(mut w, 0xffb31e, 0.0, d * 1.41, 0.0, 0.378, 0.098, 0.372)
+    }
+    s.parent = machine
+}
+
+priv fn tr_duck(mut s: Stage, mut w: bxr.World) {
+    let bath = s.group(mut w, 0.0, 0.927, -4.83)
+    s.animate(w, s.parent, 0, 0.087, 1.974, 0.0)
+    let bird = s.group(mut w, 0.0, 0.0, 0.0)
+    s.tilt(mut w, s.parent, 0.0, -0.241, 0.0)
+    s.animate(w, s.parent, 4, 0.316, 1.257, -0.5)
+    let _ = s.ball(mut w, 0xffbf12, 0.0, 0.0, -0.144, 1.558, 1.041, 1.538)
+    tr_spike(mut s, mut w, 0xf5a30f, v(0.0, 0.06, -0.66), v(0.0, 0.627, -1.143), 0.665)
+    let _ = s.ball(mut w, 0xffcf25, 0.0, 0.678, 0.128, 1.248, 1.214, 1.122)
+    let _ = s.ball(mut w, 0xe96a17, 0.0, 0.428, 0.68, 0.632, 0.163, 0.492)
+    let _ = s.ball(mut w, 0x852634, 0.0, 0.5, 0.713, 0.623, 0.104, 0.474)
+    let _ = s.ball(mut w, 0xff7f21, 0.0, 0.566, 0.713, 0.738, 0.176, 0.517)
+    for d in [-1.0f32, 1.0] {
+        let wing = s.ball(mut w, 0xffda35, d * 0.692, 0.041, -0.144, 0.44, 0.691, 0.94)
+        s.tilt(mut w, wing, 0.246, 0.0, 0.0)
+        let lens = tr_soft(s, mut w, 0x17183a, d * 0.25, 0.819, 0.621, 0.465, 0.297, 0.097)
+        s.tilt(mut w, lens, 0.0, d * 0.35, d * 0.098)
+        let glint = s.lamp(mut w, 0x34b4db, d * 0.218, 0.827, 0.688, 0.04, 0.188, 0.017)
+        s.tilt(mut w, glint, 0.0, d * 0.35, -0.58)
+        let _ = s.ball(mut w, 0xa43815, d * 0.091, 0.643, 0.801, 0.055, 0.026, 0.051)
+    }
+    let _ = s.box(mut w, 0x161432, 0.0, 0.874, 0.675, 0.267, 0.035, 0.069)
+    for i in 0..8u64 {
+        let t = i.to_f32()
+        let _ = s.ball(mut w, 0xf6ffff, std.f32.cos(2.27 * t) * 0.245, 1.149 + 0.119 * std.f32.sin(t * 0.47), 0.153 + 0.226 * std.f32.sin(t * 2.4), 0.43, 0.364, 0.411)
+    }
+    let _ = s.ball(mut w, 0xdeefff, -0.026, 1.464, 0.041, 0.426, 0.421, 0.368)
+    s.parent = bird
+    s.parent = bath
+}
+
+priv fn tr_wiper(mut s: Stage, mut w: bxr.World, d: f32) {
+    let root = s.group(mut w, d * 0.754, 0.664, -1.955)
+    s.tilt(mut w, s.parent, -0.184, 0.0, d * 0.062)
+    s.animate(w, s.parent, 5, 0.649, 2.612, d * 0.33)
+    let _ = s.box(mut w, 0x303650, 0.0, 0.245, 0.0, 0.033, 0.493, 0.036)
+    let _ = s.box(mut w, 0x152440, 0.0, 0.628, -0.022, 0.064, 0.581, 0.034)
+    let _ = s.box(mut w, 0x8398ad, 0.0, 0.617, 0.0, 0.022, 0.532, 0.031)
+    tr_disk(mut s, mut w, 0x152440, 0.0, 0.0, 0.0, 0.139, 0.101, 0.139)
+    s.parent = root
+}
+
+fn tr_wash(mut s: Stage, mut w: bxr.World) {
+    s.sky(mut w, 0x1b397e, 0x84cddd, 0x17254e)
+    let _ = s.box(mut w, 0x184577, 0.0, -0.143, -2.01, 7.82, 0.244, 15.27)
+    let _ = s.box(mut w, 0x1c2e5b, 0.0, 3.85, -2.01, 7.82, 0.255, 15.27)
+    let _ = s.box(mut w, 0x154a74, 0.0, 1.87, -8.72, 7.74, 3.741, 0.141)
+    for i in 0..13u64 {
+        let xx = i.to_f32() * 0.445 - 2.67
+        let curtain = s.box(mut w, if i % 2 == 0 { 0x075485 } else { 0x267ab2 }, xx, 1.631, -8.222, 0.437, 3.191, 0.147)
+        s.animate(w, curtain, 3, 0.092, 2.239, xx * 5.13)
+    }
+    for d in [-1.0f32, 1.0] {
+        let _ = s.box(mut w, 0x3479ac, d * 3.69, 1.78, -2.01, 0.188, 3.754, 15.117)
+        for i in 0..7u64 {
+            let z = -8.211 + 2.07 * i.to_f32()
+            let _ = s.box(mut w, 0x133056, d * 3.502, 1.852, z, 0.313, 3.72, 0.294)
+            let _ = s.lamp(mut w, if i % 2 == 0 { 0x29daf6 } else { 0xfa417d }, d * 3.329, 1.832, z, 0.043, 3.266, 0.12)
+            let _ = s.lamp(mut w, 0x34bcdc, d * 2.764, 0.0, z, 0.848, 0.026, 0.077)
+            let _ = s.box(mut w, 0x1d305c, d * 1.78, 3.657, z, 3.702, 0.239, 0.288)
+        }
+        let _ = s.box(mut w, 0xd11968, d * 3.539, 1.3, -2.0, 0.126, 0.296, 14.945)
+        let _ = s.box(mut w, 0xfeae21, d * 3.538, 1.52, -2.0, 0.126, 0.08, 14.945)
+        let _ = s.box(mut w, 0x677999, d * 0.897, 0.023, -4.734, 0.232, 0.077, 6.714)
+        let _ = s.lamp(mut w, 0x57c5fc, d * 0.92, 0.066, -4.734, 0.027, 0.016, 6.714)
+        let _ = s.box(mut w, 0x183358, d * 1.83, 1.631, -6.44, 0.385, 3.227, 0.369)
+        let _ = s.lamp(mut w, 0xff3c66, d * 1.81, 1.645, -6.248, 0.119, 2.791, 0.042)
+        tr_brush(mut s, mut w, d * 1.804, 1.472, -3.17, d, false)
+        tr_wiper(mut s, mut w, d)
+    }
+    tr_brush(mut s, mut w, 0.0, 3.126, -3.178, 1.0, true)
+    let _ = tr_soft(s, mut w, 0x20284f, 0.0, 2.96, -6.39, 4.29, 0.781, 0.561)
+    let _ = tr_soft(s, mut w, 0xe22b65, 0.0, 2.95, -6.068, 3.839, 0.602, 0.141)
+    let _ = s.sign(mut w, "SUDS-O-MATIC", 0xffeb9e, 0.0, 2.957, -5.982, 0.237)
+    let _ = s.lamp(mut w, 0x2bd7e8, 0.0, 2.6, -6.09, 3.435, 0.061, 0.049)
+    tr_duck(mut s, mut w)
+    // A crest of suds under the duck. Small airborne bubbles get one hard
+    // catchlight on the upper left, grouped so it travels with the bubble.
+    for i in 0..34u64 {
+        let k = i.to_f32()
+        let x = 1.603 * std.f32.sin(k * 4.139)
+        let z = -4.664 + std.f32.cos(k * 1.137) * 0.871
+        let diam = 0.449 + 0.171 * std.f32.sin(k * 0.917)
+        let _ = s.ball(mut w, if i % 2 == 0 { 0xecfcff } else { 0x97d9ed }, x, 0.32 + 0.139 * std.f32.cos(k * 2.52), z, diam * 1.2, diam, diam)
+    }
+    for i in 0..23u64 {
+        let k = i.to_f32()
+        let side = if i % 2 == 0 { 1.0f32 } else { -1.0f32 }
+        let r = 0.082 + 0.037 * std.f32.sin(k * 0.979)
+        let bubble = s.group(mut w, side * (1.006 + 0.308 * std.f32.cos(k * 4.512)), 1.457, -2.261 - 1.969 * (k / 23.0))
+        s.animate(w, s.parent, 11, 1.414, -1.154 - r * 5.1, 2.411 * k)
+        let _ = s.ball(mut w, if i % 3 == 0 { 0xf8bada } else { 0x62caec }, 0.0, 0.0, 0.0, r * 2.0, r * 2.0, r * 2.0)
+        let _ = s.bulb(mut w, 0xffffeb, -r * 0.379, r * 0.438, r * 0.814, r * 0.506, r * 0.438, r * 0.183)
+        s.parent = bubble
+    }
+    for i in 0..30u64 {
+        let k = i.to_f32()
+        let x = (k - 14.5) * 0.125
+        let spray = s.lamp(mut w, 0x79dbff, x, 1.544, -5.883, 0.022, 0.287 + (i % 4).to_f32() * 0.069, 0.032)
+        s.animate(w, spray, 11, 1.347, 5.927, k * 2.37)
+    }
+    let _ = tr_soft(s, mut w, 0xc62144, 0.0, 0.491, -1.805, 2.327, 0.314, 0.658)
+    let _ = tr_soft(s, mut w, 0x22365c, 0.0, 0.622, -1.659, 2.065, 0.09, 0.318)
+}

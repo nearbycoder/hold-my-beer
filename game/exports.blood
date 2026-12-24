@@ -1,0 +1,211 @@
+/// Blood XR host contract, based on the MIT-licensed upstream experience
+/// template. The optional configured boot and pad/status buffers are the
+/// only additions. No JavaScript imports are needed by the module.
+namespace beer
+
+struct State { world: bxr.World, game: Game }
+
+const KEY: std.hot.BoxKey<State> = std.hot.box_key<State>()
+
+priv fn open(h: u64) -> (std.hot.BoxLease<State>, State) {
+    match std.hot.try_box_ticket<State>(h,KEY) {
+        .Claimed(ticket) => std.hot.box_open<State>(move ticket)
+        .Invalid | .Busy => { assert false; open(h) }
+    }
+}
+
+priv fn close(move lease: std.hot.BoxLease<State>,move s: State) {
+    std.hot.box_restore<State>(move lease,move s)
+}
+
+priv fn start(mut cfg: [u32],rules: Rules) -> u64 {
+    cfg[bxr.abi.CFG_VERSION] = bxr.abi.VERSION
+    cfg[bxr.abi.CFG_MAX_INSTANCES] = 4096
+    cfg[bxr.abi.CFG_MAX_DRAWS] = bxr.MAX_DRAWS.to_u32()
+    cfg[bxr.abi.CFG_MAX_EVENTS] = bxr.MAX_EVENTS.to_u32()
+    cfg[bxr.abi.CFG_WANTS] = bxr.abi.WANT_VR | bxr.abi.WANT_HANDS | bxr.abi.WANT_AR | bxr.abi.WANT_PLANES | bxr.abi.WANT_NO_MENU
+    cfg[bxr.abi.CFG_TARGET_HZ] = 90
+    let world = bxr.World.new()
+    let game = setup(mut world,rules)
+    std.hot.box_new<State>(State { world,game })
+}
+
+@export("bxr_boot")
+pub fn bxr_boot(mut cfg: [u32]) -> u64 { start(mut cfg,Rules {}) }
+
+@export("bxr_boot_with")
+pub fn bxr_boot_with(mut cfg: [u32],data: [f32]) -> u64 { start(mut cfg,Rules.read(data)) }
+
+@export("beer_pad")
+pub fn beer_pad(h: u64,data: [f32]) {
+    let (lease,s) = open(h)
+    let p = Pad.read(data)
+    p.hit |= s.game.pad.hit
+    s.game.pad = p
+    close(move lease,move s)
+}
+
+@export("bxr_frame")
+pub fn bxr_frame(h: u64,mut input: [f32],mut out: [u32],mut inst: [f32],mut draws: [u32],mut events: [u32],mut env: [f32]) {
+    let (lease,s) = open(h)
+    let f = bxr.input.Frame.decode(input)
+    s.game.align(mut s.world,f)
+    s.world.rig.apply(mut f)
+    bxr.input.write_views(f,mut input)
+    s.world.begin()
+    update(mut s.game,mut s.world,f)
+    s.world.finish(f,mut out,mut inst,mut draws,mut events,mut env)
+    close(move lease,move s)
+}
+
+@export("bxr_mesh_info")
+pub fn bxr_mesh_info(h: u64,id: u32,mut out: [u32]) {
+    let (lease,s) = open(h)
+    s.world.mesh_info(id,mut out)
+    close(move lease,move s)
+}
+
+@export("bxr_copy_mesh")
+pub fn bxr_copy_mesh(h: u64,id: u32,mut verts: [f32],mut indices: [u32]) {
+    let (lease,s) = open(h)
+    s.world.copy_mesh(id,mut verts,mut indices)
+    close(move lease,move s)
+}
+
+@export("bxr_copy_materials")
+pub fn bxr_copy_materials(h: u64,mut out: [f32]) {
+    let (lease,s) = open(h)
+    s.world.copy_materials(mut out)
+    close(move lease,move s)
+}
+
+@export("bxr_copy_text")
+pub fn bxr_copy_text(h: u64,id: u32,mut out: [u8]) -> u32 {
+    let (lease,s) = open(h)
+    let n = s.world.copy_text(id,mut out)
+    close(move lease,move s)
+    n
+}
+
+@export("bxr_loaded")
+pub fn bxr_loaded(h: u64,kind: u32,id: u32,radius: f32,triangles: u32) {
+    let (lease,s) = open(h)
+    s.world.loaded(kind,id,radius,triangles)
+    close(move lease,move s)
+}
+
+@export("bxr_restore")
+pub fn bxr_restore(h: u64,key: [u8],value: [u8]) {
+    let (lease,s) = open(h)
+    s.world.restore(key,value)
+    close(move lease,move s)
+}
+
+@export("bxr_free")
+pub fn bxr_free(h: u64) { let _ = std.hot.box_take<State>(h) }
+
+priv fn bit(on: bool) -> f32 { if on { 1.0 } else { 0.0 } }
+
+/// Version 1 telemetry. See STATUS in site/protocol.js for offsets.
+priv fn report(g: Game,a: Run,mut out: [f32]) {
+    let r = g.rules
+    let c = a.cups[0]
+    let w = a.director.weather
+    let n = a.tally
+    let task = a.work
+    let pct = a.pct(r)
+    let up = c.rot.mul_vec3(math.Vec3.Y)
+    let length = g.film.length()
+    let goal = task.target
+    out[0] = g.phase.to_f32()
+    out[1] = a.time
+    out[2] = r.duration
+    out[3] = c.liquid.pct()
+    out[4] = a.cups[1].liquid.pct()
+    out[5] = a.lost(r)
+    out[6] = n.points.to_f32()
+    out[7] = n.rank.to_f32()
+    out[8] = n.reason.to_f32()
+    out[9] = w.kind.to_f32()
+    out[10] = w.warning.to_f32()
+    out[11] = w.until
+    out[12] = n.progress(r.job,pct).to_f32()
+    out[13] = r.quota.to_f32()
+    out[14] = n.blocked.to_f32()
+    out[15] = n.hits.to_f32()
+    out[16] = n.dodged.to_f32()
+    out[17] = n.caught.to_f32()
+    out[18] = n.passed.to_f32()
+    out[19] = c.liquid.pours.to_f32()+(if r.pair() { a.cups[1].liquid.pours.to_f32() } else { 0.0 })
+    out[20] = a.health(r)*100.0
+    out[21] = n.style.to_f32()
+    out[22] = bit(n.success)
+    out[23] = w.acceleration.x
+    out[24] = w.acceleration.z
+    out[25] = c.at.x
+    out[26] = c.at.y
+    out[27] = up.x
+    out[28] = up.z
+    out[29] = g.sound.to_f32()
+    out[30] = g.rumble
+    out[31] = c.owner.to_f32()
+    out[32] = bit(n.goal)
+    out[33] = if length > 0.0 { sat(g.film.pos/length) } else { 0.0 }
+    out[34] = c.liquid.peak
+    out[35] = n.robot.to_f32()
+    out[36] = pct
+    out[37] = if r.timed() { std.f32.max(0.0,r.duration-a.time) } else { a.time }
+    out[38] = r.job.to_f32()
+    out[39] = n.shots.to_f32()
+    out[40] = g.count
+    out[41] = if a.signal < 12 { prop_kind(r,a.signal.to_u64()).to_f32() } else { -1.0 }
+    out[42] = c.glass.id.to_f32()
+    out[43] = c.danger
+    out[44] = c.liquid.slope.x
+    out[45] = c.liquid.slope.y
+    out[46] = bit(g.placed)
+    out[47] = a.notice.to_f32()
+    out[48] = a.note_for
+    out[49] = g.round.to_f32()
+    out[50] = bit(a.cups[1].active)
+    out[51] = n.combo.to_f32()
+    out[52] = n.max_combo.to_f32()
+    out[53] = task.cooldown
+    out[54] = g.request.to_f32()
+    out[55] = g.before.to_f32()
+    out[56] = length
+    out[57] = task.fatigue
+    out[58] = task.arm_rest
+    out[59] = task.spare
+    out[60] = goal.x
+    out[61] = goal.y
+    out[62] = task.catch_time
+    out[63] = g.pilot.selected.to_f32()
+    out[64] = task.dwell
+    out[65] = a.blink
+    out[66] = g.mist.recaptured.to_f32()
+    out[67] = n.lanes.to_f32()
+    out[68] = w.gravity
+    out[69] = c.at.z
+    out[70] = task.hoot
+    out[71] = w.pressure
+    out[72] = n.juggled.to_f32()
+    out[73] = task.side.to_f32()
+    out[74] = a.signal_time
+    out[75] = task.carried.to_f32()
+    out[76] = if a.signal < 12 { a.danger[a.signal.to_u64()].target.x } else { 0.0 }
+    out[77] = r.level.to_f32()
+}
+
+@export("beer_status")
+pub fn beer_status(h: u64,mut out: [f32]) {
+    let (lease,s) = open(h)
+    if s.game.phase == CINEMA && s.game.film.saved > 0 {
+        let shot = s.game.film.read()
+        report(s.game,shot.run,mut out)
+    } else {
+        report(s.game,s.game.run,mut out)
+    }
+    close(move lease,move s)
+}
+

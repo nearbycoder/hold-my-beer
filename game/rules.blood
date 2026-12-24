@@ -1,0 +1,176 @@
+/// Compact numeric interface between the catalogue and the fixed-step game.
+/// See site/protocol.js. IDs are stable across translations and saved runs.
+namespace beer
+
+const TICK: f32 = 1.0/120.0
+const ENDLESS: u32 = 1
+const PERFECT: u32 = 2
+const DOUBLE: u32 = 3
+const DELIVERY: u32 = 4
+const WEIGHTLESS: u32 = 5
+const TINY: u32 = 6
+const PARTY: u32 = 7
+const COOP: u32 = 8
+const VERSUS: u32 = 9
+const SANDBOX: u32 = 10
+const CHILL: u32 = 11
+const DAILY: u32 = 12
+
+const HIGH_G: u32 = 1
+const LOW_G: u32 = 2
+const ROGUE: u32 = 4
+const SLIPPERY: u32 = 8
+const FIZZY: u32 = 16
+const BIG_ICE: u32 = 32
+const NARROW: u32 = 64
+const GHOST: u32 = 128
+const GUSTS: u32 = 256
+const SOLO: u32 = 512
+const SWAY: u32 = 1024
+const INTERN: u32 = 2048
+const MORPH: u32 = 4096
+
+const GUARD: u32 = 1
+const USE: u32 = 2
+const PASS: u32 = 4
+const TOSS: u32 = 8
+const LEND: u32 = 16
+const BRACE: u32 = 32
+const CENTER: u32 = 64
+const AGAIN: u32 = 128
+const PAUSE: u32 = 256
+const NEXT: u32 = 512
+const REPLAY: u32 = 1024
+const PLAY: u32 = 2048
+const QUIT: u32 = 4096
+const RELEASE: u32 = 8192
+const GRAB: u32 = 16384
+
+const READY: u32 = 0
+const COUNT: u32 = 1
+const LIVE: u32 = 2
+const RESULT: u32 = 3
+const CINEMA: u32 = 4
+const PAUSED: u32 = 5
+
+@derive(Copy)
+struct Cue { at: f32 = 0.0, kind: u32 = 0, power: f32 = 1.0 }
+
+@derive(Copy)
+struct Rules {
+    mode: u32 = 0
+    level: u32 = 0
+    seed: u32 = 187
+    mask: u32 = 0
+    duration: f32 = 22.0
+    keep: f32 = 60.0
+    job: u32 = 0
+    quota: u32 = 2
+    strength: f32 = 0.6
+    pace: f32 = 3.8
+    glove: u32 = 0xffeac3
+    sleeve: u32 = 0xbd1d29
+    assist: f32 = 0.48
+    hand: u32 = 1
+    reach: f32 = 1.0
+    motion: f32 = 1.0
+    mini: bool = false
+    vignette: f32 = 0.0
+    cheap: bool = false
+    standing: bool = false
+    grip_lock: bool = true
+    cast: [u32; 4] = [0u32,1,2,3]
+    glasses: [Glass; 3] = [Glass {}; 3]
+    recipe: Recipe = Recipe {}
+    cues: [Cue; 16] = [Cue {}; 16]
+    count: u32 = 0
+    course: [math.Vec2; 8] = [math.Vec2.ZERO; 8]
+    points: u32 = 0
+    /// Additional motion independent of the scripted cues.
+    intensity: f32 = 1.0
+    preview: bool = false
+    input_scale: f32 = 1.0
+}
+
+fn Rules.mod(r: Rules, flag: u32) -> bool { (r.mask & flag) != 0 }
+fn Rules.pair(r: Rules) -> bool { r.mode == DOUBLE }
+fn Rules.chill(r: Rules) -> bool { r.mode == CHILL }
+fn Rules.orbit(r: Rules) -> bool { r.mode == WEIGHTLESS || r.level == 46 }
+fn Rules.timed(r: Rules) -> bool { !r.chill() && r.mode != ENDLESS }
+
+priv fn glass_from(data: [f32], i: u64, slim: bool) -> Glass {
+    let scale = if slim { 0.00062f32 } else { 0.001f32 }
+    Glass {
+        id: data[i].to_u32()
+        bottom: data[i+1]*scale, belly: data[i+2]*scale, rim: data[i+3]*scale
+        height: data[i+4]*(if slim { 0.00128 } else { 0.001 })
+        stem: data[i+5]*0.001, mass: data[i+6]*0.001
+        center: data[i+7]+(if slim { 0.19 } else { 0.0 })
+        capacity: data[i+8]*(if slim { 0.5 } else { 1.0 })
+        fill: if slim { std.f32.min(0.99,data[i+9]+0.043) } else { data[i+9] }
+        strength: data[i+10], grip: data[i+11]*(if slim { 0.62 } else { 1.0 })
+        difficulty: data[i+12], trim: data[i+13].to_u32(), flags: data[i+14].to_u32()
+    }
+}
+
+fn Rules.read(c: [f32]) -> Rules {
+    if c.len() < 160 { return Rules {} }
+    let r = Rules {
+        mode: c[0].to_u32(), level: c[1].to_u32(), seed: c[2].to_u32(), mask: c[3].to_u32()
+        duration: c[4], keep: c[5], job: c[6].to_u32(), quota: c[7].to_u32()
+        strength: c[8], pace: c[9], glove: c[10].to_u32(), sleeve: c[11].to_u32()
+        assist: sat(c[12]), hand: c[13].to_u32()%2, reach: c[14], motion: c[15]
+        mini: c[16] > 0.5, vignette: c[17], cheap: c[18] > 0.5, standing: c[19] > 0.5, grip_lock: c[20] > 0.5
+        intensity: c[21], preview: c[22] > 0.5, input_scale: c[23]
+        recipe: Recipe {
+            id: c[80].to_u32(), color: c[81].to_u32(), head: c[82].to_u32(), density: c[83]
+            viscosity: c[84], carbonation: c[85], froth: c[86], ice: c[87].to_u32()
+            volatile: c[88], glow: c[89], pearls: c[90] > 0.5, opacity: c[91]
+        }
+        count: std.f32.clamp(c[92],0.0,16.0).to_u32()
+        points: std.f32.clamp(c[142],0.0,8.0).to_u32()
+    }
+    if r.mod(FIZZY) { r.recipe.carbonation = 2.75 }
+    if r.mod(BIG_ICE) && r.recipe.ice == 0 { r.recipe.ice = 3 }
+    for i in 0..4u64 { r.cast[i] = c[24+i].to_u32() }
+    let slim = r.mod(NARROW)
+    for i in 0..3u64 { r.glasses[i] = glass_from(c,32+16*i,slim) }
+    for i in 0..r.count.to_u64() {
+        let k = 93+3*i
+        r.cues[i] = Cue { at: c[k], kind: c[k+1].to_u32(), power: c[k+2] }
+    }
+    for i in 0..r.points.to_u64() { r.course[i] = xy(c[143+2*i],c[144+2*i]) }
+    r
+}
+
+/// Two tilt sticks, direct position offsets, and separate free-hand aim.
+@derive(Copy)
+struct Pad {
+    hold: u32 = 0
+    hit: u32 = 0
+    tilt: math.Vec2 = math.Vec2.ZERO
+    other: math.Vec2 = math.Vec2.ZERO
+    position: math.Vec2 = math.Vec2.ZERO
+    aim: math.Vec2 = math.Vec2.ZERO
+    replay: f32 = -1.0
+    aim_live: bool = false
+    zoom: f32 = 1.0
+    aspect: f32 = 1.7
+    anchor: math.Vec3 = math.Vec3.ZERO
+    anchored: bool = false
+    place: bool = false
+    quality: f32 = 1.0
+    camera: u32 = 0
+}
+
+fn Pad.read(p: [f32]) -> Pad {
+    if p.len() < 24 { return Pad {} }
+    Pad { hold: p[0].to_u32(), hit: p[1].to_u32(), tilt: xy(p[2],p[3]), other: xy(p[4],p[5]),
+        position: xy(p[6],p[7]), aim: xy(p[8],p[9]), replay: p[10], aim_live: p[11] > 0.5,
+        zoom: p[12], aspect: p[13], anchor: v(p[14],p[15],p[16]), anchored: p[17] > 0.5,
+        place: p[18] > 0.5, quality: p[19], camera: p[20].to_u32() }
+}
+
+fn Pad.pressed(p: Pad, key: u32) -> bool { (p.hit & key) != 0 }
+fn Pad.down(p: Pad, key: u32) -> bool { (p.hold & key) != 0 }
+

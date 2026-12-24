@@ -1,0 +1,122 @@
+/// A bounded ring of actual flying drops and shards. Droplets become
+/// splats when they land and can be picked back up in weightless play.
+namespace beer
+
+const DROPS: u64 = 72
+const SPOTS: u64 = 28
+
+@derive(Copy)
+struct Drop {
+    at: math.Vec3 = math.Vec3.ZERO
+    vel: math.Vec3 = math.Vec3.ZERO
+    life: f32 = 0.0
+    radius: f32 = 0.0
+    shard: bool = false
+    age: f32 = 0.0
+    ml: f32 = 0.0
+}
+
+@derive(Copy)
+struct Stain {
+    at: math.Vec3 = math.Vec3.ZERO
+    size: f32 = 0.0
+    hand: u32 = 2
+}
+
+@derive(Copy)
+struct Mist {
+    drops: [Drop; 72] = [Drop {}; 72]
+    stains: [Stain; 28] = [Stain {}; 28]
+    index: u64 = 0
+    count: u64 = 0
+    dice: Dice = Dice { state: 25391 }
+    budget: [f32; 2] = [0.0f32,0.0]
+    recaptured: u32 = 0
+    trace: f32 = 0.0
+}
+
+fn Mist.mark(mut m: Mist,where: math.Vec3,radius: f32,hand: u32) {
+    m.stains[m.count] = Stain { at: where, size: radius, hand }
+    m.count = (m.count+1)%SPOTS
+}
+
+fn Mist.burst(mut m: Mist,c: Cup,slot: u64,cheap: bool) {
+    let broken = c.owner == SHARDS
+    let origin = if broken { c.at } else { c.source() }
+    m.budget[slot] += c.loss
+    let pieces = if broken { 34u64 } else { std.f32.min(9.0,m.budget[slot]*(if cheap { 0.45 } else { 1.07 })).to_u64() }
+    if pieces == 0 { return }
+    let ml = if !broken && slot == 0 { m.budget[slot]/pieces.to_f32() } else { 0.0 }
+    m.budget[slot] = 0.0
+    let dir = c.liquid.direction
+    let out = c.rot.mul_vec3(v(dir.x,0.46,dir.y)).scale(0.41)
+    for i in 0..pieces {
+        let shard = broken && i%2 == 0
+        let s = m.dice.roll()
+        let scatter = v(m.dice.roll()-0.5,m.dice.roll()-0.29,m.dice.roll()-0.5)
+        let velocity = if broken { scatter.scale(3.5) } else { out.add(scatter.scale(1.13)).add(c.vel.scale(0.55)) }
+        m.drops[m.index] = Drop {
+            at: origin, vel: velocity, radius: if shard { 0.014+0.028*s } else { 0.004+0.011*s },
+            life: 2.85, shard, ml
+        }
+        m.index = (m.index+1)%DROPS
+    }
+    if m.trace <= 0.0 {
+        m.mark(v(0.054*side(c.last),-0.04*m.dice.roll(),0.044),0.008+0.012*m.dice.roll(),c.last)
+        m.trace = 0.21
+    }
+}
+
+fn Mist.step(mut m: Mist,mut a: Run,r: Rules,dt: f32) {
+    m.trace = std.f32.max(0.0,m.trace-dt)
+    for k in 0..2u64 {
+        if a.cups[k].active && a.cups[k].loss > 0.0 { m.burst(a.cups[k],k,r.cheap) }
+    }
+    let g = a.director.weather.gravity
+    for i in 0..DROPS {
+        let d = m.drops[i]
+        if d.life <= 0.0 { continue }
+        d.age += dt
+        d.life -= dt
+        d.vel.y -= 9.81*g*dt
+        d.at = d.at.add(d.vel.scale(dt))
+        let on = d.at.x.abs() < 0.68 && d.at.z > -0.9 && d.at.z < -0.04
+        if g < 0.17 && d.ml > 0.0 && d.age > 0.13 && a.cups[0].owner < 2 {
+            let c = a.cups[0]
+            let p = c.rot.conjugate().mul_vec3(d.at.sub(c.at))
+            if (p.y+c.glass.hold()-c.glass.height).abs() < 0.036 && sq(p.x)+sq(p.z) < sq(c.glass.rim) {
+                a.cups[0].liquid.ml = std.f32.min(std.f32.min(c.liquid.initial,c.glass.capacity),c.liquid.ml+d.ml)
+                a.tally.style += 14
+                m.recaptured += 1
+                d.life = 0.0
+                a.sound |= S_DING
+            }
+        }
+        let floor = if on { TABLE } else { 0.0 }
+        if d.at.y <= floor && d.vel.y < 0.0 && d.life > 0.0 {
+            d.at.y = floor+0.0015
+            if d.shard && d.vel.y < -0.8 { d.vel.y *= -0.34; d.vel.x *= 0.65; d.vel.z *= 0.65 }
+            else {
+                if !d.shard { m.mark(d.at,d.radius*4.3,2) }
+                d.life = 0.0
+            }
+        }
+        if d.at.z > -0.04 { d.life = 0.0 }
+        m.drops[i] = d
+    }
+}
+
+test "a large spill uses a bounded pool and leaves marks after landing" {
+    let rules = Rules {}
+    let a = Run.new(rules)
+    let m = Mist {}
+    for i in 0..150u64 {
+        a.cups[0].loss = if i < 32 { 8.0 } else { 0.0 }
+        m.step(mut a,rules,TICK)
+    }
+    assert m.index < DROPS && m.count < SPOTS && m.stains[0].size > 0.0
+    let landed = false
+    for spot in m.stains { if spot.hand == 2 && spot.size > 0.0 { landed = true } }
+    assert landed
+}
+

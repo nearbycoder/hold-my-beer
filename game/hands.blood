@@ -1,0 +1,322 @@
+/// Flat and tracked players feed the same deterministic game. Poses are
+/// expressed in a seated reference frame with an eye height of 1.55 m.
+namespace beer
+
+const TABLE: f32 = 0.947
+const LOOSE: u32 = 2
+const ROBOT: u32 = 3
+const PARKED: u32 = 4
+const SHARDS: u32 = 5
+
+fn side(h: u32) -> f32 { if h == 0 { -1.0 } else { 1.0 } }
+fn home(h: u32, pair: bool) -> math.Vec3 { v(side(h)*(if pair { 0.145 } else { 0.057 }),1.374,-0.472) }
+
+@derive(Copy)
+struct Palm {
+    at: math.Vec3 = math.Vec3.ZERO
+    rot: math.Quat = math.Quat.IDENTITY
+    velocity: math.Vec3 = math.Vec3.ZERO
+    aim: bxr.input.Pose = bxr.input.Pose.IDENTITY
+    tracked: bool = false
+    squeeze: bool = false
+    down: bool = false
+    up: bool = false
+    trigger: bool = false
+    select: bool = false
+    stick: math.Vec2 = math.Vec2.ZERO
+}
+
+@derive(Copy)
+struct Pilot {
+    xr: bool = false
+    ar: bool = false
+    palms: [Palm; 2] = [Palm {}; 2]
+    neutral: [math.Quat; 2] = [math.Quat.IDENTITY; 2]
+    known: [bool; 2] = [false; 2]
+    selected: u32 = 1
+    active: bool = false
+    guard: bool = false
+    brace: bool = false
+    free: math.Vec3 = math.Vec3.ZERO
+    free_rot: math.Quat = math.Quat.IDENTITY
+}
+
+fn Pilot.track(mut p: Pilot, tracker: bxr.input.Tracker, r: Rules, f: bxr.input.Frame, recenter: bool) {
+    p.xr = f.mode != bxr.abi.MODE_FLAT
+    p.ar = f.mode == bxr.abi.MODE_AR
+    p.active = false
+    if !p.xr { return }
+    for i in 0..2u64 {
+        let h = tracker.hands[i]
+        if !h.live { p.known[i] = false }
+        if h.tracked && (recenter || !p.known[i]) {
+            p.known[i] = true
+            p.neutral[i] = h.grip.rot.conjugate()
+        }
+        let origin = v(side(i.to_u32())*0.15,1.275,-0.15)
+        let at = origin.add(h.grip.pos.sub(origin).scale(r.reach))
+        p.palms[i] = Palm {
+            at, rot: h.grip.rot.mul(p.neutral[i]).normalize_or_identity()
+            velocity: limited(h.velocity.scale(r.reach),3.7)
+            aim: h.aim, tracked: h.live
+            down: h.grab.down, up: h.grab.up && !h.grab.cancelled
+            squeeze: h.grab.held, trigger: h.select.held, select: h.select.down
+            stick: h.stick
+        }
+        if h.live { p.active = true }
+    }
+}
+
+/// Aiming is expressed at a fixed depth so fingers, ray controllers and
+/// self-centering touch sticks can operate the same switches.
+fn aim_at(ray: bxr.input.Pose, z: f32) -> math.Vec3 {
+    let dir = ray.forward()
+    if dir.z > -0.06 { return ray.pos }
+    ray.pos.add(dir.scale(std.f32.clamp((z-ray.pos.z)/dir.z,0.0,3.0)))
+}
+
+fn Pilot.actions(mut p: Pilot, mut pad: Pad, r: Rules, holder: u32, pending: bool) {
+    let h = if holder < 2 { holder } else { p.selected }
+    p.selected = h
+    let off = 1-h
+    let sign = side(off)
+    if p.xr {
+        let hand = p.palms[h.to_u64()]
+        let other = p.palms[off.to_u64()]
+        if other.tracked {
+            p.free = other.at
+            p.free_rot = other.rot
+            let target = aim_at(other.aim,-0.72)
+            pad.aim = xy(target.x/0.42,(target.y-1.32)/0.27)
+            pad.aim_live = true
+            if other.squeeze { pad.hold |= GUARD }
+            if other.trigger { pad.hold |= BRACE }
+            if other.select { pad.hit |= USE }
+            if other.down {
+                pad.hit |= GRAB
+                if pending { pad.hit |= TOSS }
+                else if other.at.distance(hand.at) < 0.21 { pad.hit |= PASS }
+            }
+        } else {
+            p.free = v(sign*0.26,1.17,-0.40)
+        }
+        if hand.select {
+            if pending { pad.hit |= TOSS } else { pad.hit |= USE }
+        }
+        if !r.grip_lock && hand.up { pad.hit |= RELEASE }
+        if hand.down { pad.hit |= GRAB }
+    } else {
+        let two = r.pair()
+        let opposite = r.mode == COOP || pad.aim_live
+        let x = if opposite { pad.aim.x*0.31 } else { sign*0.12 }
+        let y = if opposite { pad.aim.y*0.20 } else { 0.04 }
+        let guard = pad.down(GUARD)
+        p.free = if guard { v(x,1.335+y,-0.65) } else if pad.down(BRACE) { v(0.27*sign,1.065,-0.56) }
+            else if opposite { v(x,1.29+y,-0.58) } else { v(sign*0.27,1.175,-0.407) }
+        p.free_rot = ang(if guard { -0.51 } else { -0.31 },0.22*sign,0.24*sign)
+        for i in 0..2u64 {
+            let k = i.to_u32()
+            let axis = if two && k != r.hand { pad.other } else { pad.tilt }
+            let shift = if two && k != r.hand { math.Vec2.ZERO } else { pad.position }
+            let strength = r.input_scale
+            let narrow = std.f32.clamp(pad.aspect*0.93,0.51,1.0)
+            let rest = home(k,two)
+            rest.x *= narrow
+            let dz = if two { -0.055 } else { 0.0 }
+            let desired = rest.add(v((axis.x*0.138+shift.x*0.235)*narrow, -axis.y*0.052-shift.y*0.127,dz+axis.y*0.054))
+            p.palms[i] = Palm {
+                at: desired, rot: ang(axis.y*strength,0.0,-axis.x*strength)
+                tracked: true, squeeze: true
+            }
+        }
+    }
+    p.guard = pad.down(GUARD) && !r.mod(SOLO) && !r.pair()
+    p.brace = pad.down(BRACE) && !r.mod(SOLO) && !r.pair() && !p.guard
+}
+
+@derive(Copy)
+struct Cup {
+    at: math.Vec3
+    rot: math.Quat = math.Quat.IDENTITY
+    vel: math.Vec3 = math.Vec3.ZERO
+    spin: math.Vec3 = math.Vec3.ZERO
+    filtered: math.Vec3 = math.Vec3.ZERO
+    jerk: math.Vec3 = math.Vec3.ZERO
+    offset: math.Vec2 = math.Vec2.ZERO
+    wobble: math.Vec2 = math.Vec2.ZERO
+    liquid: Liquid
+    glass: Glass
+    owner: u32
+    last: u32
+    health: f32 = 1.0
+    hang: f32 = 0.0
+    wet: f32 = 0.0
+    since: f32 = 5.0
+    spills: f32 = 0.0
+    lost_hit: f32 = 0.0
+    loss: f32 = 0.0
+    active: bool = true
+    on_rail: bool = false
+    rescued: bool = false
+    rested: bool = false
+    airborne: bool = false
+    danger: f32 = 0.0
+    carry: f32 = 0.0
+}
+
+fn Cup.new(g: Glass,d: Recipe,h: u32,pair: bool) -> Cup {
+    Cup { at: home(h,pair), owner: h, last: h, liquid: Liquid.new(g,d), glass: g }
+}
+
+fn Cup.transfer(mut c: Cup, h: u32) {
+    c.owner = h
+    c.last = h
+    c.hang = 0.0
+    c.since = 0.0
+    c.vel = math.Vec3.ZERO
+    c.filtered = math.Vec3.ZERO
+    c.jerk = math.Vec3.ZERO
+    c.spin = math.Vec3.ZERO
+    c.rested = false
+    c.airborne = false
+}
+
+fn Cup.launch(mut c: Cup, velocity: math.Vec3, spin: math.Vec3) {
+    c.owner = LOOSE
+    c.hang = 0.0
+    c.vel = velocity
+    c.spin = spin
+    c.airborne = true
+    c.rested = false
+    c.rescued = false
+}
+
+fn Cup.bonk(mut c: Cup, dir: math.Vec3, strength: f32) {
+    if c.owner == SHARDS { return }
+    let g = c.glass
+    let mass = g.mass+c.liquid.ml*0.001
+    let force = strength*std.f32.clamp(0.97/(mass+0.25),0.52,1.72)
+    let impulse = xy(dir.x,dir.z).scale(force)
+    c.wobble = c.wobble.add(impulse.scale(2.1))
+    c.liquid.kick(-impulse.x*5.2,-impulse.y*5.2)
+    let before = c.liquid.ml
+    c.health = sat(c.health-std.f32.max(0.0,strength-0.42)*1.02/g.strength)
+    if c.health <= 0.0 {
+        c.owner = SHARDS
+        let _ = c.liquid.lose(before)
+    } else {
+        let _ = c.liquid.lose(c.liquid.ml*sat(0.030*std.f32.max(0.0,force-0.6)))
+    }
+    c.lost_hit += before-c.liquid.ml
+    c.loss += before-c.liquid.ml
+    c.since = 0.0
+}
+
+fn Cup.reshape(mut c: Cup,g: Glass) {
+    if g.id == c.glass.id { return }
+    c.glass = g
+    let overflow = c.liquid.lose(std.f32.max(0.0,c.liquid.ml-g.capacity))
+    c.loss += overflow
+    c.liquid.plane = g.level(c.liquid.ml)*g.height
+    c.liquid.kick(0.32,-0.84)
+}
+
+fn Cup.follow(mut c: Cup,palm: Palm, r: Rules, weather: Weather, brace: bool, dt: f32) {
+    if !palm.tracked { return }
+    let g = c.glass
+    let mass = g.mass+c.liquid.ml*0.001*r.recipe.density
+    let friction = g.grip*(if r.mod(SLIPPERY) { 0.58 } else { 1.0 })
+    let arm = std.f32.clamp((0.55+g.center)/friction,0.58,2.2)
+    let movement = if brace { 0.42f32 } else { 1.0f32 }
+    let drag = std.f32.clamp(1.08/(0.85+0.24*mass),0.48,1.16)
+    let acceleration = palm.at.sub(c.at).scale(354.0*drag).sub(c.vel.scale(33.0*drag))
+    c.vel = limited(c.vel.add(limited(acceleration,22.0).scale(dt)),2.8)
+    c.at = c.at.add(c.vel.scale(dt))
+    let filtered = c.vel.lerp(c.filtered,0.77)
+    c.jerk = limited(filtered.sub(c.filtered).scale(1.0/dt),14.0)
+    c.filtered = filtered
+    let force = xy(weather.acceleration.x,weather.acceleration.z)
+    let torque = force.scale(-2.85*arm*movement).sub(c.offset.scale(108.0))
+    c.wobble = c.wobble.add(torque.scale(dt)).scale(1.0/(1.0+dt*(9.4+3.8*r.assist)))
+    c.offset = bounded(c.offset.add(c.wobble.scale(dt)),1.3)
+    let assist = sat(r.assist*0.41 + (if brace { 0.24 } else { 0.0 }))
+    let slip = if r.mod(SLIPPERY) { std.f32.sin(c.since*4.3)*0.075 } else { 0.0 }
+    let intent = palm.rot.slerp(math.Quat.IDENTITY,assist)
+    let goal = ang(c.offset.y,0.0,-c.offset.x+slip).mul(intent)
+    c.rot = c.rot.slerp(goal,sat(dt*(if r.grip_lock { 23.0 } else { 32.0 })*drag)).normalize_or_identity()
+    let foot = TABLE+g.foot()
+    if c.at.y < foot && c.at.z > -0.89 && c.at.x.abs() < 0.67 {
+        c.at.y = foot
+        c.vel.y = std.f32.max(c.vel.y,0.0)
+    }
+}
+
+fn Cup.travel(mut c: Cup,weather: Weather,t: f32,dt: f32) {
+    if c.owner == ROBOT {
+        c.at = c.at.lerp(v(-side(c.last)*0.28,1.32+0.08*std.f32.sin(t*5.0),-0.73),dt*8.0)
+        c.rot = ang(0.22*std.f32.sin(t*4.1),0.0,0.39*std.f32.sin(t*5.0))
+        c.jerk = v(std.f32.cos(t*4.2)*1.3,0.0,0.0)
+    } else if c.owner == LOOSE {
+        c.vel.y -= 9.81*weather.gravity*dt
+        c.at = c.at.add(c.vel.scale(dt))
+        c.rot = ang(c.spin.x*dt,c.spin.y*dt,c.spin.z*dt).mul(c.rot).normalize_or_identity()
+        c.jerk = math.Vec3.ZERO
+        let on = c.at.x.abs() < 0.69 && c.at.z > -0.9 && c.at.z < -0.05
+        let floor = if on { TABLE } else { 0.0 }
+        if c.at.y <= floor+c.glass.foot() && c.vel.y < 0.0 {
+            c.at.y = floor+c.glass.foot()
+            let velocity = c.vel.length()
+            if velocity > 0.72 { c.bonk(v(0.67,0.0,-0.74),velocity*0.98) }
+            if c.owner != SHARDS {
+                c.owner = PARKED
+                c.vel = math.Vec3.ZERO
+                c.rested = true
+                c.airborne = false
+                if !on || velocity > 3.9 || c.rot.mul_vec3(math.Vec3.Y).y < 0.66 {
+                    c.rot = ang(0.0,0.0,1.88)
+                    c.at.y = floor+c.glass.rim
+                } else { c.rot = math.Quat.IDENTITY }
+            }
+        }
+    } else {
+        c.jerk = math.Vec3.ZERO
+    }
+}
+
+fn Cup.integrate(mut c: Cup,r: Rules, weather: Weather, hand: Palm, brace: bool, t: f32, dt: f32) {
+    if !c.active || c.owner == SHARDS { return }
+    c.since += dt
+    c.hang += dt
+    c.reshape(r.glasses[weather.shape.to_u64()])
+    if c.owner < 2 { c.follow(hand,r,weather,brace,dt) }
+    else { c.travel(weather,t,dt) }
+    let hand_force = c.jerk.scale((0.39-0.14*r.assist)*(if brace { 0.64 } else { 1.0 }))
+    let ground = weather.acceleration.scale(if brace { 0.48 } else { 1.0 })
+    let apparent = v(0.0,9.81*weather.gravity,0.0).add(ground).add(hand_force)
+    let local = c.rot.conjugate().mul_vec3(apparent)
+    let lost = c.liquid.step(c.glass,r.recipe,local,weather.gravity,t,dt)
+    c.loss += lost
+    c.spills += lost
+    let extra = c.liquid.plane+c.liquid.slope.length()*c.glass.rim
+    c.danger = sat((extra/c.glass.height-0.88)*8.3)
+}
+
+test "transfer preserves mass, deliberate release falls onto the counter" {
+    let r = Rules {}
+    let c = Cup.new(Glass {},Recipe {},1,false)
+    c.transfer(0)
+    assert c.owner == 0 && c.liquid.ml == c.liquid.initial
+    c.launch(v(0.0,0.0,0.0),math.Vec3.ZERO)
+    for i in 0..70u64 { c.integrate(r,Weather {},Palm {},false,i.to_f32()*TICK,TICK) }
+    assert c.owner == PARKED && c.health < 1.0
+    assert (c.at.y-TABLE-c.glass.foot()).abs() < 0.0001
+}
+
+test "a collision over the fragility budget breaks the glass once" {
+    let c = Cup.new(Glass {},Recipe {},1,false)
+    c.bonk(math.Vec3.X,6.0)
+    c.bonk(math.Vec3.Y,6.0)
+    assert c.owner == SHARDS && c.health == 0.0 && c.liquid.ml == 0.0
+    assert c.lost_hit == c.liquid.initial
+}
+

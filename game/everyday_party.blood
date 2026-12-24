@@ -1,0 +1,146 @@
+/// No two layers of this cake agree about which way is up.
+namespace beer
+
+priv fn edGift(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, scale: f32, color: u32, ribbon: u32) {
+    let old = s.group(mut w, x,y,z)
+    s.tilt(mut w, s.parent, 0.0,x * 0.365,0.0)
+    w.set_scale(s.parent, math.Vec3.splat(scale))
+    let _ = s.box(mut w, color, 0.0,0.352,0.0, 0.824,0.704,0.791)
+    let _ = s.box(mut w, color, 0.0,0.698,0.0, 0.898,0.132,0.857)
+    let _ = s.box(mut w, ribbon, 0.0,0.396,0.0, 0.134,0.759,0.891)
+    let _ = s.box(mut w, ribbon, 0.0,0.396,0.0, 0.918,0.761,0.132)
+    for d in [-1.0f32,1.0] {
+        let ring = s.ring(mut w, ribbon, d * 0.111,0.856,0.0, 0.333,0.519,0.179)
+        s.tilt(mut w, ring, 1.571,d * 0.429,0.0)
+    }
+    let _ = s.ball(mut w, ribbon, 0.0,0.825,0.0, 0.137,0.139,0.146)
+    s.parent = old
+}
+
+priv fn edBalloon(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, hue: u32) {
+    let old = s.group(mut w, x,0.086,z)
+    s.animate(w, s.parent, 5, 0.061, 1.362, x * 2.97 + y * 7.123)
+    let _ = s.box(mut w, 0xd1a4bf, 0.0,(y - 0.267) * 0.5,0.0, 0.011,y - 0.267,0.011)
+    let _ = s.cone(mut w, hue, 0.0,y - 0.312,0.0, 0.102,0.115,0.102)
+    let _ = s.ball(mut w, hue, 0.0,y,0.0, 0.459,0.582,0.469)
+    let _ = s.ball(mut w, 0xffefdc, -0.089,y + 0.116,0.189, 0.064,0.091,0.024)
+    s.parent = old
+}
+
+priv fn edCake(mut s: Stage, mut w: bxr.World) {
+    let old = s.group(mut w, -0.671,0.0,-2.849)
+    let _ = s.can(mut w, 0x28132c, 0.0,0.034,0.0, 1.564,0.042,1.481)
+    let _ = s.can(mut w, 0x91153a, 0.0,0.481,0.0, 1.703,0.895,1.384)
+    let _ = s.can(mut w, 0xffb53c, 0.0,0.102,0.0, 1.714,0.058,1.401)
+    let _ = s.can(mut w, 0x2d939b, 0.0,0.859,0.0, 1.784,0.216,1.429)
+    let _ = s.can(mut w, 0xffad37, 0.0,0.963,0.0, 1.826,0.037,1.451)
+    let _ = s.can(mut w, 0xfff0cf, 0.0,1.027,0.0, 1.366,0.078,1.366)
+    let icing = [0xffebcfu32,0xf85a97,0xffebcf]
+    let sponge = [0xb62a46u32,0x5e281d,0x9940cc]
+    let _ = s.group(mut w, 0.0,1.061,0.0)
+    s.animate(w, s.parent, 5, 0.084, 1.819, 1.502)
+    for tier in 0..3u64 {
+        let wide = 1.137 - tier.to_f32() * 0.239
+        if tier != 0 {
+            let _ = s.group(mut w, -0.061,0.265,0.0)
+            s.tilt(mut w, s.parent, 0.0,0.0,if tier == 1 { 0.155 } else { -0.284 })
+            s.animate(w, s.parent, 5, 0.091, 1.819, tier.to_f32() * 0.633)
+        }
+        let _ = s.can(mut w, sponge[tier], 0.0,0.122,0.0, wide,0.253,wide)
+        let _ = s.can(mut w, icing[tier], 0.0,0.107,0.0, wide + 0.019,0.044,wide + 0.019)
+        let _ = s.can(mut w, icing[tier], 0.0,0.241,0.0, wide + 0.053,0.071,wide + 0.053)
+        for i in 0..14u64 {
+            let (sn,cs) = std.f32.sin_cos(i.to_f32() * 0.4488)
+            let _ = s.ball(mut w, icing[tier], sn * wide * 0.49,0.214,cs * wide * 0.49, wide * 0.194,0.133,wide * 0.17)
+            if i % 2 == 0 {
+                let _ = s.ball(mut w, 0xdc0925, sn * wide * 0.427,0.289,cs * wide * 0.427, 0.087,0.079,0.087)
+            }
+        }
+    }
+    for i in 0..6u64 {
+        let (sn,cs) = std.f32.sin_cos(i.to_f32() * 1.0472)
+        let x = sn * 0.192
+        let z = cs * 0.192
+        let _ = s.can(mut w, if i % 2 == 0 { 0xff6132 } else { 0x15bede }, x,0.376,z, 0.045,0.218,0.045)
+        let fire = s.bulb(mut w, 0xff8a0d, x,0.528,z, 0.059,0.126,0.061)
+        s.animate(w, fire, 5, 0.309, 5.117, i.to_f32())
+    }
+    s.parent = old
+}
+
+fn edBirthday(mut s: Stage, mut w: bxr.World) {
+    s.sky(mut w, 0x63459d,0x774888,0x3d1f4c)
+    edRoom(mut s, mut w, 4.606,5.957,3.621,0x451d49,0x25325c,0x24163f)
+    let colors = [0x00a6b5u32,0xe51241,0xe28b0d,0x4747bc,0xff396c,0x7120c1,0x5eab1e]
+    for i in 0..25u64 {
+        let x = (i.to_f32() - 12.0) * 0.36
+        let _ = s.box(mut w, if i % 2 == 0 { 0x6d2360 } else { 0x41266d }, x,1.756,-5.862, 0.325,3.5,0.103)
+        let part = s.lamp(mut w, colors[i % 7], x,3.411,-5.719, 0.189,0.353,0.068)
+        s.tilt(mut w, part, 0.0,0.0,0.785)
+    }
+    for d in [-1.0f32,1.0] {
+        let _ = s.box(mut w, 0x1c1840, d * 4.484,0.68,-1.227, 0.212,1.299,9.334)
+        let _ = s.lamp(mut w, 0xb2216d, d * 4.362,1.346,-1.227, 0.07,0.055,9.334)
+        let _ = s.lamp(mut w, 0x0557d7, d * 4.406,3.312,-1.227, 0.107,0.11,9.334)
+        for i in 0..5u64 {
+            let x = (i.to_f32() * 0.348 + 2.159) * d
+            edGift(mut s, mut w, x,0.0,-3.016 - (i % 2).to_f32() * 1.202,0.662 + i.to_f32() * 0.101,colors[i],colors[(i + 3) % 7])
+            let h = 1.754 + ((i * 3) % 5).to_f32() * 0.259
+            edBalloon(mut s, mut w, x,h,-4.842,colors[(i + 1) % 7])
+        }
+        edBooth(mut s, mut w, 0x187ba1,2.361 * d,2.748,3.142)
+    }
+    edFestoon(mut s, mut w, 0.0,3.429,-4.762,4.436,0.343,16)
+    let _ = s.box(mut w, 0xe6931c, 0.196,2.424,-5.573, 4.083,0.869,0.092)
+    let _ = s.box(mut w, 0x681441, 0.196,2.424,-5.496, 3.978,0.774,0.071)
+    let _ = s.sign(mut w, "STILL  29!", 0xffe295, 0.196,2.433,-5.441, 0.39)
+    for i in 0..49u64 {
+        let x = (i.to_f32() - 24.0) * 0.163
+        let z = -3.194 - ((i * 7) % 23).to_f32() * 0.107
+        let flake = s.box(mut w, colors[i % 7], x,1.783,z, 0.052,0.096,0.023)
+        s.tilt(mut w, flake, 0.4,x * 0.73,x * 2.416)
+        s.animate(w, flake, 11, 1.74, 0.721 + (i % 4).to_f32() * 0.096, i.to_f32() * 4.72)
+    }
+    let _ = s.can(mut w, 0x311541, 1.319,0.011,-2.871, 0.989,0.022,0.6)
+    let _ = s.can(mut w, 0x311541, 0.626,0.011,-4.878, 0.829,0.022,0.5)
+    for i in 0..25u64 {
+        let x = i.to_f32() * 0.219 - 2.665
+        let z = -1.321 - ((i * 7) % 19).to_f32() * 0.096
+        let paper = s.box(mut w, colors[i % 7], x,0.009,z, 0.042,0.012,0.102)
+        s.tilt(mut w, paper, 0.0,x * 5.236,0.0)
+    }
+    edCake(mut s, mut w)
+    edPhotos(mut s, mut w)
+    edActor(mut s, mut w, 1.347,1.627,-2.891,-0.553,EdGuest {
+        style: .Coils, dress: .Stripes, face: .Gasp, lean: 0.091, party: true
+        skin: 0xa95c3c, nose: 0x9d3c2d, shirt: 0x136f93, trim: 0xffb312
+        left: v(-0.541,-0.263,0.212), right: v(0.317,-0.024,0.226), size: 1.041, gaze: -0.016
+    })
+    edActor(mut s, mut w, -2.137,1.599,-3.381,0.642,EdGuest {
+        style: .Bob, dress: .Plain, face: .Yell, lean: -0.172, party: true, hair: 0xb33e21
+        shirt: 0xe22445, trim: 0x12acbb, left: v(-0.471,0.162,0.141), right: v(0.294,-0.126,0.288), rprop: .Phone
+    })
+    edActor(mut s, mut w, 0.633,1.37,-4.889,-0.063,EdGuest {
+        style: .Balder, face: .Wince, glasses: true, party: true, size: 0.887
+        shirt: 0x542791, trim: 0xff284d, left: v(-0.297,0.022,0.043), right: v(0.286,0.008,0.03)
+    })
+}
+
+priv fn edPhotos(mut s: Stage, mut w: bxr.World) {
+    let old = edBehind(mut s, mut w, 3.409)
+    let _ = s.box(mut w, 0x4c2378, 0.0,1.394,0.024, 2.612,2.803,0.092)
+    for i in 0..7u64 {
+        let x = (i.to_f32() - 3.0) * 0.318
+        let _ = s.can(mut w, if i % 2 == 0 { 0xc01848 } else { 0x801341 }, x,1.228,0.139, 0.349,2.44,0.268)
+    }
+    let _ = s.box(mut w, 0x210e31, 0.0,2.566,0.248, 2.757,0.577,0.161)
+    let _ = s.sign(mut w, "PHOTO BOOTH", 0xffce2e, 0.0,2.558,0.343, 0.195)
+    for d in [-1.0f32,1.0] {
+        for i in 0..8u64 {
+            let _ = s.bulb(mut w, if i % 2 == 0 { 0xff9316 } else { 0x0de8bc }, d * 1.207,0.192 + i.to_f32() * 0.271,0.223, 0.103,0.107,0.104)
+        }
+        edGift(mut s, mut w, d * 1.066,0.0,1.164,0.629,0x7827be,0xff9229)
+        edBalloon(mut s, mut w, d * 1.102,1.648,1.173,if d > 0.0 { 0x298cbd } else { 0xfc4027 })
+    }
+    s.parent = old
+}

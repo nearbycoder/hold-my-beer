@@ -1,0 +1,178 @@
+/// A gate with a travelling baggage carousel and a view of the apron.
+namespace beer
+
+priv fn edJet(mut s: Stage, mut w: bxr.World) {
+    let old = s.group(mut w, 0.0,1.611,-13.029)
+    s.animate(w, s.parent, 1, 2.372, 0.265, 0.0)
+    let _ = s.ball(mut w, 0xfff4e6, 0.0,0.0,0.0, 8.276,1.499,1.441)
+    let _ = s.ball(mut w, 0x0c5a91, 0.0,-0.218,0.0, 7.538,1.175,1.462)
+    let _ = s.ball(mut w, 0x1d3152, -3.282,0.223,0.012, 1.36,0.432,0.755)
+    let _ = s.box(mut w, 0xd11626, 0.0,0.046,0.728, 4.412,0.103,0.055)
+    for i in 0..12u64 {
+        let x = (i.to_f32() - 5.5) * 0.399
+        let _ = s.ball(mut w, 0x1c3251, x,0.228,0.716 - x * x * 0.024, 0.162,0.206,0.122)
+    }
+    edSlant(mut s, mut w, 0xb71435, 3.321,0.806,0.0, 0.914,1.911,0.234,-0.398)
+    edSlant(mut s, mut w, 0xffbc23, 3.354,1.242,0.134, 0.767,0.175,0.048,0.392)
+    let _ = s.box(mut w, 0xd0e6e6, 3.343,0.489,0.0, 0.838,0.108,2.615)
+    for d in [-1.0f32,1.0] {
+        let panel = s.box(mut w, 0x82b5bd, 0.543,-0.268,d * 2.017, 1.297,0.139,3.856)
+        s.tilt(mut w, panel, -d * 0.048,d * 0.363,0.0)
+        let _ = s.bulb(mut w, if d > 0.0 { 0xff161a } else { 0x11dd92 }, 1.224,-0.163,d * 3.822, 0.127,0.129,0.144)
+        edRod(mut s, mut w, 0xbc1c25, v(-1.182,-0.561,d * 1.426),v(0.196,-0.561,d * 1.426),0.675)
+        edRod(mut s, mut w, 0x253e52, v(-1.201,-0.561,d * 1.426),v(-1.046,-0.561,d * 1.426),0.477)
+        edRod(mut s, mut w, 0x3a475c, v(d * 1.789,-0.524,0.0),v(d * 1.789,-1.259,0.0),0.128)
+        edDisc(mut s, mut w, 0x1b2334, d * 1.789,-1.318,0.0, 0.548,0.335)
+    }
+    s.parent = old
+}
+
+priv fn edLuggage(mut s: Stage, mut w: bxr.World, i: u64) {
+    let hue = [0xac0e28u32,0x147989,0xe0781a,0x563e98,0x9e3933,0x145a9c,0xed3066]
+    let t = i.to_f32()
+    let old = s.group(mut w, 0.0,0.69,-4.424)
+    s.tilt(mut w, s.parent, 0.0,0.372 * std.f32.cos(t * 4.42),0.0)
+    s.animate(w, s.parent, 9, 5.247, 0.618, t * 0.8976 + 0.5)
+    let h = 0.444 + ((i * 5) % 3).to_f32() * 0.099
+    let _ = s.box(mut w, 0x1e1b38, 0.0,h * 0.5,0.0, 0.719,h,0.327)
+    let _ = s.box(mut w, hue[i], 0.0,h * 0.5,0.023, 0.733,h + 0.011,0.315)
+    for d in [-1.0f32,1.0] {
+        let _ = s.box(mut w, 0xf9b030, d * 0.239,h * 0.5,0.023, 0.043,h + 0.027,0.333)
+        let _ = s.box(mut w, 0x201934, d * 0.099,h + 0.046,0.0, 0.049,0.115,0.056)
+        edDisc(mut s, mut w, 0x221d33, d * 0.298,-0.011,0.0, 0.106,0.119)
+    }
+    let _ = s.box(mut w, 0x201934, 0.0,h + 0.1,0.0, 0.241,0.053,0.058)
+    edSlant(mut s, mut w, 0xfff5cc, 0.088,h * 0.62,0.195, 0.125,0.164,0.028,0.271)
+    edSlant(mut s, mut w, 0x392531, 0.094,h * 0.64,0.216, 0.089,0.037,0.02,0.271)
+    s.parent = old
+}
+
+priv fn edGates(mut s: Stage, mut w: bxr.World) {
+    for d in [-1.0f32,1.0] {
+        let old = s.group(mut w, d * 4.12,0.0,-2.597)
+        s.tilt(mut w, s.parent, 0.0,-d * 1.243,0.0)
+        let _ = s.box(mut w, 0x516377, 0.0,0.396,0.0, 4.776,0.103,0.192)
+        for i in 0..6u64 {
+            let x = (i.to_f32() - 2.5) * 0.786
+            let back = s.box(mut w, 0x143b6c, x,0.841,-0.245, 0.678,0.79,0.111)
+            s.tilt(mut w, back, -0.147,0.0,0.0)
+            let _ = s.box(mut w, 0x155a9b, x,0.5,0.012, 0.672,0.118,0.581)
+            let _ = s.box(mut w, 0x2b394d, x + 0.362,0.551,0.0, 0.066,0.387,0.163)
+            let _ = s.box(mut w, 0x526275, x + 0.362,0.724,0.0, 0.096,0.076,0.475)
+        }
+        for x in [-1.921f32,1.921] {
+            let _ = s.box(mut w, 0x546679, x,0.201,0.0, 0.135,0.401,0.155)
+            let _ = s.box(mut w, 0x344257, x,0.054,0.0, 0.163,0.108,0.619)
+        }
+        s.parent = old
+    }
+    let _ = s.box(mut w, 0x173850, 0.0,0.309,-4.448, 10.967,0.618,0.855)
+    let _ = s.box(mut w, 0x1e2331, 0.0,0.617,-4.448, 11.032,0.091,0.947)
+    let _ = s.box(mut w, 0xb4c3c9, 0.0,0.597,-3.958, 11.032,0.043,0.055)
+    let _ = s.lamp(mut w, 0xff9212, 0.0,0.354,-4.004, 11.032,0.045,0.035)
+    for i in 0..7u64 { edLuggage(mut s, mut w, i) }
+
+    for d in [-1.0f32,1.0] {
+        for x in [1.44f32,3.351] {
+            let _ = s.can(mut w, 0x23334d, d * x,3.649,-5.137, 0.038,1.716,0.038)
+        }
+        let _ = s.box(mut w, 0x111a31, d * 2.389,2.704,-5.137, 2.573,0.662,0.108)
+        let _ = s.box(mut w, 0xffb811, d * 2.389,2.379,-5.071, 2.576,0.039,0.049)
+    }
+    let _ = s.sign(mut w, "DEPARTURES", 0xffc436, -2.377,2.731,-5.061, 0.189)
+    let _ = s.sign(mut w, "GATE", 0xffeacc, 1.806,2.731,-5.061, 0.209)
+    let _ = s.box(mut w, 0xeaa516, 2.949,2.711,-5.063, 1.165,0.546,0.058)
+    let _ = s.sign(mut w, "B7", 0x201b39, 2.949,2.712,-5.019, 0.364)
+}
+
+fn edTerminal(mut s: Stage, mut w: bxr.World) {
+    s.sky(mut w, 0x164f9f,0x7b9db6,0x334263)
+    let _ = s.box(mut w, 0x596579, 0.0,-0.167,-0.994, 12.544,0.329,10.806)
+    let _ = s.box(mut w, 0x637584, 0.0,-0.283,-15.162, 80.0,0.218,26.0)
+    let _ = s.box(mut w, 0x303c59, 0.0,4.634,-0.994, 12.544,0.321,10.806)
+    let _ = s.box(mut w, 0x1b3850, 0.0,2.258,4.323, 12.6,4.542,0.201)
+    for side in [-1.0f32,1.0] {
+        let _ = s.box(mut w, 0x285377, side * 6.259,2.258,-0.994, 0.118,4.542,10.807)
+        for j in 0..6u64 {
+            let _ = s.lamp(mut w, 0xb6ebfc, side * 3.11,4.449,-5.59 + j.to_f32() * 1.794, 5.86,0.06,0.177)
+        }
+        let _ = s.box(mut w, 0x112739, side * 1.306,0.011,-1.0, 0.283,0.012,10.463)
+        let _ = s.box(mut w, 0xffa900, side * 1.321,0.02,-1.0, 0.079,0.012,10.463)
+    }
+    for i in 0..11u64 {
+        let off = (i.to_f32() - 5.0) * 1.112
+        let _ = s.box(mut w, 0x344659, off,0.001,-0.975, 0.016,0.006,10.59)
+        let _ = s.box(mut w, 0x344659, 0.0,0.001,off - 1.0, 12.38,0.006,0.015)
+        let _ = s.box(mut w, 0xf6d981, off * 2.177,-0.158,-9.976, 1.486,0.032,0.205)
+        let h = 0.8 + ((i * 7) % 5).to_f32() * 0.336
+        let _ = s.box(mut w, 0x577295, off * 3.165,h * 0.5,-22.95, 3.178,h,1.311)
+    }
+    for i in 0..6u64 {
+        let x = (i.to_f32() - 2.5) * 2.448
+        let _ = s.box(mut w, 0x213450, x,2.235,-6.264, 0.129,4.487,0.152)
+        let _ = s.box(mut w, 0xacbaba, x,2.236,-6.171, 0.051,4.458,0.054)
+        let _ = s.box(mut w, 0x264367, x,4.328,-1.0, 0.225,0.278,10.534)
+        edBeam(mut s, mut w, 0x35475a, v(x,3.103,-6.205),v(x,4.31,-4.812),0.106)
+    }
+    for x in [-7.75f32,1.109,9.06] { edCloud(mut s, mut w, x,4.904,-17.948,1.392) }
+    let _ = s.box(mut w, 0xe2e2ce, 13.962,1.657,-15.856, 0.655,3.704,0.652)
+    let _ = s.can(mut w, 0x233f64, 13.962,3.466,-15.856, 1.891,0.883,1.89)
+    let _ = s.can(mut w, 0xbd1d2d, 13.962,3.943,-15.856, 2.005,0.117,2.004)
+    let _ = s.can(mut w, 0x29243b, 13.962,4.322,-15.856, 0.075,0.717,0.075)
+    let beacon = s.bulb(mut w, 0xff0e12, 13.962,4.721,-15.856, 0.214,0.192,0.211)
+    s.animate(w, beacon, 13, 1.0, 2.82, 0.0)
+    // Route markers and security ropes lead the eye toward the carousel.
+    for d in [-1.0f32,1.0] {
+        let extent = if d > 0.0 { -2.50f32 } else { -3.753f32 }
+        for z in [-2.089f32,extent] {
+            let _ = s.can(mut w, 0x1d263f, 2.171 * d,0.043,z, 0.378,0.081,0.386)
+            let _ = s.can(mut w, 0x456177, 2.171 * d,0.544,z, 0.067,1.043,0.068)
+            let _ = s.can(mut w, 0x172040, 2.171 * d,1.019,z, 0.145,0.145,0.144)
+        }
+        let _ = s.box(mut w, 0xd20828, 2.171 * d,1.027,(extent - 2.089) * 0.5, 0.026,0.097,-extent - 2.089)
+        for z in [-1.823f32,-2.42,-3.017] {
+            edBeam(mut s, mut w, 0xf6b20f, v(d * 0.822,0.018,z),v(d * 0.977,0.018,z + 0.147),0.035)
+            edBeam(mut s, mut w, 0xf6b20f, v(d * 0.822,0.018,z),v(d * 0.667,0.018,z + 0.147),0.035)
+        }
+    }
+    let _ = s.can(mut w, 0x293757, -1.585,0.022,-3.107, 0.988,0.017,0.537)
+    edJet(mut s, mut w)
+    edGates(mut s, mut w)
+    edArrivals(mut s, mut w)
+    edActor(mut s, mut w, -1.588,1.571,-3.189,0.329,EdGuest {
+        face: .Wince, dress: .Tie, style: .Balder, glasses: true
+        shirt: 0x2b517e, trim: 0xfd213a, left: v(-0.392,-0.067,0.216), lprop: .Phone
+        right: v(0.427,-0.776,0.119), rprop: .Case, lean: -0.196
+    })
+    edActor(mut s, mut w, 1.83,1.56,-3.363,-0.272,EdGuest {
+        style: .Bun, face: .Doubt, dress: .Suit, shirt: 0x243d80, trim: 0xef2827
+        skin: 0xc46f44, nose: 0x9d4427, left: v(-0.538,-0.257,0.263), right: v(0.333,-0.569,0.29)
+    })
+    let _ = s.box(mut w, 0x173053, 1.867,0.546,-2.841, 1.511,1.09,0.541)
+    let _ = s.box(mut w, 0xb7c8ca, 1.867,1.11,-2.841, 1.626,0.069,0.623)
+    let _ = s.lamp(mut w, 0xff9917, 1.867,1.032,-2.559, 1.509,0.038,0.051)
+    let _ = s.sign(mut w, "LAST CALL", 0xffc021, 1.867,0.722,-2.546, 0.141)
+    let _ = s.box(mut w, 0x0c2141, 1.867,0.355,-2.559, 1.359,0.332,0.037)
+    let _ = s.sign(mut w, "FLIGHT  404", 0xbcecf5, 1.867,0.361,-2.535, 0.091)
+    let _ = s.box(mut w, 0x1a2032, 2.202,1.255,-2.877, 0.409,0.247,0.083)
+}
+
+priv fn edArrivals(mut s: Stage, mut w: bxr.World) {
+    let old = edBehind(mut s, mut w, 4.211)
+    edDoubleDoor(mut s, mut w, 0x102235,0x365378,0x0f5f87)
+    let _ = s.box(mut w, 0x111426, 0.0,2.894,0.164, 3.519,0.603,0.169)
+    let _ = s.sign(mut w, "ARRIVALS", 0xffcf42, 0.0,2.899,0.261, 0.281)
+    let boards = ["A2  09:15","B7  09:33","C4  10:45","C9  12:50"]
+    for d in [-1.0f32,1.0] {
+        let x = d * 2.801
+        let _ = s.box(mut w, 0x262e44, x,1.693,0.114, 2.276,1.692,0.161)
+        let _ = s.lamp(mut w, 0x94520b, x,2.363,0.203, 2.2,0.274,0.038)
+        let _ = s.sign(mut w, if d < 0.0 { "DOMESTIC" } else { "INTERNATIONAL" }, 0x14172b, x,2.367,0.23, 0.132)
+        for i in 0..4u64 {
+            let y = 2.032 - i.to_f32() * 0.303
+            let _ = s.sign(mut w, boards[i], 0xb9fff6, x - 0.224,y,0.217, 0.133)
+            let _ = s.lamp(mut w, if i % 3 == 1 { 0xff260d } else { 0x17d282 }, x + 0.807,y,0.226, 0.196,0.098,0.028)
+        }
+    }
+    s.parent = old
+}

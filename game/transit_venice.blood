@@ -1,0 +1,243 @@
+/// A canal at sundown. The boat, bridge and shutters use different cut
+/// profiles so the silhouettes still read in the little tabletop version.
+namespace beer
+
+priv fn tr_palazzo(mut s: Stage, mut w: bxr.World, side: f32, n: u64) {
+    let plaster = [0xee9e47u32, 0xe66b51, 0xffc682, 0xb75447, 0xf1a57f]
+    let windows = tr_mesh(mut w, "beer.transit.arch", || {
+        let line: Vec<math.Vec2> = [math.Vec2.new(-0.317, -0.537), math.Vec2.new(0.317, -0.537)]
+        for i in 0..8u64 {
+            let (sn, cs) = std.f32.sin_cos(i.to_f32() * std.f32.PI / 7.0)
+            line.push(math.Vec2.new(cs * 0.317, 0.219 + 0.317 * sn))
+        }
+        bxr.geo.extrude(line, 0.098)
+    })
+    let k = n.to_f32()
+    let high = 4.341 + 0.816 * std.f32.cos(2.725 * k + side)
+    let canal = s.group(mut w, side * (3.846 + 0.114 * std.f32.sin(k * 2.154)), 0.0, 1.181 - k * 3.942)
+    s.tilt(mut w, s.parent, 0.0, -side * std.f32.HALF_PI, 0.0)
+    let color = if side < 0.0 { plaster[n] } else { plaster[(n + 2) % 5] }
+    let _ = s.box(mut w, color, 0.0, high * 0.5, -1.731, 3.931, high, 3.48)
+    let _ = s.box(mut w, 0xa94135, 0.0, high, -1.654, 4.005, 0.211, 3.733)
+    let _ = s.box(mut w, 0xffd490, 0.0, high - 0.144, 0.049, 3.959, 0.114, 0.204)
+    let _ = s.box(mut w, 0x926058, 0.0, 0.176, 0.061, 3.941, 0.348, 0.212)
+    let _ = s.box(mut w, 0xffd499, 0.0, 1.753, 0.116, 3.946, 0.118, 0.291)
+    let _ = s.box(mut w, 0x733534, -1.113, high + 0.291, -0.573, 0.368, 0.631, 0.354)
+    for j in 0..3u64 {
+        let x = (j.to_f32() - 1.0) * 1.25
+        let _ = s.part(mut w, windows, s.paint, 0xffdfad, v(x, 1.016, 0.066), v(1.547, 1.294, 1.0))
+        let _ = s.part(mut w, windows, s.paint, if j == 1 { 0x1e4654 } else { 0x73333b }, v(x, 0.952, 0.119), v(1.248, 1.219, 1.0))
+        let _ = s.part(mut w, windows, s.paint, 0x2a445d, v(x, 2.654, 0.067), math.Vec3.ONE)
+        let _ = s.lamp(mut w, if j == n % 3 { 0xffbf32 } else { 0xf97728 }, x, 2.563, 0.133, 0.438, 0.644, 0.046)
+        let _ = s.box(mut w, 0x462b35, x, 2.563, 0.167, 0.043, 0.65, 0.033)
+        for d in [-1.0f32, 1.0] {
+            let _ = s.box(mut w, 0x20736a, x + d * 0.421, 2.568, 0.093, 0.193, 0.909, 0.138)
+        }
+        let _ = s.box(mut w, 0xffd491, x, 2.097, 0.196, 1.019, 0.105, 0.42)
+        if j == n % 3 {
+            let _ = s.box(mut w, 0x8f4638, x, 2.227, 0.251, 0.856, 0.161, 0.24)
+            for a in 0..4u64 {
+                let _ = s.ball(mut w, if a % 2 == 0 { 0xe31b51 } else { 0x52934c }, x - 0.317 + a.to_f32() * 0.208, 2.349, 0.302, 0.292, 0.235, 0.227)
+            }
+        }
+    }
+    if n == 1 || n == 2 {
+        for i in 0..11u64 {
+            let x = -1.703 + i.to_f32() * 0.34
+            let color = if i % 2 == 0 { 0xd62a42u32 } else { 0xffdcad }
+            let flap = s.box(mut w, color, x, 1.796, 0.427, 0.34, 0.062, 0.887)
+            s.tilt(mut w, flap, 0.324, 0.0, 0.0)
+            let _ = s.ball(mut w, color, x, 1.612, 0.838, 0.34, 0.247, 0.087)
+        }
+    }
+    s.parent = canal
+}
+
+priv fn tr_stone_bridge(mut s: Stage, mut w: bxr.World) {
+    let arch = tr_mesh(mut w, "beer.transit.ponte", || {
+        let contour: Vec<math.Vec2> = []
+        for i in 0..25u64 {
+            let a = i.to_f32() * std.f32.PI / 24.0
+            let (sn, cs) = std.f32.sin_cos(a)
+            contour.push(math.Vec2.new(3.856 * cs, 2.637 * sn + 0.115))
+        }
+        for i in 0..25u64 {
+            let a = i.to_f32() * std.f32.PI / 24.0
+            let (sn, cs) = std.f32.sin_cos(a)
+            contour.push(math.Vec2.new(-3.303 * cs, 2.176 * sn - 0.079))
+        }
+        bxr.geo.extrude(contour, 1.521)
+    })
+    let _ = s.part(mut w, arch, s.paint, 0xf6c596, v(0.0, 0.0, -9.791), math.Vec3.ONE)
+    for i in 0..22u64 {
+        let t = (i.to_f32() - 10.5) / 12.0
+        let h = 2.637 * std.f32.sqrt(1.0 - t * t) + 0.099
+        let x = 3.856 * t
+        let _ = s.can(mut w, 0xffdfb6, x, h + 0.21, -9.079, 0.125, 0.541, 0.125)
+        let _ = s.ball(mut w, 0xf0ae82, x, h + 0.364, -9.079, 0.193, 0.158, 0.196)
+        if i > 0 {
+            let a = t - 1.0 / 12.0
+            tr_beam(mut s, mut w, 0x9e533b, v(a * 3.856, 2.637 * std.f32.sqrt(1.0 - a * a) + 0.558, -9.079), v(x, h + 0.459, -9.079), 0.111)
+        }
+    }
+    for d in [-1.0f32, 1.0] {
+        let _ = s.box(mut w, 0xd7906f, 3.419 * d, 0.52, -9.825, 0.437, 1.539, 1.711)
+        let _ = s.box(mut w, 0xfdce99, 3.419 * d, 0.144, -9.822, 0.688, 0.247, 1.862)
+    }
+    let _ = s.box(mut w, 0xb57254, 0.0, 2.456, -8.984, 0.54, 0.82, 0.191)
+    tr_disk(mut s, mut w, 0xefb655, 0.0, 2.463, -8.872, 0.389, 0.122, 0.393)
+}
+
+priv fn tr_gondolier(mut s: Stage, mut w: bxr.World) {
+    let stern = s.group(mut w, -1.339, 0.36, 0.0)
+    s.tilt(mut w, s.parent, 0.0, 0.482, 0.0)
+    for d in [-1.0f32, 1.0] {
+        tr_rod(mut s, mut w, 0x232542, v(d * 0.1, 0.636, 0.0), v(d * 0.177, 0.044, 0.023), 0.163)
+        let _ = s.ball(mut w, 0x151a2e, d * 0.19, 0.034, 0.074, 0.212, 0.123, 0.296)
+    }
+    let shirt = s.group(mut w, 0.0, 0.611, 0.0)
+    s.animate(w, s.parent, 5, 0.071, 1.836, 0.0)
+    for i in 0..9u64 {
+        let k = i.to_f32()
+        let r = 0.435 + 0.023 * std.f32.cos(k * 0.881)
+        let _ = s.can(mut w, if i % 2 == 0 { 0xf4e6cd } else { 0x123e61 }, 0.0, 0.067 * k, 0.0, r, 0.067, 0.303)
+    }
+    let _ = s.can(mut w, 0xd5253d, 0.0, -0.053, 0.0, 0.443, 0.102, 0.316)
+    let _ = s.ball(mut w, 0xf3a466, 0.0, 0.76, 0.0, 0.453, 0.492, 0.438)
+    let _ = s.ball(mut w, 0x442033, 0.0, 0.808, -0.096, 0.481, 0.453, 0.342)
+    let _ = s.ball(mut w, 0xe58a4b, 0.0, 0.734, 0.207, 0.134, 0.102, 0.137)
+    for d in [-1.0f32, 1.0] {
+        let _ = s.ball(mut w, 0x201734, 0.091 * d, 0.804, 0.194, 0.041, 0.061, 0.029)
+        let tache = s.ball(mut w, 0x3f2330, 0.079 * d, 0.679, 0.2, 0.193, 0.074, 0.087)
+        s.tilt(mut w, tache, 0.0, 0.0, 0.22 * d)
+        let hand = if d < 0.0 { v(-0.327, 0.211, 0.492) } else { v(0.114, 0.607, 0.281) }
+        tr_rod(mut s, mut w, 0x153d63, v(0.137 * d, 0.439, 0.0), v(0.241 * d, 0.34, 0.119), 0.143)
+        tr_rod(mut s, mut w, 0xf3a466, v(0.241 * d, 0.34, 0.119), hand, 0.112)
+        let _ = s.ball(mut w, 0xffbd72, hand.x, hand.y, hand.z, 0.129, 0.148, 0.136)
+    }
+    let _ = s.can(mut w, 0xffc14c, 0.0, 0.959, -0.022, 0.767, 0.039, 0.686)
+    let _ = s.can(mut w, 0xeaa537, 0.0, 1.047, -0.022, 0.463, 0.162, 0.467)
+    let _ = s.can(mut w, 0xdb203d, 0.0, 1.014, -0.022, 0.479, 0.064, 0.481)
+    let _ = s.ball(mut w, 0xd82b43, 0.0, 0.547, 0.0, 0.39, 0.111, 0.351)
+    // Both hands grip the same oar, which rocks with the rower's shoulders.
+    tr_rod(mut s, mut w, 0x9d522c, v(0.22, 0.671, 0.276), v(-1.363, -0.659, 0.902), 0.061)
+    tr_rod(mut s, mut w, 0x9d522c, v(-1.339, -0.634, 0.874), v(-1.883, -1.156, 1.181), 0.162)
+    s.parent = shirt
+    s.parent = stern
+}
+
+priv fn tr_passenger(mut s: Stage, mut w: bxr.World) {
+    let seat = s.group(mut w, 0.003, 0.498, 0.073)
+    s.tilt(mut w, s.parent, 0.0, 0.355, 0.0)
+    let _ = s.ball(mut w, 0xc06a33, 0.0, 0.201, 0.0, 0.453, 0.493, 0.355)
+    let _ = s.ball(mut w, 0xffe0af, 0.0, 0.201, 0.104, 0.316, 0.442, 0.199)
+    let _ = s.can(mut w, 0xe2254a, 0.0, 0.336, 0.0, 0.427, 0.083, 0.331)
+    tr_disk(mut s, mut w, 0xffc13b, 0.0, 0.305, 0.217, 0.115, 0.042, 0.114)
+    for d in [-1.0f32, 1.0] {
+        let _ = s.ball(mut w, 0xffdda7, 0.153 * d, 0.054, 0.208, 0.166, 0.144, 0.247)
+    }
+    let neck = s.group(mut w, 0.0, 0.531, 0.025)
+    s.animate(w, s.parent, 5, 0.157, 1.559, 2.641)
+    let _ = s.ball(mut w, 0xe29a4e, 0.0, 0.0, 0.0, 0.564, 0.546, 0.453)
+    let _ = s.ball(mut w, 0xffdfb6, 0.0, -0.064, 0.215, 0.343, 0.232, 0.164)
+    let _ = s.ball(mut w, 0x351b2d, 0.0, -0.019, 0.287, 0.124, 0.084, 0.076)
+    let _ = s.ball(mut w, 0xf45664, 0.036, -0.16, 0.27, 0.089, 0.136, 0.05)
+    for d in [-1.0f32, 1.0] {
+        let ear = s.ball(mut w, 0x743a29, 0.264 * d, -0.026, 0.001, 0.201, 0.453, 0.234)
+        s.tilt(mut w, ear, 0.0, 0.0, d * 0.214)
+        tr_disk(mut s, mut w, 0x291933, 0.122 * d, 0.071, 0.213, 0.181, 0.082, 0.18)
+        tr_rim(mut s, mut w, 0xe92c43, 0.122 * d, 0.071, 0.251, 0.201, 0.22, 0.201)
+        let _ = s.bulb(mut w, 0xa6eadd, 0.122 * d - 0.033, 0.105, 0.256, 0.041, 0.046, 0.014)
+    }
+    let _ = s.box(mut w, 0xd92846, 0.0, 0.081, 0.231, 0.069, 0.022, 0.031)
+    s.parent = neck
+    s.parent = seat
+}
+
+priv fn tr_gondola(mut s: Stage, mut w: bxr.World) {
+    let canal = s.group(mut w, -0.024, 0.032, -4.261)
+    s.tilt(mut w, s.parent, 0.0, -0.357, 0.0)
+    s.animate(w, s.parent, 0, 0.039, 1.737, 0.138)
+    let boat = s.group(mut w, 0.0, 0.0, 0.0)
+    s.animate(w, s.parent, 5, 0.032, 1.467, 0.031)
+    let shell = tr_mesh(mut w, "beer.transit.gondola", || {
+        bxr.geo.extrude([math.Vec2.new(-2.347, 0.829), math.Vec2.new(-1.789, 0.391), math.Vec2.new(-1.029, 0.276),
+            math.Vec2.new(0.33, 0.243), math.Vec2.new(1.326, 0.398), math.Vec2.new(1.876, 0.651),
+            math.Vec2.new(2.218, 1.093), math.Vec2.new(2.186, 0.511), math.Vec2.new(1.843, 0.035),
+            math.Vec2.new(1.118, -0.212), math.Vec2.new(-1.469, -0.183), math.Vec2.new(-2.034, 0.116)], 0.116)
+    })
+    for side in [-1.0f32, 1.0] {
+        let _ = s.part(mut w, shell, s.paint, 0x15152a, v(0.0, 0.0, side * 0.404), math.Vec3.ONE)
+        let gunwale = tr_mesh(mut w, "beer.transit.gunwale", || {
+            bxr.geo.tube([v(-2.347, 0.829, 0.0), v(-1.789, 0.391, 0.0), v(-1.029, 0.276, 0.0), v(0.33, 0.243, 0.0),
+                v(1.326, 0.398, 0.0), v(1.876, 0.651, 0.0), v(2.218, 1.093, 0.0)], 0.027)
+        })
+        let _ = s.part(mut w, gunwale, s.paint, 0xfaba38, v(0.0, 0.0, side * 0.414), math.Vec3.ONE)
+    }
+    let _ = tr_soft(s, mut w, 0x241a30, 0.0, 0.117, 0.0, 3.951, 0.269, 0.857)
+    let _ = s.box(mut w, 0x6c3b25, -1.366, 0.296, 0.0, 0.734, 0.112, 0.793)
+    let _ = s.part(mut w, shell, s.paint, 0x211c31, math.Vec3.ZERO, v(1.0, 0.981, 6.73))
+    tr_gondolier(mut s, mut w)
+    let _ = tr_soft(s, mut w, 0x741132, 0.077, 0.394, -0.003, 1.286, 0.232, 0.872)
+    let _ = tr_soft(s, mut w, 0xc71e3a, 0.054, 0.566, -0.29, 1.138, 0.688, 0.271)
+    for d in [-1.0f32, 1.0] {
+        let _ = tr_soft(s, mut w, 0xd7213c, d * 0.539, 0.538, 0.014, 0.184, 0.29, 0.733)
+        let _ = s.ball(mut w, 0xf6bd3a, d * 0.539, 0.674, 0.328, 0.172, 0.167, 0.137)
+        let _ = s.ball(mut w, 0xffab2b, d * 0.518, 0.894, -0.263, 0.161, 0.166, 0.161)
+    }
+    tr_passenger(mut s, mut w)
+    // The six teeth of the ferro point down the canal.
+    let _ = s.box(mut w, 0xbed3dc, 2.171, 1.101, 0.449, 0.092, 1.094, 0.113)
+    for i in 0..6u64 {
+        let _ = s.box(mut w, 0xcedee2, 2.284, 0.836 + i.to_f32() * 0.109, 0.449, 0.269, 0.047, 0.112)
+    }
+    tr_rod(mut s, mut w, 0xc6d9da, v(1.994, 1.553, 0.449), v(2.272, 1.768, 0.449), 0.124)
+    let _ = s.ball(mut w, 0x94acbc, 2.273, 1.769, 0.449, 0.171, 0.182, 0.123)
+    let _ = tr_soft(s, mut w, 0x511a31, 0.378, 0.202, 0.479, 1.275, 0.205, 0.044)
+    let _ = s.sign(mut w, "CIAO BELLA", 0xffdb77, 0.378, 0.207, 0.512, 0.093)
+    s.parent = boat
+    s.parent = canal
+}
+
+fn tr_venice(mut s: Stage, mut w: bxr.World) {
+    s.sky(mut w, 0x659fd3, 0xffb18e, 0x16667e)
+    let _ = s.box(mut w, 0x147f94, 0.0, -0.121, -4.1, 24.0, 0.219, 39.0)
+    for d in [-1.0f32, 1.0] {
+        for n in 1..5u64 { tr_palazzo(mut s, mut w, d, n) }
+        let _ = s.box(mut w, 0xda815b, 4.612 * d, 1.83, 2.819, 1.671, 3.751, 7.248)
+        let _ = s.box(mut w, 0xf7ce97, d * 3.559, 0.142, 0.043, 0.686, 0.384, 16.821)
+        for i in 0..3u64 {
+            let x = d * 2.969
+            let z = -2.496 - i.to_f32() * 2.34
+            let _ = s.can(mut w, 0xffe5b5, x, 0.686, z, 0.184, 1.797, 0.187)
+            let stripe = tr_mesh(mut w, "beer.transit.mooring", || {
+                let path: Vec<math.Vec3> = []
+                for j in 0..57u64 {
+                    let t = j.to_f32() / 56.0
+                    let (sn, cs) = std.f32.sin_cos(t * std.f32.TAU * 6.0)
+                    path.push(v(sn * 0.083, t * 1.457, cs * 0.083))
+                }
+                bxr.geo.tube(path, 0.041, 6)
+            })
+            let _ = s.part(mut w, stripe, s.paint, 0xe92d42, v(x, 0.0, z), math.Vec3.ONE)
+            let _ = s.cone(mut w, 0xff9a17, x, 1.654, z, 0.277, 0.211, 0.278)
+            let _ = s.ball(mut w, 0xffbe31, x, 1.769, z, 0.126, 0.124, 0.123)
+        }
+        for i in 0..21u64 {
+            let k = i.to_f32()
+            let x = d * (2.535 + 0.659 * std.f32.sin(k * 2.425))
+            let line = s.box(mut w, if i % 3 == 0 { 0xffb565 } else { 0x57b6b7 }, x, 0.001, -1.944 - 0.656 * k, 0.648, 0.018, 0.097)
+            s.animate(w, line, 1, 0.182, 1.453, k * 2.735 + d)
+        }
+    }
+    tr_stone_bridge(mut s, mut w)
+    let _ = s.box(mut w, 0xe2a562, 0.0, 1.307, -18.779, 5.112, 2.741, 1.626)
+    let _ = s.can(mut w, 0xf5d194, 0.531, 3.218, -18.731, 2.711, 1.341, 2.709)
+    let _ = s.ball(mut w, 0x269687, 0.531, 4.071, -18.731, 2.757, 2.631, 2.758)
+    let _ = s.can(mut w, 0xf8d9a2, 0.531, 5.346, -18.731, 0.542, 0.543, 0.542)
+    let _ = s.cone(mut w, 0x21756e, 0.531, 5.916, -18.731, 0.767, 0.784, 0.765)
+    let _ = s.box(mut w, 0xc65a3d, -2.04, 2.484, -18.674, 1.275, 5.098, 1.273)
+    let _ = s.box(mut w, 0xf9d998, -2.04, 5.439, -18.674, 1.38, 0.947, 1.38)
+    let _ = s.cone(mut w, 0x277e77, -2.04, 6.963, -18.674, 1.635, 2.213, 1.637)
+    tr_gondola(mut s, mut w)
+}

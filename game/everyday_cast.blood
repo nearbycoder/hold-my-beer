@@ -1,0 +1,321 @@
+/// The regulars. The origin of a guest is the centre of the head. Hand
+/// positions, including anything they hold, are in the same local frame.
+namespace beer
+
+@derive(Copy, Eq)
+enum EdHair { Quiff, Bob, Bun, Coils, Cap, Balder, Handlebar, Chef, Bride, TopHat, Headset, Beanie, Pomp }
+
+@derive(Copy, Eq)
+enum EdFace { Grin, Yell, Gasp, Wince, Doubt, Scowl }
+
+@derive(Copy, Eq)
+enum EdDress { Plain, Jersey, Bartender, Suit, Apron, Dress, Tie, Stripes }
+
+@derive(Copy, Eq)
+enum EdHand { Empty, Toast, Phone, Mic, Case, Rose, Ring, Ball }
+
+struct EdGuest {
+    skin: u32 = 0xfba56e
+    nose: u32 = 0xea6943
+    hair: u32 = 0x3a1b22
+    shirt: u32 = 0xc6232e
+    pants: u32 = 0x272042
+    trim: u32 = 0xffbc22
+    style: EdHair = .Quiff
+    face: EdFace = .Grin
+    dress: EdDress = .Plain
+    left: math.Vec3 = math.Vec3 { x: -0.38, y: -0.88, z: 0.14 }
+    right: math.Vec3 = math.Vec3 { x: 0.38, y: -0.88, z: 0.14 }
+    lprop: EdHand = .Empty
+    rprop: EdHand = .Empty
+    size: f32 = 1.0
+    lean: f32 = 0.0
+    gaze: f32 = 0.0
+    glasses: bool = false
+    seated: bool = false
+    party: bool = false
+}
+
+// The dark pupils and both glints move as a single unit. The offset gives
+// each spectator something specific to watch across the table.
+priv fn edFeatures(mut s: Stage, mut w: bxr.World, g: EdGuest, phase: f32) {
+    let _ = s.ball(mut w, g.skin, 0.0,0.0,0.0, 0.559,0.599,0.494)
+    let handlebar = g.style == .Handlebar
+    for dir in [-1.0f32, 1.0] {
+        let _ = s.ball(mut w, g.skin, dir * 0.271,-0.021,0.01, 0.109,0.167,0.089)
+        let _ = s.ball(mut w, g.nose, dir * 0.281,-0.019,0.046, 0.051,0.078,0.029)
+        let half = if g.face == .Doubt && dir < 0.0 { 0.122f32 } else { 0.175f32 }
+        let _ = s.ball(mut w, 0xfff8dd, dir * 0.092,0.032,0.212, 0.160,half,0.110)
+        let up = if g.face == .Scowl { 0.104f32 } else if g.face == .Doubt && dir < 0.0 { 0.11 } else { 0.149 }
+        let angle: f32 = if g.face == .Wince || g.face == .Gasp { -0.34 } else if g.face == .Scowl { 0.41 } else { 0.13 }
+        let brow = s.ball(mut w, g.hair, dir * 0.1,up,0.217, 0.142,0.040,0.049)
+        s.tilt(mut w, brow, 0.0,dir * 0.19,angle * dir)
+        if g.glasses {
+            edHoop(mut s, mut w, 0x33213d, dir * 0.103,0.029,0.266, 0.211,0.213)
+        }
+    }
+    if g.glasses {
+        let _ = s.box(mut w, 0x33213d, 0.0,0.043,0.267, 0.057,0.018,0.02)
+    }
+    let pupilParent = s.group(mut w, g.gaze,0.0,0.0)
+    s.animate(w, s.parent, 1, 0.011, 1.74, phase)
+    for dir in [-1.0f32, 1.0] {
+        let x = dir * 0.084
+        let _ = s.ball(mut w, 0x1c1428, x,0.027,0.260, 0.073,0.094,0.035)
+        let _ = s.bulb(mut w, 0xfffaff, x - 0.014,0.050,0.276, 0.023,0.024,0.013)
+    }
+    s.parent = pupilParent
+    if g.face == .Wince {
+        let bead = s.ball(mut w, 0x2aa2d4, 0.216,0.061,0.156, 0.052,0.093,0.052)
+        s.animate(w, bead, 0, 0.044, 1.847, phase)
+    }
+    if handlebar {
+        let _ = s.ball(mut w, 0x3b1b26, 0.0,-0.167,0.185, 0.175,0.18,0.041)
+        let _ = s.ball(mut w, 0xff5663, 0.0,-0.219,0.194, 0.096,0.062,0.033)
+        for d in [-1.0f32, 1.0] {
+            edLock(mut s, mut w, g.hair, d * 0.097,-0.106,0.246, 0.256,0.112,0.122,-d * 0.18)
+            edLock(mut s, mut w, g.hair, d * 0.203,-0.104,0.234, 0.148,0.075,0.093,d * 0.40)
+            edLock(mut s, mut w, g.hair, d * 0.255,-0.063,0.22, 0.076,0.042,0.068,d * 1.27)
+        }
+        let _ = s.ball(mut w, g.nose, 0.0,-0.042,0.279, 0.161,0.133,0.177)
+    } else {
+        let _ = s.ball(mut w, g.nose, 0.0,-0.044,0.249, 0.092,0.087,0.10)
+        if g.face == .Gasp {
+            let _ = s.ball(mut w, 0x401531, 0.0,-0.154,0.2, 0.102,0.13,0.067)
+        } else if g.face == .Scowl || g.face == .Doubt {
+            edLock(mut s, mut w, 0x491728, 0.017,-0.145,0.218, 0.146,0.029,0.026,-0.148)
+        } else {
+            let h: f32 = if g.face == .Yell { 0.156 } else { 0.105 }
+            let _ = s.ball(mut w, 0x4d1427, 0.0,-0.148,0.207, 0.230,h,0.068)
+            let _ = s.ball(mut w, 0xfff6dc, 0.0,-0.126,0.236, 0.191,0.047,0.024)
+            if g.face == .Wince {
+                let _ = s.ball(mut w, 0xfff6dc, 0.0,-0.165,0.232, 0.163,0.036,0.018)
+            } else {
+                let _ = s.ball(mut w, 0xff5672, 0.0,-0.139 - h * 0.32,0.225, 0.105,0.047,0.032)
+            }
+        }
+    }
+}
+
+priv fn edHairstyle(mut s: Stage, mut w: bxr.World, g: EdGuest) {
+    let h = g.hair
+    let swept = g.style == .Bob || g.style == .Bun || g.style == .Bride
+    if g.style == .Handlebar || g.style == .Balder {
+        for d in [-1.0f32, 1.0] {
+            edLock(mut s, mut w, h, d * 0.252,0.104,-0.04, 0.113,0.236,0.246,d * 0.32)
+        }
+        if g.style == .Handlebar {
+            // Two strands combed over his bald spot.
+            edLock(mut s, mut w, h, -0.027,0.287,0.022, 0.192,0.048,0.06,0.12)
+            edLock(mut s, mut w, h, 0.051,0.301,0.014, 0.132,0.04,0.04,0.39)
+        }
+    } else if g.style == .Coils {
+        for n in 0..7u64 {
+            let a = n.to_f32() * 0.53 - 1.59
+            let (sn,cs) = std.f32.sin_cos(a)
+            let _ = s.ball(mut w, h, sn * 0.234,0.087 + cs * 0.209,-0.054, 0.269,0.252,0.39)
+        }
+    } else {
+        let _ = s.ball(mut w, h, 0.0,0.143,-0.081, 0.591,0.409,0.465)
+        if swept {
+            let _ = s.ball(mut w, h, 0.0,-0.003,-0.179, 0.645,0.641,0.309)
+            for d in [-1.0f32, 1.0] {
+                edLock(mut s, mut w, h, 0.253 * d,0.035,0.053, 0.101,0.363,0.190,d * 0.15)
+                let _ = s.ball(mut w, g.trim, d * 0.283,-0.112,0.057, 0.058,0.086,0.062)
+            }
+            edLock(mut s, mut w, h, -0.084,0.237,0.121, 0.410,0.147,0.212,0.32)
+            edLock(mut s, mut w, h, 0.163,0.226,0.093, 0.235,0.155,0.181,-0.62)
+            if g.style == .Bun || g.style == .Bride {
+                let _ = s.ball(mut w, h, 0.03,0.357,-0.09, 0.347,0.294,0.34)
+                let _ = s.ring(mut w, g.trim, 0.03,0.329,-0.09, 0.374,0.374,0.374)
+            }
+            if g.style == .Bride {
+                let _ = s.ball(mut w, 0xfff2ed, 0.0,-0.033,-0.304, 0.848,0.95,0.295)
+                for i in 0..5u64 {
+                    let x = (i.to_f32() - 2.0) * 0.077
+                    let _ = s.ball(mut w, 0xfffbec, x,0.333 - x.abs() * 0.31,0.122, 0.095,0.092,0.085)
+                    let _ = s.ball(mut w, 0xff6082, x,0.333 - x.abs() * 0.31,0.163, 0.044,0.044,0.02)
+                }
+            }
+        } else if g.style == .Quiff || g.style == .Headset || g.style == .Pomp {
+            let high: f32 = if g.style == .Pomp { 0.35 } else { 0.267 }
+            edLock(mut s, mut w, h, -0.042,high,0.11, 0.495,high * 0.79,0.27,-0.22)
+            edLock(mut s, mut w, h, 0.107,0.242,0.102, 0.277,0.154,0.19,0.39)
+            if g.style == .Pomp {
+                for d in [-1.0f32, 1.0] {
+                    edLock(mut s, mut w, h, d * 0.234,0.006,0.096, 0.088,0.303,0.119,d * 0.098)
+                }
+                edLock(mut s, mut w, 0x694580, -0.035,0.424,0.207, 0.302,0.031,0.052,-0.23)
+            }
+            if g.style == .Headset {
+                edHoop(mut s, mut w, g.trim, 0.0,0.108,-0.064, 0.683,0.667)
+                for d in [-1.0f32, 1.0] {
+                    let _ = s.ball(mut w, g.trim, d * 0.294,0.008,0.019, 0.148,0.275,0.227)
+                }
+            }
+        }
+    }
+    if g.style == .Cap {
+        let _ = s.ball(mut w, g.trim, 0.0,0.201,0.0, 0.627,0.342,0.566)
+        let _ = s.ball(mut w, g.trim, 0.043,0.184,0.216, 0.596,0.059,0.432)
+        let _ = s.ball(mut w, 0xf9e9c5, 0.0,0.268,0.262, 0.114,0.114,0.042)
+    } else if g.style == .Chef {
+        let _ = s.can(mut w, 0xfff4e2, 0.0,0.313,0.0, 0.554,0.221,0.51)
+        for i in 0..3u64 {
+            let x = (i.to_f32() - 1.0) * 0.205
+            let _ = s.ball(mut w, 0xfff4e2, x,0.509 - x.abs() * 0.23,0.0, 0.35,0.317,0.514)
+        }
+    } else if g.style == .TopHat {
+        let _ = s.can(mut w, 0x211931, 0.0,0.234,0.0, 0.759,0.046,0.646)
+        let _ = s.can(mut w, 0x211931, 0.0,0.405,-0.017, 0.499,0.341,0.456)
+        let _ = s.can(mut w, g.trim, 0.0,0.296,-0.017, 0.513,0.063,0.467)
+    } else if g.style == .Beanie {
+        let _ = s.ball(mut w, g.trim, 0.0,0.215,0.0, 0.596,0.395,0.53)
+        let _ = s.can(mut w, g.trim, 0.0,0.222,0.0, 0.625,0.096,0.552)
+        let _ = s.ball(mut w, g.shirt, 0.048,0.414,0.0, 0.143,0.146,0.144)
+    }
+    if g.party {
+        let hat = s.cone(mut w, g.trim, 0.041,0.467,0.0, 0.396,0.398,0.373)
+        s.tilt(mut w, hat, 0.0,0.0,-0.19)
+        let _ = s.bulb(mut w, 0xffbf34, 0.078,0.659,0.0, 0.085,0.089,0.085)
+        let _ = s.ball(mut w, g.shirt, 0.022,0.423,0.121, 0.083,0.083,0.043)
+    }
+}
+
+priv fn edSleeve(mut s: Stage, mut w: bxr.World, g: EdGuest, d: f32, hand: math.Vec3, prop: EdHand, phase: f32) {
+    let shoulder = v(d * 0.224,-0.421,0.0)
+    let elbow = v((d * 0.458 + hand.x) * 0.5,hand.y * 0.28 - 0.409,hand.z * 0.22)
+    let cuff = elbow.lerp(hand,0.54)
+    let long = g.dress == .Suit || g.dress == .Tie
+    let sleeve: u32 = if g.dress == .Bartender { 0xffecce } else { g.shirt }
+    let _ = s.ball(mut w, sleeve, shoulder.x,shoulder.y,shoulder.z, 0.237,0.238,0.237)
+    edRod(mut s, mut w, sleeve, shoulder,elbow,0.193)
+    let _ = s.ball(mut w, sleeve, elbow.x,elbow.y,elbow.z, 0.19,0.19,0.19)
+    let _ = s.ball(mut w, g.skin, hand.x,hand.y,hand.z, 0.171,0.181,0.175)
+    edRod(mut s, mut w, if long { sleeve } else { g.skin }, elbow,hand,0.142)
+    let color: u32 = if long || g.dress == .Bartender { 0xffefcd } else { g.trim }
+    let edge = if long { hand.lerp(elbow,0.27) } else { elbow.lerp(cuff,0.36) }
+    edRod(mut s, mut w, color, edge,edge.lerp(elbow, if long { 0.25 } else { 0.79 }),0.174)
+    let parent = s.group(mut w, hand.x,hand.y,hand.z)
+    edLock(mut s, mut w, g.skin, -d * 0.066,0.024,0.049, 0.074,0.095,0.067,-d * 0.46)
+    if prop == .Toast {
+        s.animate(w, s.parent, 5, 0.12, 2.5, phase)
+        edMug(mut s, mut w, 0.075 * d,0.049,0.053,-d)
+    } else if prop == .Phone {
+        s.tilt(mut w, s.parent, -0.16,0.0,-d * 0.19)
+        let _ = s.box(mut w, 0x1d1531, 0.0,0.078,0.068, 0.151,0.248,0.046)
+        let _ = s.box(mut w, g.trim, 0.0,0.078,0.094, 0.132,0.223,0.014)
+        edDisc(mut s, mut w, 0x2b1836, 0.035,0.157,0.107, 0.039,0.019)
+    } else if prop == .Mic {
+        s.tilt(mut w, s.parent, -0.87,0.0,d * 0.597)
+        let _ = s.can(mut w, 0x18192d, 0.0,0.032,0.0, 0.061,0.311,0.061)
+        let _ = s.can(mut w, 0xffba2f, 0.0,0.139,0.0, 0.075,0.04,0.075)
+        let _ = s.ball(mut w, 0x92bbcc, 0.0,0.218,0.0, 0.143,0.176,0.143)
+        let _ = s.can(mut w, 0x30223f, 0.0,0.207,0.0, 0.153,0.022,0.153)
+    } else if prop == .Case {
+        let _ = s.box(mut w, 0x362637, 0.0,-0.242,0.0, 0.223,0.347,0.463)
+        let _ = s.box(mut w, 0x23172e, 0.0,-0.029,0.0, 0.047,0.112,0.153)
+        let _ = s.box(mut w, 0xc88742, 0.0,-0.17,0.0, 0.231,0.029,0.471)
+        for j in [-1.0f32,1.0] {
+            let _ = s.box(mut w, 0xfcad3a, 0.0,-0.171,j * 0.139, 0.245,0.074,0.055)
+        }
+    } else if prop == .Rose {
+        edRod(mut s, mut w, 0x278852, v(0.0,-0.12,0.0),v(0.0,0.224,0.0),0.041)
+        for j in [-1.0f32,1.0] {
+            edLock(mut s, mut w, 0x36b364, j * 0.054,0.129,0.0, 0.137,0.058,0.046,j * 0.56)
+            let _ = s.ball(mut w, 0xff4081, j * 0.066,0.218,0.0, 0.165,0.16,0.176)
+        }
+        let _ = s.ball(mut w, 0xe01d46, 0.0,0.245,0.048, 0.178,0.181,0.173)
+        let _ = s.ball(mut w, 0xffb134, 0.0,0.257,0.133, 0.065,0.065,0.036)
+    } else if prop == .Ring {
+        s.animate(w, s.parent, 5, 0.181, 3.849, 0.0)
+        edHoop(mut s, mut w, 0xffc318, 0.0,0.149,0.04, 0.173,0.173)
+        let gem = s.lamp(mut w, 0x60dffa, 0.0,0.244,0.04, 0.076,0.076,0.073)
+        s.tilt(mut w, gem, 0.0,0.0,0.7854)
+    } else if prop == .Ball {
+        let _ = s.ball(mut w, g.trim, 0.0,0.144,0.03, 0.342,0.342,0.342)
+        for j in [-1.0f32,1.0] {
+            let _ = s.ball(mut w, 0x20192f, j * 0.034,0.196,0.190, 0.04,0.041,0.026)
+        }
+        let _ = s.ball(mut w, 0x20192f, 0.0,0.132,0.199, 0.046,0.046,0.029)
+    }
+    s.parent = parent
+}
+
+priv fn edUniform(mut s: Stage, mut w: bxr.World, g: EdGuest) {
+    let formal = g.dress == .Bartender || g.dress == .Tie || g.dress == .Suit
+    let _ = s.can(mut w, g.skin, 0.0,-0.271,0.0, 0.233,0.23,0.233)
+    let _ = s.ball(mut w, g.shirt, 0.0,-0.603,0.0, 0.624,0.702,0.45)
+    let _ = s.can(mut w, g.shirt, 0.0,-0.777,0.0, 0.548,0.257,0.399)
+    if g.dress == .Dress {
+        let _ = s.cone(mut w, g.shirt, 0.0,-1.009,0.0, 1.169,1.066,1.066)
+        let _ = s.can(mut w, g.trim, 0.0,-0.762,0.0, 0.648,0.082,0.541)
+        let _ = s.ring(mut w, g.trim, 0.0,-1.49,0.0, 1.154,0.765,1.077)
+        for i in 0..7u64 {
+            let x = (i.to_f32() - 3.0) * 0.042
+            let _ = s.ball(mut w, g.trim, x,-0.396 + x.abs() * 0.51,0.184 - x.abs() * 0.32, 0.047,0.047,0.047)
+        }
+    } else {
+        let _ = s.can(mut w, g.pants, 0.0,-0.896,0.0, 0.543,0.191,0.382)
+        let _ = s.can(mut w, 0x2a1b2b, 0.0,-0.832,0.0, 0.558,0.063,0.407)
+        let _ = s.box(mut w, 0xf8aa34, 0.0,-0.834,0.217, 0.103,0.075,0.024)
+        for d in [-1.0f32,1.0] {
+            let x = d * 0.139
+            if g.seated {
+                edRod(mut s, mut w, g.pants, v(x,-0.897,0.0),v(x,-0.917,0.346),0.217)
+                let _ = s.can(mut w, g.pants, x,-1.045,0.34, 0.205,0.36,0.205)
+            } else {
+                let _ = s.can(mut w, g.pants, x,-1.217,0.0, 0.211,0.575,0.234)
+            }
+            let _ = s.ball(mut w, 0x231931, x,if g.seated { -1.213 } else { -1.493 },if g.seated { 0.382 } else { 0.053 }, 0.243,0.173,0.39)
+        }
+    }
+    if formal {
+        let _ = s.ball(mut w, 0xfff1d8, 0.0,-0.476,0.142, 0.304,0.327,0.165)
+        for d in [-1.0f32,1.0] {
+            edSlant(mut s, mut w, g.pants, d * 0.132,-0.481,0.18, 0.086,0.328,0.082,-d * 0.50)
+            if g.dress != .Tie {
+                edLock(mut s, mut w, g.trim, d * 0.067,-0.407,0.239, 0.151,0.091,0.078,d * 0.31)
+            }
+        }
+        if g.dress == .Tie {
+            let tie = s.box(mut w, g.trim, 0.0,-0.554,0.236, 0.071,0.345,0.043)
+            s.tilt(mut w, tie, -0.12,0.0,-0.109)
+        }
+        let _ = s.ball(mut w, g.trim, 0.0,-0.409,0.257, 0.085,0.086,0.076)
+        for y in [-0.667f32,-0.755] {
+            let _ = s.ball(mut w, 0xffb633, 0.0,y,0.217, 0.031,0.031,0.021)
+        }
+    } else if g.dress == .Apron {
+        let _ = s.box(mut w, g.trim, 0.0,-0.699,0.21, 0.392,0.608,0.049)
+        for d in [-1.0f32,1.0] {
+            edBeam(mut s, mut w, g.trim, v(d * 0.117,-0.287,0.077),v(d * 0.153,-0.461,0.22),0.058)
+        }
+        let _ = s.box(mut w, g.shirt, 0.0,-0.751,0.24, 0.235,0.127,0.023)
+    } else if g.dress == .Jersey {
+        let _ = s.sign(mut w, "07", 0xfff5cb, 0.0,-0.557,0.24, 0.177)
+        let _ = s.can(mut w, g.trim, 0.0,-0.747,0.0, 0.589,0.036,0.432)
+    } else if g.dress == .Stripes {
+        for i in 0..3u64 {
+            let _ = s.can(mut w, g.trim, 0.0,-0.506 - i.to_f32() * 0.12,0.0, 0.638,0.052,0.475)
+        }
+    }
+}
+
+fn edActor(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, yaw: f32, g: EdGuest) {
+    let old = s.group(mut w, x,y,z)
+    let phase = x * 2.26 + z
+    s.tilt(mut w, s.parent, 0.0,yaw,0.0)
+    w.set_scale(s.parent, math.Vec3.splat(g.size))
+    edUniform(mut s, mut w, g)
+    edSleeve(mut s, mut w, g, -1.0,g.left,g.lprop,phase)
+    edSleeve(mut s, mut w, g, 1.0,g.right,g.rprop,phase + 1.0)
+    let _ = s.group(mut w, 0.0,-0.198,0.0)
+    s.tilt(mut w, s.parent, 0.02,0.0,g.lean)
+    s.animate(w, s.parent, 5, 0.062, 1.68, phase)
+    let _ = s.group(mut w, 0.0,0.198,0.0)
+    edFeatures(mut s, mut w, g, phase)
+    edHairstyle(mut s, mut w, g)
+
+    s.parent = old
+}

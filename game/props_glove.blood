@@ -1,0 +1,113 @@
+/// The drink grip is the origin. All poses use positive scales so that the
+/// winding, lighting and collision side stay consistent on the other hand.
+namespace beer
+
+// A padded finger bone, measured between bend centres.
+priv fn prDigit(s: Stage, mut w: bxr.World, color: u32, a: math.Vec3, b: math.Vec3, width: f32) {
+    let mould = prMesh(mut w, "beer.prop.finger", || bxr.geo.capsule(0.5, 2.0, 10))
+    let d = b.sub(a)
+    let pad = s.part(mut w, mould, s.paint, color, a.lerp(b,0.5), v(width,(d.length() + width) * 0.5,width))
+    w.set_rot(pad, math.Quat.from_rotation_arc(math.Vec3.Y, d.normalize_or_zero()))
+}
+
+priv fn prBand(s: Stage, mut w: bxr.World, color: u32, at: math.Vec3, axis: math.Vec3, diameter: f32, length: f32) {
+    let band = s.part(mut w, s.drum, s.paint, color, at, v(diameter,length,diameter))
+    w.set_rot(band, math.Quat.from_rotation_arc(math.Vec3.Y, axis))
+}
+
+priv fn prCuff(s: Stage, mut w: bxr.World, d: f32, start: math.Vec3, glove: u32, sleeve: u32) {
+    let axis = v(0.22 * d,-0.53,0.84).normalize_or_zero()
+    let seam = start.add(axis.scale(0.039))
+    let ink: u32 = 0x211a34
+    // Two soft folds where the fabric bunches up behind the wrist strap.
+    let fabric = prMesh(mut w, "beer.prop.sleeve", || bxr.geo.lathe([
+        math.Vec2.new(0.034,0.055),math.Vec2.new(0.036,0.069),
+        math.Vec2.new(0.040,0.074),math.Vec2.new(0.040,0.079),
+        math.Vec2.new(0.036,0.084),math.Vec2.new(0.038,0.095),
+        math.Vec2.new(0.041,0.099),math.Vec2.new(0.041,0.103),
+        math.Vec2.new(0.038,0.109),math.Vec2.new(0.039,0.122),
+        math.Vec2.new(0.037,0.130),math.Vec2.new(0.033,0.134),
+        math.Vec2.new(0.0,0.135)
+    ],16,1.06))
+    let arm = s.part(mut w, fabric, s.paint, sleeve, start,math.Vec3.ONE)
+    w.set_rot(arm, math.Quat.from_rotation_arc(math.Vec3.Y, axis))
+    prBand(s, mut w, ink, start.add(axis.scale(0.123)),axis,0.079,0.006)
+    prBand(s, mut w, ink, seam,axis,0.085,0.056)
+    prBand(s, mut w, glove, seam,axis,0.088,0.047)
+    prBand(s, mut w, 0xffba29, start.add(axis.scale(0.020)),axis,0.089,0.007)
+    prBand(s, mut w, 0xfff3d4, start.add(axis.scale(0.056)),axis,0.089,0.005)
+    // Embossed patch tangent to the top of the cuff, visible when looking down.
+    let up = v(0.26 * d,1.0,0.0)
+    let n = up.sub(axis.scale(axis.dot(up))).normalize_or_zero()
+    let patch = seam.add(n.scale(0.043))
+    prBand(s, mut w, 0xffb324, patch,n,0.044,0.009)
+    prBand(s, mut w, ink, patch.add(n.scale(0.005)),n,0.037,0.004)
+    let star = prStar(s, mut w, 0xffefb1, patch.add(n.scale(0.008)),0.033)
+    w.set_rot(star, math.Quat.from_rotation_arc(math.Vec3.Z,n))
+}
+
+priv fn prKnuckles(s: Stage, mut w: bxr.World, x: f32, d: f32, glove: u32) {
+    let _ = s.ball(mut w, glove, x * d,-0.005,-0.006, 0.038,0.096,0.068)
+    for i in -1i32..=1i32 {
+        let r = i.to_f32()
+        let _ = prBead(s, mut w, 0x34253e, v(d * (x + 0.019 - 0.0015 * r.abs()),-0.005 + r * 0.013,-0.006 + r * 0.005), v(0.004,0.007,0.007))
+    }
+}
+
+priv fn prGrip(s: Stage, mut w: bxr.World, d: f32, glove: u32) {
+    let _ = s.ball(mut w, glove, 0.065 * d,-0.005,0.004, 0.042,0.098,0.086)
+    prKnuckles(s, mut w, 0.071,d,glove)
+    // Three chords follow the far side of the 45 mm glass. Vary length and
+    // taper so the little finger releases sooner than its neighbours.
+    for i in 0..4u64 {
+        let y = 0.030 - i.to_f32() * 0.021
+        let reach = [0.023f32,0.028,0.023,0.012]
+        let width = [0.022f32,0.023,0.022,0.020]
+        let a = v(d * 0.061,y,-0.012)
+        let b = v(d * 0.043,y + 0.001,-0.040)
+        let c = v(d * 0.007,y,-0.058)
+        let tip = v(-d * reach[i],y - 0.003,-0.058 + reach[i] * 0.20)
+        prDigit(s, mut w, glove, a,b,width[i] + 0.003)
+        prDigit(s, mut w, glove, b,c,width[i])
+        prDigit(s, mut w, glove, c,tip,width[i] - 0.001)
+    }
+    // The thumb stops short of the centre line so the fill is still visible.
+    prDigit(s, mut w, glove, v(0.062 * d,-0.007,0.023),v(0.044 * d,0.012,0.042),0.034)
+    prDigit(s, mut w, glove, v(0.044 * d,0.012,0.042),v(0.024 * d,0.027,0.054),0.028)
+}
+
+priv fn prOpen(s: Stage, mut w: bxr.World, d: f32, glove: u32) {
+    let _ = s.ball(mut w, glove, 0.009 * d,-0.004,0.003, 0.052,0.098,0.080)
+    prKnuckles(s, mut w, 0.020,d,glove)
+    let patch = s.ball(mut w, 0x35223c, -0.012 * d,-0.009,-0.006, 0.015,0.062,0.049)
+    s.tilt(mut w, patch, -0.32,0.0,0.0)
+    for i in 0..3u64 {
+        let seam = prBead(s, mut w, glove, v(-0.019 * d,-0.009,-0.019 + i.to_f32() * 0.011), v(0.004,0.030,0.005))
+        s.tilt(mut w, seam, -0.29,0.0,0.0)
+    }
+    for i in 0..4u64 {
+        let y = 0.030 - i.to_f32() * 0.021
+        let reach = [0.095f32,0.104,0.094,0.076]
+        let width = [0.022f32,0.023,0.022,0.020]
+        let a = v(d * 0.009,y,-0.016)
+        let b = v(-d * 0.004,y * 1.38,-reach[i] * 0.61)
+        let tip = v(-d * (0.037 + i.to_f32() * 0.004),y * 1.89,-reach[i])
+        prDigit(s, mut w, glove, a,b,width[i] + 0.002)
+        prDigit(s, mut w, glove, b,tip,width[i] - 0.001)
+    }
+    prDigit(s, mut w, glove, v(d * 0.003,0.003,0.019),v(-d * 0.021,0.022,0.037),0.035)
+    prDigit(s, mut w, glove, v(-d * 0.021,0.022,0.037),v(-d * 0.054,0.042,0.032),0.028)
+}
+
+fn make_glove(mut s: Stage, mut w: bxr.World, left: bool, closed: bool, glove: u32, sleeve: u32) -> bxr.Entity {
+    let old = s.group(mut w, 0.0,0.0,0.0)
+    let root = s.parent
+    let d: f32 = if left { -1.0 } else { 1.0 }
+    let x: f32 = if closed { 0.069 } else { 0.010 }
+    if closed { prGrip(s, mut w, d,glove) } else { prOpen(s, mut w, d,glove) }
+    let wrist = v(d * x,-0.023,0.029)
+    let _ = s.ball(mut w, glove, wrist.x,wrist.y,wrist.z, 0.060,0.075,0.065)
+    prCuff(s, mut w, d,wrist,glove,sleeve)
+    s.parent = old
+    root
+}

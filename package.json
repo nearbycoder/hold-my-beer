@@ -1,0 +1,27 @@
+{
+  "name": "hold-my-beer-xr",
+  "version": "1.0.0",
+  "description": "A physics comedy party game built in Blood and Blood XR for WebXR, touch and desktop.",
+  "license": "MIT",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "dev": "node tools/serve.mjs",
+    "start": "node tools/serve.mjs",
+    "check": "node tools/blood.mjs check",
+    "test:blood": "node tools/blood.mjs test",
+    "test:js": "node --test tests/*.test.mjs",
+    "test:browser": "node tools/playtest.mjs",
+    "profile": "node tools/profile.mjs",
+    "test": "npm run test:blood && npm run build && npm run test:js",
+    "verify": "npm test && npm run test:browser"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.1",
+    "iwer": "2.10.0"
+  }
+}

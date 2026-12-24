@@ -1,0 +1,110 @@
+/// The liquid body and foam are streamed directly into Blood XR's persistent
+/// vertex buffers. Both use the same wall intersections as the solver.
+namespace beer
+
+const SIDES: u64 = 32
+const RINGS: u64 = 10
+const STREAM_VERTICES: u64 = (SIDES+1)*RINGS
+const STREAM_INDICES: u64 = 6*SIDES*(RINGS-1)
+
+fn drink_finish(hex: u32, opacity: f32, kind: f32, layer: u32, glow: f32 = 0.0) -> bxr.Material {
+    let color = rgb(hex)
+    bxr.Material {
+        shade: bxr.abi.SHADE_LIQUID
+        flags: bxr.abi.MATF_BLEND | bxr.abi.MATF_NO_DEPTH_WRITE
+        roughness: if kind == 3.0 { 0.8 } else { 0.16 }
+        color, opacity, layer
+        emissive: color.scale(glow)
+        params: math.Vec4.new(0.0,0.0,0.0,-kind)
+    }
+}
+
+priv fn stream_vertex(mut a: [f32], i: u64, p: math.Vec3, n: math.Vec3, u: f32, t: f32) {
+    let k = i*bxr.abi.VERTEX_STRIDE
+    a[k] = p.x
+    a[k+1] = p.y
+    a[k+2] = p.z
+    a[k+3] = n.x
+    a[k+4] = n.y
+    a[k+5] = n.z
+    a[k+6] = u
+    a[k+7] = t
+}
+
+/// The outer ring meets the wall, subsequent rings follow the surface to its
+/// center. Duplicates along the rim keep wall highlights out of the flat cap.
+fn surface_mesh(mut vertices: [f32], mut indices: [u32], g: Glass, l: Liquid, time: f32, cap: bool) -> (u64,u64) {
+    let rows = if cap { 7u64 } else { RINGS }
+    let edge = if cap { 2u64 } else { 5u64 }
+    let stride = SIDES+1
+    let fixed = std.f32.min(g.height,0.16)
+    let ripple = fixed*(0.002+0.023*l.agitation)
+    let foam = std.f32.min(0.014,fixed*0.104)*l.foam*sat(l.ml/15.0)
+    let across = std.f32.sin(time*6.1)
+    for j in 0..stride {
+        let u = j.to_f32()/SIDES.to_f32()
+        let a = (2.0*u-1.0)*std.f32.PI
+        let (x,z) = std.f32.sin_cos(a)
+        let pitch = x*l.slope.x+z*l.slope.y
+        let wave = ripple*(0.68*std.f32.sin(3.0*a+time*5.4)+0.32*std.f32.cos(5.0*a-time*8.1))
+        let wall = g.cut(l.plane+wave,pitch)
+        for r in 0..rows {
+            let top = r >= edge
+            let rad = if top { (rows-1-r).to_f32()/(rows-1-edge).to_f32() } else if !cap && r == 0 { 0.0 } else { 1.0 }
+            let spread = rad*rad
+            let crest = wave*spread + (1.0-spread)*ripple*across*0.38
+            let h = if top { g.cut(l.plane+crest,pitch*rad) } else if cap || r == 4 { wall }
+                else if r == 3 { std.f32.min(0.5,wall) } else { 0.0 }
+            let radius = g.radius(h)*rad*0.994
+            let film = if !cap { 0.0 } else if r == 0 { -0.0006 } else {
+                foam*(0.68+0.22*(1.0-spread)+0.1*std.f32.sin(7.0*a+time*2.8)*spread)*sat(h*10.0)
+            }
+            let p = v(radius*x,h*g.height+film,radius*z)
+            let taper = if h < 0.5 { g.bottom-g.belly } else { g.belly-g.rim }
+            let n = if top {
+                v(-l.slope.x-0.06*rad*x,1.0,-l.slope.y-0.06*rad*z).normalize_or_zero()
+            } else if !cap && r < 2 { v(0.0,-1.0,0.0) } else {
+                v(x,2.0*taper/g.height,z).normalize_or_zero()
+            }
+            stream_vertex(mut vertices,r*stride+j,p,n,u,h)
+        }
+    }
+    let at = 0u64
+    for r in 1..rows {
+        for j in 0..SIDES {
+            let a = ((r-1)*stride+j).to_u32()
+            let b = a+stride.to_u32()
+            indices[at] = a
+            indices[at+1] = a+1
+            indices[at+2] = b+1
+            indices[at+3] = a
+            indices[at+4] = b+1
+            indices[at+5] = b
+            at += 6
+        }
+    }
+    (rows*stride,at)
+}
+
+fn write_surface(mut w: bxr.World, mesh: bxr.MeshId, g: Glass, l: Liquid, time: f32, cap: bool) {
+    w.write_stream(mesh) { mut verts, mut faces =>
+        surface_mesh(mut verts,mut faces,g,l,time,cap)
+    }
+}
+
+test "streamed cap and sides share finite, watertight rim coordinates" {
+    let g = Glass {}
+    let l = Liquid.new(g,Recipe {})
+    l.slope = xy(0.22,-0.36)
+    let vertices = [0.0f32; 2640]
+    let ix = [0u32; 1728]
+    let (count,used) = surface_mesh(mut vertices,mut ix,g,l,1.0,false)
+    assert count == STREAM_VERTICES && used == STREAM_INDICES
+    for n in ix { assert n.to_u64() < count }
+    for j in 0..=SIDES {
+        let k = (4*(SIDES+1)+j)*8
+        let h = k+(SIDES+1)*8
+        for n in 0..3u64 { assert (vertices[k+n]-vertices[h+n]).abs() < 0.00001 }
+    }
+}
+

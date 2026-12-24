@@ -1,0 +1,248 @@
+/// The cookout is fenced all the way round. The neighbours have a good
+/// view of the one thing the chef hasn't spotted under the grill.
+namespace beer
+
+fn edCloud(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, size: f32) {
+    let old = s.group(mut w, x,y,z)
+    w.set_scale(s.parent, math.Vec3.splat(size))
+    s.animate(w, s.parent, 1, 0.612, 0.124, x)
+    let _ = s.ball(mut w, 0xfff4e1, 0.0,0.0,0.0, 3.386,0.697,0.949)
+    let _ = s.ball(mut w, 0xfff4e1, -0.388,0.218,0.0, 1.383,1.221,1.104)
+    let _ = s.ball(mut w, 0xfff4e1, 0.496,0.157,0.0, 1.117,0.948,1.103)
+    s.parent = old
+}
+
+fn edFestoon(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, half: f32, sag: f32, n: u64) {
+    let hues = [0xff2818u32,0xff9e19,0x1ac999,0xffbc52,0xea2383]
+    let prev = v(x - half,y,z)
+    for i in 1..=n {
+        let u = i.to_f32() / n.to_f32() * 2.0 - 1.0
+        let next = v(x + half * u,y - sag * (1.0 - u * u),z)
+        edBeam(mut s, mut w, 0x2c1a34, prev,next,0.021)
+        let mid = prev.lerp(next,0.5)
+        let _ = s.box(mut w, 0x321839, mid.x,mid.y - 0.042,z, 0.045,0.096,0.043)
+        let _ = s.bulb(mut w, hues[i % 5], mid.x,mid.y - 0.122,z, 0.109,0.161,0.106)
+        prev = next
+    }
+}
+
+fn edOak(mut s: Stage, mut w: bxr.World, x: f32, z: f32, h: f32) {
+    let old = s.group(mut w, x,0.0,z)
+    w.set_scale(s.parent, math.Vec3.splat(h))
+    let _ = s.can(mut w, 0x582922, 0.0,0.314,0.0, 0.118,0.63,0.118)
+    for d in [-1.0f32,1.0] {
+        edRod(mut s, mut w, 0x582922, v(0.0,0.333,0.0),v(d * 0.224,0.655,0.0),0.062)
+        let _ = s.ball(mut w, if d < 0.0 { 0x19653c } else { 0x478327 }, d * 0.208,0.641,0.0, 0.511,0.461,0.571)
+    }
+    let _ = s.ball(mut w, 0x428f36, -0.041,0.786,0.005, 0.569,0.576,0.605)
+    let _ = s.ball(mut w, 0x317c37, 0.026,0.624,0.169, 0.502,0.428,0.399)
+    s.parent = old
+}
+
+priv fn edGrill(mut s: Stage, mut w: bxr.World) {
+    let old = s.group(mut w, -0.794,0.0,-2.435)
+    let _ = s.can(mut w, 0x163f23, 0.0,0.008,0.0, 1.498,0.016,1.144)
+    for d in [-1.0f32,1.0] {
+        edRod(mut s, mut w, 0x42353a, v(d * 0.432,0.085,0.142),v(d * 0.237,0.851,0.119),0.062)
+        edDisc(mut s, mut w, 0x231931, d * 0.439,0.138,0.168, 0.276,0.101)
+        edDisc(mut s, mut w, 0xefb96e, d * 0.439,0.138,0.221, 0.121,0.036)
+        let _ = s.box(mut w, 0x2a1b25, d * 0.65,0.929,0.004, 0.301,0.079,0.132)
+    }
+    edRod(mut s, mut w, 0x42353a, v(0.0,0.039,-0.428),v(0.0,0.777,-0.142),0.061)
+    let _ = s.ball(mut w, 0xce1426, 0.0,0.857,0.0, 1.238,0.553,1.238)
+    let _ = s.can(mut w, 0x252032, 0.0,1.018,0.0, 1.267,0.138,1.267)
+    let _ = s.can(mut w, 0xe3310c, 0.0,1.089,0.0, 1.111,0.023,1.111)
+    let _ = s.ring(mut w, 0xefaf57, 0.0,1.091,0.0, 1.286,0.533,1.286)
+    let _ = s.sign(mut w, "HOT", 0xffe7aa, 0.0,0.873,0.622, 0.102)
+    // Hinge the lid back to silhouette the flames against black enamel.
+    let base = s.group(mut w, 0.0,1.382,-0.547)
+    s.tilt(mut w, s.parent, 1.09,0.0,0.0)
+    let _ = s.ball(mut w, 0xc71928, 0.0,-0.053,0.0, 1.176,0.373,1.176)
+    let _ = s.can(mut w, 0x311831, 0.0,0.061,0.0, 1.151,0.184,1.151)
+    let _ = s.ring(mut w, 0xd49e54, 0.0,0.161,0.0, 1.162,0.465,1.162)
+    let _ = s.box(mut w, 0x2a1b25, 0.0,-0.061,-0.591, 0.372,0.104,0.101)
+    s.parent = base
+    for i in 0..11u64 {
+        let x = (i.to_f32() - 5.0) * 0.101
+        let edge = std.f32.sqrt(0.323 - x * x)
+        edBeam(mut s, mut w, 0x4d3c44, v(x,1.115,-edge),v(x,1.115,edge),0.032)
+    }
+    for i in 0..4u64 {
+        let x = (i.to_f32() - 1.5) * 0.217
+        let _ = s.ball(mut w, 0xb43b19, x,1.161,0.216, 0.129,0.115,0.389)
+        for j in 0..3u64 {
+            let _ = s.box(mut w, 0x5f211b, x,1.21,0.128 + j.to_f32() * 0.081, 0.068,0.014,0.024)
+        }
+    }
+    let finish = edLightFinish(mut w)
+    edHalo(mut s, mut w, finish,0xff4004, 0.0,1.258,-0.104, 1.369,0.705,0.774)
+    for i in 0..7u64 {
+        let x = (i.to_f32() - 3.0) * 0.131
+        let h = if i % 3 == 0 { 0.407f32 } else { 0.267f32 }
+        let flame = s.group(mut w, x,1.136,-0.106)
+        s.animate(w, s.parent, 5, 0.201, 4.5, i.to_f32())
+        let _ = s.cone(mut w, 0xff310a, 0.0,h * 0.388,0.0, 0.216,h,0.209)
+        let _ = s.bulb(mut w, 0xff7605, 0.0,h * 0.24,0.069, 0.145,h * 0.528,0.113)
+        s.parent = flame
+    }
+    for i in 0..5u64 {
+        let a = i.to_f32()
+        let puff = s.ball(mut w, 0xbc9b94, -0.017 + a * 0.041,1.567 + a * 0.118,-0.16, 0.115 + a * 0.038,0.127 + a * 0.034,0.158)
+        s.animate(w, puff, 1, 0.063, 2.0, a * 0.72)
+    }
+    s.parent = old
+}
+
+priv fn edThief(mut s: Stage, mut w: bxr.World) {
+    let old = s.group(mut w, 0.981,0.0,-2.381)
+    s.tilt(mut w, s.parent, 0.0,-0.692,0.0)
+    let _ = s.can(mut w, 0x153d21, 0.0,0.008,0.0, 0.598,0.016,1.058)
+    let _ = s.ball(mut w, 0xae531a, 0.0,0.364,0.0, 0.424,0.379,0.852)
+    for d in [-1.0f32,1.0] {
+        for end in [-1.0f32,1.0] {
+            let _ = s.can(mut w, 0xba6423, d * 0.117,0.19,end * 0.236, 0.142,0.282,0.124)
+            let _ = s.ball(mut w, 0xffdb9a, d * 0.117,0.072,end * 0.236 + 0.034, 0.17,0.142,0.197)
+        }
+    }
+    let body = s.group(mut w, 0.0,0.422,-0.314)
+    s.animate(w, s.parent, 5, 0.798, 6.83, 0.0)
+    edRod(mut s, mut w, 0xb4521b, v(0.0,0.0,0.0),v(0.0,0.285,-0.161),0.085)
+    let _ = s.ball(mut w, 0xffe6a4, 0.0,0.283,-0.16, 0.115,0.152,0.114)
+    s.parent = body
+    let _ = s.can(mut w, 0xe61727, 0.0,0.501,0.265, 0.359,0.102,0.327)
+    let _ = s.group(mut w, 0.0,0.674,0.306)
+    s.animate(w, s.parent, 5, 0.094, 2.56, 1.751)
+    let _ = s.ball(mut w, 0xc76b23, 0.0,0.0,0.0, 0.505,0.489,0.404)
+    for d in [-1.0f32,1.0] {
+        edLock(mut s, mut w, 0x552018, d * 0.231,0.002,-0.024, 0.155,0.382,0.201,d * 0.384)
+        let _ = s.ball(mut w, 0xfff2cb, d * 0.087,0.031,0.173, 0.113,0.149,0.072)
+        let _ = s.ball(mut w, 0x231629, d * 0.077,0.055,0.206, 0.067,0.081,0.04)
+    }
+    let _ = s.ball(mut w, 0xffdfa5, 0.0,-0.067,0.217, 0.293,0.173,0.216)
+    let _ = s.ball(mut w, 0x291526, 0.0,-0.02,0.301, 0.127,0.09,0.092)
+    edLock(mut s, mut w, 0xd03617, 0.0,-0.14,0.268, 0.642,0.094,0.098,-0.139)
+    s.parent = old
+}
+
+priv fn edPicnic(mut s: Stage, mut w: bxr.World) {
+    let old = s.group(mut w, 2.601,0.0,-4.27)
+    s.tilt(mut w, s.parent, 0.0,-0.231,0.0)
+    for d in [-1.0f32,1.0] {
+        for e in [-1.0f32,1.0] {
+            edBeam(mut s, mut w, 0x733625, v(d * 0.952,0.038,e * 0.53),v(d * 0.952,0.832,-e * 0.338),0.11)
+        }
+        let _ = s.box(mut w, 0x98431f, 0.0,0.46,d * 0.603, 2.766,0.108,0.284)
+    }
+    let _ = s.box(mut w, 0xffedbd, 0.0,0.839,0.0, 2.753,0.189,0.876)
+    for i in 0..12u64 {
+        let x = (i.to_f32() - 5.5) * 0.225
+        let parity = i % 2
+        let _ = s.box(mut w, 0xdb1c22, x,0.782 + parity.to_f32() * 0.095,0.44, 0.224,0.094,0.015)
+        for j in 0..2u64 {
+            let _ = s.box(mut w, 0xdb1c22, x,0.938,-0.326 + parity.to_f32() * 0.213 + j.to_f32() * 0.428, 0.224,0.016,0.213)
+        }
+    }
+    let _ = s.can(mut w, 0x735238, 0.0,1.317,0.0, 0.075,2.634,0.075)
+    let _ = s.cone(mut w, 0xe71734, 0.0,2.392,0.0, 3.601,0.639,3.601)
+    for i in 0..12u64 {
+        let (sn,cs) = std.f32.sin_cos(i.to_f32() * 0.5236)
+        edBeam(mut s, mut w, 0xffc240, v(0.0,2.724,0.0),v(sn * 1.797,2.059,cs * 1.797),0.042)
+        let part = s.box(mut w, if i % 2 == 0 { 0xf83338 } else { 0xffd587 }, sn * 1.716,2.044,cs * 1.716, 0.949,0.162,0.083)
+        s.tilt(mut w, part, 0.0,i.to_f32() * 0.5236,0.0)
+    }
+    for i in 0..3u64 {
+        let x = (i.to_f32() - 1.0) * 0.635 + 0.289
+        let _ = s.can(mut w, 0xffdfb6, x,0.967,0.113, 0.385,0.038,0.384)
+        let _ = s.ball(mut w, 0xd28229, x,1.011,0.113, 0.268,0.11,0.251)
+        let _ = s.can(mut w, 0x612518, x,1.064,0.113, 0.287,0.06,0.272)
+        let _ = s.box(mut w, 0xffc10d, x,1.107,0.113, 0.244,0.024,0.21)
+        let _ = s.ball(mut w, 0xf19334, x,1.154,0.113, 0.277,0.132,0.258)
+    }
+    s.parent = old
+}
+
+fn edCookout(mut s: Stage, mut w: bxr.World) {
+    s.sky(mut w, 0x175fb2,0x6797b9,0x2d542d)
+    let _ = s.box(mut w, 0x2d6422, 0.0,-0.086,-0.98, 23.0,0.172,23.0)
+    let _ = s.bulb(mut w, 0xffca54, -4.574,3.82,-9.69, 1.78,1.78,1.78)
+    for i in 0..4u64 {
+        let old = s.group(mut w, 0.0,0.0,-1.0)
+        s.tilt(mut w, s.parent, 0.0,i.to_f32() * 1.5708,0.0)
+        let _ = s.box(mut w, 0x7b351f, 0.0,0.715,-5.79, 11.62,1.43,0.11)
+        for j in 0..22u64 {
+            let x = (j.to_f32() - 10.5) * 0.525
+            let wood: u32 = if j % 2 == 0 { 0xad592b } else { 0x994820 }
+            let _ = s.box(mut w, wood, x,0.758,-5.68, 0.507,1.516,0.135)
+        }
+        let _ = s.box(mut w, 0xd28b41, 0.0,1.52,-5.726, 11.628,0.073,0.305)
+        edOak(mut s, mut w, -3.6,-6.608,3.799)
+        edOak(mut s, mut w, 1.307,-7.011,3.033)
+        edCloud(mut s, mut w, -0.11,3.684,-10.76,1.12)
+        s.parent = old
+    }
+    edOak(mut s, mut w, -4.116,-3.453,3.61)
+    edOak(mut s, mut w, 4.566,2.068,3.209)
+    for d in [-1.0f32,1.0] {
+        let _ = s.can(mut w, 0x793e25, d * 4.588,1.605,-5.295, 0.114,3.21,0.114)
+        let _ = s.box(mut w, 0xffd16b, d * 4.588,3.137,-5.295, 0.182,0.166,0.182)
+    }
+    edFestoon(mut s, mut w, 0.0,3.011,-5.295,4.588,0.485,19)
+    let _ = s.box(mut w, 0x682224, 0.013,2.124,-5.349, 1.976,0.553,0.08)
+    let _ = s.sign(mut w, "PIT CREW", 0xffdf7a, 0.013,2.122,-5.29, 0.206)
+    for d in [-1.0f32,1.0] {
+        let _ = s.can(mut w, 0xfac254, d * 0.884,2.386,-5.312, 0.03,0.329,0.03)
+    }
+    for i in 0..29u64 {
+        let x = ((i * 71) % 47).to_f32() * 0.218 - 4.95
+        let z = -1.644 - ((i * 79) % 37).to_f32() * 0.126
+        for d in [-1.0f32,1.0] {
+            edSlant(mut s, mut w, if d > 0.0 { 0x568f21 } else { 0x296224 }, x + d * 0.041,0.059,z, 0.039,0.135,0.025,-d * 0.429)
+        }
+    }
+    edPorch(mut s, mut w)
+    edPicnic(mut s, mut w)
+    edGrill(mut s, mut w)
+    edThief(mut s, mut w)
+    edActor(mut s, mut w, -1.911,1.651,-3.046,0.542,EdGuest {
+        style: .Chef, face: .Gasp, dress: .Apron, lean: -0.08, gaze: 0.016, size: 1.052
+        shirt: 0x337353, trim: 0xc61824, left: v(-0.419,-0.143,0.092), right: v(0.191,-0.13,0.478)
+    })
+    for d in [-1.0f32,1.0] {
+        edRod(mut s, mut w, 0x526670, v(-1.475,1.51,-2.722),v(-1.096,1.199,-2.143 + d * 0.051),0.028)
+        let _ = s.ball(mut w, 0x44414a, -1.096,1.198,-2.143 + d * 0.051, 0.089,0.046,0.047)
+    }
+    edActor(mut s, mut w, 1.533,1.563,-3.025,-0.424,EdGuest {
+        style: .Bob, face: .Yell, dress: .Stripes, lean: 0.118
+        skin: 0xbd6237, nose: 0xaa4025, shirt: 0x1f6ab1, trim: 0xe8f1be
+        left: v(-0.469,-0.208,0.316), right: v(0.384,-0.161,0.265), rprop: .Phone
+    })
+}
+
+priv fn edPorch(mut s: Stage, mut w: bxr.World) {
+    let old = edBehind(mut s, mut w, 4.368)
+    let _ = s.box(mut w, 0x437481, 0.0,1.688,0.0, 7.973,3.382,0.271)
+    let _ = s.box(mut w, 0x7e3227, 0.0,3.334,0.177, 8.529,0.231,1.123)
+    let _ = s.box(mut w, 0xffd18b, 0.0,1.278,0.229, 1.791,2.551,0.137)
+    let _ = s.box(mut w, 0xa92536, 0.0,1.196,0.338, 1.563,2.391,0.108)
+    let _ = s.box(mut w, 0x792133, 0.0,0.738,0.421, 1.196,0.819,0.056)
+    edDisc(mut s, mut w, 0xf7bb55, 0.0,1.826,0.422, 0.794,0.069)
+    edDisc(mut s, mut w, 0x244267, 0.0,1.826,0.472, 0.668,0.079)
+    let _ = s.ball(mut w, 0xffaf19, 0.584,1.199,0.466, 0.142,0.154,0.149)
+    let _ = s.box(mut w, 0x78372b, 0.0,0.085,0.573, 2.632,0.167,1.184)
+    let _ = s.box(mut w, 0xb8713b, 0.0,0.224,0.535, 2.38,0.105,0.744)
+    for d in [-1.0f32,1.0] {
+        let x = d * 2.613
+        let _ = s.box(mut w, 0xffebbf, x,1.702,0.187, 1.759,1.582,0.122)
+        let _ = s.lamp(mut w, 0x235987, x,1.711,0.267, 1.583,1.412,0.046)
+        let _ = s.box(mut w, 0xffebbf, x,1.702,0.319, 0.058,1.451,0.045)
+        let _ = s.box(mut w, 0xffebbf, x,1.702,0.319, 1.59,0.071,0.045)
+        let _ = s.box(mut w, 0x9e4926, x,0.849,0.388, 1.786,0.263,0.483)
+        for i in 0..6u64 {
+            let at = x + (i.to_f32() - 2.5) * 0.276
+            let _ = s.ball(mut w, 0x347527, at,1.021,0.497, 0.341,0.344,0.313)
+            let _ = s.ball(mut w, if i % 2 == 0 { 0xf82845 } else { 0xffb321 }, at,1.134,0.534, 0.206,0.214,0.177)
+        }
+        let _ = s.can(mut w, 0xffdda6, d * 3.748,1.621,0.561, 0.147,3.238,0.146)
+    }
+    s.parent = old
+}

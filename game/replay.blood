@@ -1,0 +1,144 @@
+/// A rolling five-second contact sheet plus a saved highlight. The candidate
+/// score is volume lost in one 30 Hz sample, so a single big accident beats
+/// a late sequence of harmless drops. Playback never advances simulation.
+namespace beer
+
+const SHOTS: u64 = 150
+
+@derive(Copy)
+struct Shot { run: Run, pilot: Pilot, mist: Mist }
+
+struct Film {
+    rolling: Vec<Shot>
+    best: Vec<Shot>
+    pointer: u64 = 0
+    size: u64 = 0
+    saved: u64 = 0
+    value: f32 = 0.0
+    pending: u32 = 0
+    sample: u32 = 0
+    loss: f32 = 0.0
+    last: f32 = 0.0
+    focus: f32 = 0.0
+    pos: f32 = 0.0
+}
+
+fn Film.new() -> Film {
+    Film { rolling: Vec.with_capacity(SHOTS),best: Vec.with_capacity(SHOTS) }
+}
+
+fn Film.reset(mut film: Film) {
+    film.pointer = 0
+    film.size = 0
+    film.saved = 0
+    film.value = 0.0
+    film.pending = 0
+    film.sample = 0
+    film.loss = 0.0
+    film.last = 0.0
+    film.focus = 0.0
+    film.pos = 0.0
+}
+
+/// The vectors retain their allocations across restarts.
+fn Film.save(mut film: Film) {
+    let count = film.size
+    let first = (film.pointer+SHOTS-count)%SHOTS
+    for i in 0..count {
+        let shot = film.rolling[(first+i)%SHOTS]
+        if i >= film.best.len() { film.best.push(shot) }
+        else { film.best[i] = shot }
+    }
+    film.saved = count
+    film.pending = 0
+    if count > 0 { film.focus = std.f32.max(0.0,film.last-film.best[0].run.time) }
+}
+
+fn Film.capture(mut film: Film,run: Run,p: Pilot,m: Mist,force: bool) {
+    film.sample += 1
+    film.loss += run.cups[0].loss+run.cups[1].loss
+    if film.sample < 4 && !force { return }
+    film.sample = 0
+    let shot = Shot { run,pilot: p,mist: m }
+    if film.pointer >= film.rolling.len() { film.rolling.push(shot) }
+    else { film.rolling[film.pointer] = shot }
+    film.pointer = (film.pointer+1)%SHOTS
+    film.size = std.num.min(SHOTS,film.size+1)
+    if film.loss > film.value {
+        film.value = film.loss
+        film.pending = 44
+        film.last = run.time
+    }
+    film.loss = 0.0
+    if film.pending > 0 {
+        film.pending -= 1
+        if film.pending == 0 { film.save() }
+    }
+    if force && (film.saved == 0 || film.pending > 0) {
+        if film.value == 0.0 { film.last = run.time-1.1 }
+        film.save()
+    }
+}
+
+fn Film.length(film: Film) -> f32 { if film.saved < 2 { 0.0 } else { (film.saved-1).to_f32()/30.0 } }
+
+fn Film.play(mut film: Film, dt: f32, scrub: f32) -> bool {
+    if scrub >= 0.0 { film.pos = sat(scrub)*film.length(); return false }
+    let distance = (film.pos-film.focus).abs()
+    let speed = mix(0.24,0.82,sat((distance-0.22)*1.7))
+    film.pos += dt*speed
+    film.pos >= film.length()
+}
+
+fn Film.read(film: Film) -> Shot {
+    let offset = std.f32.clamp(film.pos*30.0,0.0,(film.saved-1).to_f32())
+    let i = offset.to_u64()
+    let b = std.num.min(i+1,film.saved-1)
+    let t = offset-i.to_f32()
+    let shot = film.best[i]
+    let later = film.best[b]
+    shot.run.time = mix(shot.run.time,later.run.time,t)
+    shot.pilot.free = shot.pilot.free.lerp(later.pilot.free,t)
+    shot.pilot.free_rot = shot.pilot.free_rot.slerp(later.pilot.free_rot,t)
+    for k in 0..2u64 {
+        let c = later.run.cups[k]
+        let cup = shot.run.cups[k]
+        cup.at = cup.at.lerp(c.at,t)
+        cup.rot = cup.rot.slerp(c.rot,t)
+        cup.liquid.slope = cup.liquid.slope.lerp(c.liquid.slope,t)
+        cup.liquid.plane = mix(cup.liquid.plane,c.liquid.plane,t)
+        cup.liquid.ml = mix(cup.liquid.ml,c.liquid.ml,t)
+        shot.run.cups[k] = cup
+    }
+    for k in 0..12u64 {
+        if shot.run.danger[k].live && later.run.danger[k].live {
+            shot.run.danger[k].at = shot.run.danger[k].at.lerp(later.run.danger[k].at,t)
+        }
+    }
+    for k in 0..DROPS {
+        let a = shot.mist.drops[k]
+        let d = later.mist.drops[k]
+        if a.life > 0.0 && d.life > 0.0 && d.age > a.age { shot.mist.drops[k].at = a.at.lerp(d.at,t) }
+    }
+    shot
+}
+
+test "short takes clamp before the beginning and long takes remember the worst spill" {
+    let film = Film.new()
+    let a = Run.new(Rules {})
+    let p = Pilot {}
+    let m = Mist {}
+    for i in 0..1520u64 {
+        a.time = i.to_f32()*TICK
+        a.cups[0].loss = if i == 522 { 12.0 } else { 0.0 }
+        film.capture(a,p,m,i == 1519)
+    }
+    assert film.saved == SHOTS
+    assert (film.read().run.time+film.focus-4.35).abs() < 0.05
+    let _ = film.play(0.0,1.0)
+    assert film.read().run.time < 6.0
+    film.reset()
+    film.capture(a,p,m,true)
+    assert film.saved == 1 && film.read().run.time == a.time
+}
+

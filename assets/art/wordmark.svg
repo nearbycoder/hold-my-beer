@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 680 376" role="img" aria-labelledby="name">
+<title id="name">Hold My Beer</title>
+<defs>
+  <path id="hold" fill-rule="evenodd" d="
+    M0 3H34V48H58V3H92V124H58V77H34V124H0Z
+    M101 34Q101 0 134 0H165Q198 0 198 34V93Q198 127 165 127H134Q101 127 101 93Z
+    M136 34V93Q136 100 143 100H156Q163 100 163 93V34Q163 27 156 27H143Q136 27 136 34Z
+    M207 3H242V95H288V124H207Z
+    M297 3H353Q392 3 392 41V86Q392 124 353 124H297Z
+    M332 31V96H345Q357 96 357 82V45Q357 31 345 31Z
+    M421 3H461L477 64L494 3H534V124H503V57L485 124H468L452 57V124H421Z
+    M539 3H576L593 49L610 3H646L610 81V124H576V81Z"/>
+  <path id="beer" fill-rule="evenodd" d="
+    M0 0H97Q149 0 149 47V70Q149 92 128 101Q154 107 154 137V162Q154 211 102 211H0Z
+    M58 44V83H81Q92 83 92 72V55Q92 44 81 44Z
+    M58 125V167H84Q96 167 96 155V137Q96 125 84 125Z
+    M166 0H305V47H225V79H296V123H225V163H307V211H166Z
+    M319 0H458V47H378V79H449V123H378V163H460V211H319Z
+    M472 0H567Q627 0 627 53V85Q627 116 602 128L643 211H578L545 138H531V211H472Z
+    M531 46V94H553Q569 94 569 79V60Q569 46 553 46Z"/>
+  <linearGradient id="gold" x1="0" x2="0" y1="0" y2="1">
+    <stop stop-color="#ffcc33"/><stop offset=".55" stop-color="#ffb719"/><stop offset="1" stop-color="#ff9916"/>
+  </linearGradient>
+  <pattern id="dots" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><circle cx="3" cy="3" r="1.45"/></pattern>
+  <clipPath id="b"><use xlink:href="#beer" clip-rule="evenodd"/></clipPath>
+</defs>
+<g transform="translate(14 6) scale(.982 1)" stroke-linejoin="round" stroke="#171318" stroke-width="10" paint-order="stroke">
+  <use xlink:href="#hold" x="5" y="9" fill="#c06943"/>
+  <use xlink:href="#hold" fill="#fff3da"/>
+  <g transform="translate(0 138)">
+    <use xlink:href="#beer" x="10" y="14" fill="#a51f22" stroke-width="12"/>
+    <use xlink:href="#beer" x="6" y="9" fill="#f24124" stroke-width="5"/>
+    <use xlink:href="#beer" fill="url(#gold)" stroke-width="6"/>
+    <g clip-path="url(#b)" stroke="none">
+      <path d="M-10 159Q118 133 229 162T440 157T650 162V240H-10Z" fill="#f47217" opacity=".26"/>
+      <path d="M-10 179Q118 153 229 182T440 177T650 182V240H-10Z" fill="url(#dots)" color="#8d211a" opacity=".2"/>
+      <path d="M-5 0 L162 0L153 4L-5 8M162 0H316L231 7H162M316 0H477L470 6H316M474 0H634L627 4L469 7" fill="#ffe580"/>
+    </g>
+  </g>
+</g>
+</svg>

@@ -1,0 +1,58 @@
+/// Contracts for the scenery on its own, before the drinks and controls
+/// are added. Include props behind the eye so a head turn never surprises us.
+namespace beer
+
+// A conservative floor-plan bound. The view may be pitched but the player's
+// clearance is always vertical. Ignore the floor itself and the overhead roof.
+priv fn tr_clearance(w: bxr.World, e: bxr.Entity) -> f32 {
+    let (lo, hi) = w.mesh_bounds(w.mesh_of(e))
+    let rot = w.world_rot(e)
+    let scale = w.world_scale(e)
+    assert scale.x > 0.0 && scale.y > 0.0 && scale.z > 0.0
+    // Check the actual eye-to-object distance too, including the cabin roof.
+    let eye = rot.conjugate().mul_vec3(v(0.0, 1.55, 0.0).sub(w.world_pos(e)))
+    let nearest = eye.max(lo.mul(scale)).min(hi.mul(scale))
+    assert nearest.distance(eye) >= 1.2
+    let p = w.world_pos(e).add(rot.mul_vec3(lo.add(hi).scale(0.5).mul(scale)))
+    let half = hi.sub(lo).scale(0.5).mul(scale)
+    let dx = rot.mul_vec3(v(half.x, 0.0, 0.0)).abs()
+    let dy = rot.mul_vec3(v(0.0, half.y, 0.0)).abs()
+    let dz = rot.mul_vec3(v(0.0, 0.0, half.z)).abs()
+    let extent = dx.add(dy).add(dz)
+    assert p.is_finite() && extent.is_finite()
+    if p.y + extent.y < 0.05 || p.y - extent.y > 2.25 { return std.f32.INFINITY }
+    let x = std.f32.max(0.0, p.x.abs() - extent.x)
+    let z = std.f32.max(0.0, p.z.abs() - extent.z)
+    std.f32.sqrt(x * x + z * z)
+}
+
+test "transit rides stay within the scenery budget and clear the seated player" {
+    for id in 13..26u32 {
+        let w = bxr.World.new()
+        let s = Stage.new(mut w)
+        transit(mut s, mut w, id)
+        assert s.parent == s.root && !s.motions.is_empty()
+        let parts: u64 = 0
+        let triangles: u64 = 0
+        let info = [0u32; 6]
+        for i in 0..w.slots() {
+            let .Some(e) = w.entity_at(i) else { assert false; return }
+            if w.mesh_of(e) == s.empty { continue }
+            w.mesh_info(w.mesh_of(e).raw, mut info)
+            parts += 1
+            triangles += info[1].to_u64() / 3
+        }
+        assert parts > 0 && parts <= 700 && triangles < 75000
+        for t in [0.0f32, 0.851, 2.443, 3.451, 5.917, 10.733, 16.815] {
+            let before = std.perf.heap_allocs()
+            s.tick(mut w, t, 1.0, 0.0)
+            assert std.perf.heap_allocs() == before
+            for i in 0..w.slots() {
+                let .Some(e) = w.entity_at(i) else { assert false; return }
+                if w.mesh_of(e) != s.empty { assert tr_clearance(w, e) >= 1.2 }
+            }
+        }
+        w.despawn(s.root)
+        assert w.count() == 0
+    }
+}

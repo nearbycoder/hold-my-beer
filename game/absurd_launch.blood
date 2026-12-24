@@ -1,0 +1,150 @@
+/// A pad full of vapour, a retracting gantry, and one unqualified pilot.
+namespace beer
+
+priv fn launchExhaust(mut s: Stage, mut w: bxr.World, x: f32, y: f32, width: f32) {
+    let bell = s.group(mut w,x,y,0.0)
+    w.set_scale(s.parent,math.Vec3.splat(width))
+    s.abTip(mut w,0x34314b,v(0.0,0.0,0.0),v(0.0,0.748,0.0),1.0)
+    s.can(mut w,0x67455a,0.0,0.024,0.0,1.031,0.163,1.031)
+    s.can(mut w,0xff5316,0.0,-0.084,0.0,0.933,0.076,0.933)
+    let jet = s.group(mut w,0.0,-0.094,0.0)
+    s.animate(w,s.parent,5,0.043,8.0,x)
+    s.abHaze(mut w,0xff5318,0.0,-0.713,0.098,2.719)
+    s.abTip(mut w,0xff7417,v(0.0,0.0,0.0),v(0.0,-2.419,0.0),0.92,true)
+    s.abTip(mut w,0xffdd59,v(0.0,0.0,0.196),v(0.0,-1.927,0.186),0.694,true)
+    s.abTip(mut w,0xfff8d1,v(0.0,0.0,0.344),v(0.0,-1.356,0.391),0.361,true)
+    for i in 0..8u64 {
+        let f = i.to_f32()
+        let (a,b) = std.f32.sin_cos(f*0.7854)
+        let fleck = s.lamp(mut w,0xffb221,0.467*a,-1.071,0.467*b,0.066,0.221,0.066)
+        s.animate(w,fleck,11,0.968,5.915,2.41*f)
+    }
+    s.parent = jet
+    s.parent = bell
+}
+
+priv fn launchRocket(mut s: Stage, mut w: bxr.World) {
+    let pad = s.group(mut w,-0.592,1.792,-5.934)
+    s.animate(w,s.parent,0,0.311,1.423,-1.045)
+    s.animate(w,s.parent,5,0.029,6.2,0.73)
+    s.can(mut w,0xfde6b9,0.0,0.049,0.0,1.049,1.538,1.049)
+    s.can(mut w,0xca142f,0.0,0.794,0.0,1.087,0.153,1.087)
+    s.cone(mut w,0xf3292b,0.0,1.16,0.0,1.087,0.616,1.087)
+    s.can(mut w,0x28334c,0.0,-0.608,0.0,1.067,0.183,1.067)
+    s.can(mut w,0xee3033,0.0,-0.488,0.0,1.061,0.067,1.061)
+    s.can(mut w,0xf5bc36,0.0,-0.747,0.0,0.754,0.221,0.754)
+    for i in 0..16u64 {
+        let f = i.to_f32()
+        let (a,b) = std.f32.sin_cos(f*0.3927)
+        let tile = s.box(mut w,0x222440,a*0.524,-0.322+0.103*(i%2).to_f32(),0.524*b,0.197,0.111,0.019)
+        s.tilt(mut w,tile,0.0,f*0.3927,0.0)
+    }
+    s.abDisc(mut w,0x172139,0.0,0.219,0.485,0.851,0.851,0.181)
+    s.abLoop(mut w,0xec9834,0.0,0.219,0.596,0.907,0.907,1.26)
+    s.abLoop(mut w,0x2fdfff,0.0,0.219,0.593,0.724,0.724,0.551,true)
+    s.abPilot(mut w,0.0,0.221,0.587,0.675,false)
+    for i in 0..10u64 {
+        let (a,b) = std.f32.sin_cos(i.to_f32()*0.6283)
+        s.ball(mut w,0xffeca8,0.411*a,0.219+0.411*b,0.646,0.052,0.055,0.058)
+    }
+    launchExhaust(mut s,mut w,0.0,-0.931,0.64)
+    for d in [-1.0f32,1.0] {
+        let x = 0.701*d
+        s.can(mut w,0xbf2637,x,-0.217,0.0,0.391,1.255,0.391)
+        s.can(mut w,0xffefb8,x,-0.064,0.0,0.403,0.587,0.403)
+        s.cone(mut w,0xff4028,x,0.637,0.0,0.391,0.481,0.391)
+        s.can(mut w,0x252744,x,-0.536,0.0,0.406,0.087,0.411)
+        s.abBar(mut w,0xb61f33,v(x,-0.142,0.0),v(d*1.176,-0.89,0.0),0.232,0.187)
+        s.abTip(mut w,0xff4924,v(d*1.157,-0.786,0.0),v(d*1.207,-0.228,0.0),0.236)
+        s.lamp(mut w,0xffbc24,d*1.183,-0.827,0.0,0.226,0.05,0.226)
+        launchExhaust(mut s,mut w,x,-0.962,0.429)
+    }
+    s.parent = pad
+}
+
+priv fn launchTower(mut s: Stage, mut w: bxr.World, x: f32, z: f32, side: f32, size: f32) {
+    let pad = s.group(mut w,x,0.0,z)
+    w.set_scale(s.parent,math.Vec3.splat(size))
+    for d in [-1.0f32,1.0] {
+        s.box(mut w,0x9d3034,d*0.367,1.627,0.0,0.096,3.31,0.643)
+        s.can(mut w,0x394654,d*0.446,1.556,0.179,0.104,3.11,0.105)
+    }
+    for i in 0..5u64 {
+        let y = i.to_f32()*0.642
+        s.box(mut w,0xeb6942,0.0,y+0.078,0.0,0.89,0.063,0.717)
+        for d in [-1.0f32,1.0] {
+            s.abBar(mut w,0xb24339,v(d*0.36,y+0.083,0.244),v(-d*0.36,y+0.678,0.244),0.069,0.069)
+        }
+        s.lamp(mut w,0xffce65,0.0,y+0.081,0.376,0.435,0.04,0.044)
+    }
+    s.box(mut w,0x243651,0.0,3.312,0.0,1.121,0.151,0.785)
+    s.can(mut w,0x7b3941,0.0,3.625,0.0,0.068,0.508,0.068)
+    s.bulb(mut w,0xff291d,0.0,3.917,0.0,0.122,0.132,0.119)
+    let joint = s.group(mut w,-0.369*side,2.3,0.0)
+    s.tilt(mut w,s.parent,0.0,side*0.504,0.0)
+    s.animate(w,s.parent,4,side*0.46,1.423,0.417)
+    for d in [-1.0f32,1.0] {
+        s.box(mut w,0xe89d26,-0.53*side,0.195*d,0.0,1.241,0.081,0.298)
+    }
+    for i in 0..5u64 {
+        let u = i.to_f32()*0.218
+        s.abBar(mut w,0x553038,v(-side*u,-0.189,0.0),v(-side*(u+0.19),0.19,0.0),0.072,0.245)
+    }
+    s.parent = joint
+    s.parent = pad
+}
+
+fn absLaunch(mut s: Stage, mut w: bxr.World) {
+    s.sky(mut w,0x2241bc,0xff875a,0x40365c)
+    w.env.lamp = bxr.Lamp { pos: v(-0.523,0.472,-5.482), reach: 3.902, color: v(5.764,1.882,0.317) }
+    s.box(mut w,0x3c344e,0.0,-0.104,0.0,37.0,0.2,37.0)
+    s.can(mut w,0x17273c,-0.431,0.096,-5.824,4.518,0.234,4.518)
+    s.can(mut w,0xe35e31,-0.431,0.171,-5.824,3.739,0.114,3.739)
+    s.can(mut w,0x501b28,-0.431,0.203,-5.824,3.442,0.132,3.442)
+    s.bulb(mut w,0xffcc75,-6.514,3.82,-16.07,3.591,3.591,3.591)
+    for j in 0..18u64 {
+        let f = j.to_f32()
+        let (a,b) = std.f32.sin_cos(f*0.349)
+        let height = 1.256+((j*5)%9).to_f32()*0.163
+        s.cone(mut w,0x83415a,13.875*a,height*0.593,-13.875*b,7.725,height*1.3,7.512)
+        s.ball(mut w,0xffb184,a*14.795,2.578+0.472*std.f32.sin(f*4.27),-b*14.795,5.462,0.638,3.461)
+    }
+    launchTower(mut s,mut w,-2.566,-6.511,-1.0,1.014)
+    launchTower(mut s,mut w,2.362,-7.922,1.0,0.803)
+    for d in [-1.0f32,1.0] {
+        s.box(mut w,0xd88838,d*1.357,0.013,-0.825,0.107,0.02,6.673)
+        s.box(mut w,0x22253a,d*2.089,0.197,-0.813,0.277,0.395,6.792)
+        for j in 0..12u64 {
+            let z = j.to_f32()*0.527-3.785
+            s.box(mut w,0xf4d389,d*0.722,0.011,z,0.089,0.027,0.298)
+            s.lamp(mut w,0xff9725,d*2.089,0.402,z,0.269,0.065,0.263)
+        }
+        let x = d*3.931
+        s.can(mut w,0x8996b7,x,0.909,-5.263,1.295,1.798,1.295)
+        s.ball(mut w,0xf9d7a4,x,1.758,-5.263,1.336,0.765,1.336)
+        s.can(mut w,0xd73a36,x,1.356,-5.263,1.303,0.332,1.302)
+        s.abRod(mut w,0x435273,v(x,0.521,-5.218),v(d*2.657,0.521,-5.218),0.197)
+        s.abRod(mut w,0x435273,v(d*2.659,0.521,-5.218),v(d*2.659,0.521,-2.194),0.197)
+        for j in 0..5u64 {
+            let z = -4.903+j.to_f32()*0.537
+            s.abRod(mut w,0xf29039,v(d*2.659,0.521,z),v(d*2.659,0.521,z+0.108),0.248)
+        }
+    }
+    launchRocket(mut s,mut w)
+    // Three curtains of steam drift sideways while individual wisps rise.
+    for bank in 0..3u64 {
+        let pad = s.group(mut w,-0.453,0.232,-5.893)
+        s.animate(w,s.parent,1,0.104,3.073,bank.to_f32()*2.094)
+        for j in 0..13u64 {
+            let i = bank+j*3
+            let f = i.to_f32()
+            let (a,b) = std.f32.sin_cos(f*2.399)
+            let r = 0.662+((i*3)%11).to_f32()*0.173
+            let c: u32 = if r < 1.29 { 0xff9b43 } else if r < 1.94 { 0xffcf90 } else { 0xe2c7ba }
+            let d = r*0.54
+            let steam = s.ball(mut w,c,r*a,0.06*std.f32.sin(f),r*b,d*1.47,d*0.86,d)
+            s.animate(w,steam,0,0.141,3.941,0.626*f)
+        }
+        s.parent = pad
+    }
+}

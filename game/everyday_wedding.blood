@@ -1,0 +1,165 @@
+/// The groom is already packed. The minister has paused for objections.
+namespace beer
+
+priv fn edRose(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, petal: u32, d: f32) {
+    edLock(mut s, mut w, 0x207348, x + d * 0.089,y - 0.05,z, 0.237,0.079,0.091,-d * 0.728)
+    let _ = s.ball(mut w, petal, x - 0.042,y + 0.014,z + 0.018, 0.164,0.188,0.161)
+    let _ = s.ball(mut w, petal, x + 0.046,y - 0.011,z + 0.018, 0.179,0.173,0.163)
+    let _ = s.ball(mut w, 0xffc22b, x,y,z + 0.104, 0.068,0.073,0.043)
+}
+
+priv fn edArch(mut s: Stage, mut w: bxr.World) {
+    let old = s.group(mut w, 0.0,0.0,-4.678)
+    let colors = [0xdd172du32,0xffebdc,0xf75278,0xfff5cd]
+    for d in [-1.0f32,1.0] {
+        let _ = s.can(mut w, 0xe7b852, d * 1.747,0.263,0.0, 0.513,0.526,0.506)
+        let _ = s.can(mut w, 0xfbe4b1, d * 1.747,1.131,0.0, 0.229,1.697,0.228)
+        let _ = s.can(mut w, 0x297249, d * 1.747,1.147,0.0, 0.264,1.374,0.266)
+        for i in 0..5u64 {
+            let _ = s.ring(mut w, 0xffb637, d * 1.747,0.492 + i.to_f32() * 0.313,0.0, 0.307,0.301,0.309)
+        }
+    }
+    let prior = v(-1.747,1.818,0.0)
+    for i in 1..=16u64 {
+        let (sn,cs) = std.f32.sin_cos(i.to_f32() * 0.19635)
+        let next = v(-cs * 1.747,1.818 + sn * 1.04,0.0)
+        edBeam(mut s, mut w, 0x216341, prior,next,0.206)
+        edBeam(mut s, mut w, 0xf1ab41, prior.add(v(0.0,-0.114,0.0)),next.add(v(0.0,-0.114,0.0)),0.075)
+        let mid = prior.lerp(next,0.5)
+        edRose(mut s, mut w, mid.x,mid.y,0.114,colors[i % 4],if i % 2 == 0 { 1.0 } else { -1.0 })
+        prior = next
+    }
+    for d in [-1.0f32,1.0] {
+        edHoop(mut s, mut w, 0xffb123, d * 0.179,2.34,0.057 + d * 0.041, 0.631,0.631)
+        let _ = s.lamp(mut w, 0xffd182, d * 0.179,2.679,0.057, 0.018,0.193,0.021)
+        let shine = s.bulb(mut w, 0xfff5c4, d * 0.355,2.539,0.114, 0.077,0.079,0.069)
+        s.animate(w, shine, 13, 1.0, 2.219, d)
+    }
+    s.parent = old
+}
+
+priv fn edChapel(mut s: Stage, mut w: bxr.World) {
+    edRoom(mut s, mut w, 4.832,6.812,5.674,0x976a50,0x422043,0x352547)
+    let _ = s.box(mut w, 0xf8b642, 0.0,0.012,-1.53, 2.743,0.024,9.956)
+    let _ = s.box(mut w, 0x6f0b23, 0.0,0.03,-1.53, 2.614,0.018,9.943)
+    for i in 0..8u64 {
+        let z = 3.047 - i.to_f32() * 1.138
+        for d in [-1.0f32,1.0] {
+            let _ = s.box(mut w, 0x5e242b, d * 2.947,0.598,z, 2.652,1.121,0.158)
+            let _ = s.box(mut w, 0xffc558, d * 2.947,1.175,z, 2.681,0.06,0.193)
+            let _ = s.box(mut w, 0x942435, d * 2.947,0.533,z - 0.252, 2.646,0.157,0.453)
+            let _ = s.box(mut w, 0x722d26, d * 1.676,0.511,z - 0.137, 0.136,1.0,0.449)
+        }
+    }
+    for i in 0..5u64 {
+        let x = (i.to_f32() - 2.0) * 1.847
+        let glass: u32 = if i % 2 == 0 { 0x422273 } else { 0x194776 }
+        edDisc(mut s, mut w, 0x271738, x,2.998,-6.696, 1.658,0.146)
+        let _ = s.box(mut w, 0x271738, x,1.968,-6.683, 1.657,2.157,0.172)
+        let _ = s.lamp(mut w, glass, x,2.043,-6.584, 1.446,2.083,0.044)
+        edHoop(mut s, mut w, 0xffa32b, x,2.965,-6.563, 1.507,1.507)
+        let _ = s.bulb(mut w, glass, x,2.965,-6.592, 1.433,1.433,0.118)
+        for d in [-1.0f32,1.0] {
+            edBeam(mut s, mut w, 0xf7b44a, v(x + d * 0.677,1.076,-6.538),v(x - d * 0.677,2.822,-6.538),0.048)
+            let _ = s.box(mut w, 0x311837, x + d * 0.441,2.162,-6.519, 0.057,2.276,0.057)
+        }
+        let tile = s.lamp(mut w, 0xff8330, x,2.988,-6.473, 0.375,0.375,0.048)
+        s.tilt(mut w, tile, 0.0,0.0,0.7854)
+        let _ = s.box(mut w, 0x472137, x,2.124,-6.491, 0.057,2.246,0.064)
+    }
+    for d in [-1.0f32,1.0] {
+        for j in 0..4u64 {
+            let _ = s.can(mut w, 0xc58e64, d * 4.527,2.574,j.to_f32() * 2.883 - 5.988, 0.402,5.166,0.405)
+            let _ = s.can(mut w, 0xe6a93f, d * 4.527,2.937,j.to_f32() * 2.883 - 5.988, 0.49,0.197,0.49)
+        }
+    }
+}
+
+priv fn edCandles(mut s: Stage, mut w: bxr.World, d: f32) {
+    let finish = edLightFinish(mut w)
+    let old = s.group(mut w, d * 2.793,0.0,-3.619)
+    let _ = s.can(mut w, 0xbc7026, 0.0,0.654,0.0, 0.094,1.31,0.094)
+    let _ = s.can(mut w, 0xffaa2d, 0.0,0.057,0.0, 0.544,0.114,0.544)
+    for i in 0..3u64 {
+        let x = (i.to_f32() - 1.0) * 0.216
+        let y = 1.381 - x.abs() * 0.733
+        edRod(mut s, mut w, 0xc78325, v(0.0,1.048,0.0),v(x,y,0.0),0.071)
+        let _ = s.can(mut w, 0xffbc2c, x,y,0.0, 0.157,0.068,0.157)
+        let _ = s.can(mut w, 0xffe4af, x,y + 0.191,0.0, 0.101,0.337,0.101)
+        let flame = s.bulb(mut w, 0xff930b, x,y + 0.432,0.0, 0.075,0.16,0.078)
+        edHalo(mut s, mut w, finish,0xff6513, x,y + 0.432,0.0, 0.434,0.522,0.457)
+        s.animate(w, flame, 5, 0.216, 4.11, d * 2.0 + x * 6.0)
+    }
+    s.parent = old
+}
+
+fn edWedding(mut s: Stage, mut w: bxr.World) {
+    s.sky(mut w, 0x665792,0x9c5873,0x471736)
+    edChapel(mut s, mut w)
+    edEntrance(mut s, mut w)
+    edArch(mut s, mut w)
+    for d in [-1.0f32,1.0] {
+        for i in 0..3u64 {
+            let z = -1.505 - i.to_f32() * 1.138
+            for side in [-1.0f32,1.0] {
+                edLock(mut s, mut w, 0xf02b56, d * 1.768 + side * 0.087,0.933,z + 0.122, 0.237,0.117,0.083,side * 0.345)
+                edSlant(mut s, mut w, 0xbc1d3b, d * 1.768 + side * 0.069,0.78,z + 0.112, 0.081,0.313,0.038,side * 0.329)
+            }
+            let _ = s.ball(mut w, 0xffcc62, d * 1.768,0.924,z + 0.166, 0.096,0.096,0.09)
+        }
+    }
+    edCandles(mut s, mut w, -1.0)
+    edCandles(mut s, mut w, 1.0)
+    let _ = s.box(mut w, 0xb26e37, 0.0,0.104,-4.953, 4.541,0.207,2.203)
+    let _ = s.box(mut w, 0xb21834, 0.0,0.214,-4.953, 4.501,0.019,2.178)
+    edActor(mut s, mut w, 0.039,1.616,-4.729,0.052,EdGuest {
+        style: .Balder, face: .Doubt, dress: .Tie, size: 0.889, lean: 0.097, glasses: true
+        hair: 0x716968, shirt: 0x151332, trim: 0xffebd9, left: v(-0.414,-0.339,0.119)
+        right: v(0.443,-0.166,0.157), gaze: 0.018
+    })
+    let _ = s.box(mut w, 0x562333, 0.0,0.711,-4.156, 0.771,1.083,0.489)
+    let _ = s.box(mut w, 0xe1a14a, 0.0,1.227,-4.156, 0.946,0.088,0.63)
+    let _ = s.box(mut w, 0x7d1d3d, 0.0,0.968,-3.902, 0.68,0.372,0.034)
+    let _ = s.sign(mut w, "I DO?", 0xffdd80, 0.0,0.987,-3.871, 0.109)
+    edActor(mut s, mut w, -1.161,1.557,-2.976,0.512,EdGuest {
+        style: .Bride, face: .Scowl, dress: .Dress, shirt: 0xfff1e3, trim: 0xf8b74a
+        hair: 0x472434, skin: 0xc06b42, nose: 0xa63d2e, size: 0.978, lean: -0.139
+        left: v(-0.279,-0.487,0.319), lprop: .Rose, right: v(0.483,-0.246,0.243), gaze: 0.019
+    })
+    edActor(mut s, mut w, 1.123,1.579,-2.975,-0.417,EdGuest {
+        style: .TopHat, face: .Wince, dress: .Suit, shirt: 0x243261, trim: 0xd92946
+        left: v(-0.421,-0.178,0.328), lprop: .Ring, right: v(0.484,-0.771,0.084), rprop: .Case, gaze: 0.014, lean: -0.069
+    })
+    let _ = s.can(mut w, 0x4e142a, 1.106,0.042,-2.985, 0.93,0.008,0.51)
+    for i in 0..38u64 {
+        let x = ((i * 19) % 43).to_f32() / 18.0 - 1.181
+        let z = ((i * 7) % 39).to_f32() * 0.093 - 3.733
+        edLock(mut s, mut w, if i % 3 == 0 { 0xffb2a4 } else { 0xeb344a }, x,0.046,z, 0.087,0.012,0.051,0.0)
+    }
+}
+
+priv fn edEntrance(mut s: Stage, mut w: bxr.World) {
+    let old = edBehind(mut s, mut w, 3.452)
+    edDoubleDoor(mut s, mut w, 0xd28b35,0x742937,0x543082)
+    edDisc(mut s, mut w, 0x221533, 0.0,3.324,0.137, 1.592,0.163)
+    edHoop(mut s, mut w, 0xfcbf56, 0.0,3.324,0.262, 1.539,1.539)
+    for i in 0..8u64 {
+        let a = i.to_f32() * 0.7854
+        let (sn,cs) = std.f32.sin_cos(a)
+        let petal = s.bulb(mut w, if i % 2 == 0 { 0xd31b68 } else { 0x124782 }, sn * 0.426,3.324 + cs * 0.426,0.239, 0.219,0.479,0.066)
+        s.tilt(mut w, petal, 0.0,0.0,-a)
+    }
+    let _ = s.bulb(mut w, 0xffb53d, 0.0,3.324,0.281, 0.342,0.342,0.058)
+    for d in [-1.0f32,1.0] {
+        let _ = s.can(mut w, 0xf1c379, d * 1.689,1.618,0.234, 0.268,3.252,0.268)
+        for y in [0.297f32,0.482,2.814,3.121] {
+            let _ = s.can(mut w, 0xce8426, d * 1.689,y,0.234, 0.344,0.121,0.344)
+        }
+        for i in 0..4u64 {
+            edRose(mut s, mut w, d * 1.689,1.091 + i.to_f32() * 0.302,0.421,if i % 2 == 0 { 0xffefca } else { 0xf03543 },d)
+        }
+        let _ = s.box(mut w, 0x5f132c, d * 2.664,1.896,0.076, 1.034,2.07,0.093)
+        let _ = s.sign(mut w, if d < 0.0 { "I" } else { "DO" }, 0xffcc75, d * 2.664,1.927,0.145, 0.291)
+    }
+    s.parent = old
+}

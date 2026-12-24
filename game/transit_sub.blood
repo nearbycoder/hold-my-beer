@@ -1,0 +1,184 @@
+/// A brass viewing port looking into a reef. The sea and its creatures
+/// are geometry beyond an open ring in the pressure hull.
+namespace beer
+
+priv fn tr_tentacle_at(d: f32, t: f32) -> math.Vec3 {
+    let a = t * std.f32.PI
+    v(d * (0.181 + 1.134 * t + 0.093 * std.f32.sin(a * 3.72)), -0.069 - 0.495 * std.f32.sin(a * 1.425) - 0.436 * t, 0.221 * t)
+}
+
+priv fn tr_arm_mesh(d: f32) -> bxr.geo.Mesh {
+    let path: Vec<math.Vec3> = []
+    for i in 0..24u64 { path.push(tr_tentacle_at(d, i.to_f32() / 23.0)) }
+    bxr.geo.tube(path, 0.123, 8)
+}
+
+priv fn tr_octopus(mut s: Stage, mut w: bxr.World) {
+    let sea = s.group(mut w, -0.216, 1.398, -5.877)
+    s.animate(w, s.parent, 0, 0.153, 1.633, 2.461)
+    let drift = s.group(mut w, 0.0, 0.0, 0.0)
+    s.animate(w, s.parent, 1, 0.285, 1.062, 0.133)
+    let port = tr_mesh(mut w, "beer.transit.port", || tr_arm_mesh(-1.0))
+    let starboard = tr_mesh(mut w, "beer.transit.starboard", || tr_arm_mesh(1.0))
+    for d in [-1.0f32, 1.0] {
+        for j in 0..4u64 {
+            let k = j.to_f32()
+            let paint = if j % 2 == 0 { 0xad3687u32 } else { 0xe04581u32 }
+            let arm = s.group(mut w, d * 0.124, -0.28, 0.082 - 0.101 * k)
+            let pitch = -0.848 + k * 0.516
+            s.tilt(mut w, s.parent, 0.0, -d * 0.128, d * pitch)
+            s.animate(w, s.parent, 5, 0.158, 1.849 + 0.103 * k, d * k * 2.044)
+            let mesh = if d < 0.0 { port } else { starboard }
+            let _ = s.part(mut w, mesh, s.paint, paint, math.Vec3.ZERO, math.Vec3.ONE)
+            let end = tr_tentacle_at(d, 1.0)
+            let _ = s.ball(mut w, paint, end.x, end.y, end.z, 0.244, 0.244, 0.244)
+            for i in 0..6u64 {
+                let at = tr_tentacle_at(d, 0.329 + 0.132 * i.to_f32())
+                tr_disk(mut s, mut w, 0xffac9f, at.x, at.y, at.z + 0.109, 0.116, 0.044, 0.116)
+                tr_disk(mut s, mut w, 0xac3970, at.x, at.y, at.z + 0.136, 0.047, 0.018, 0.047)
+            }
+            s.parent = arm
+        }
+    }
+    let _ = s.ball(mut w, 0xcc2882, 0.0, 0.178, 0.0, 1.617, 1.663, 1.34)
+    let _ = s.ball(mut w, 0xed4485, 0.0, -0.216, 0.089, 1.713, 0.886, 1.152)
+    let _ = s.ball(mut w, 0x91295c, 0.0, -0.184, 0.676, 0.38, 0.294, 0.209)
+    tr_disk(mut s, mut w, 0x491e54, 0.0, -0.197, 0.783, 0.204, 0.032, 0.169)
+    for d in [-1.0f32, 1.0] {
+        let _ = s.ball(mut w, 0xffedc5, 0.306 * d, 0.188, 0.556, 0.548, 0.581, 0.331)
+        let _ = s.ball(mut w, 0x252350, 0.275 * d, 0.166, 0.704, 0.228, 0.311, 0.109)
+        let _ = s.bulb(mut w, 0xf5f8ff, 0.275 * d - 0.048, 0.246, 0.751, 0.077, 0.083, 0.028)
+        let _ = s.ball(mut w, 0xff8a9d, 0.578 * d, -0.116, 0.508, 0.186, 0.091, 0.102)
+        for i in 0..3u64 {
+            let _ = s.ball(mut w, 0xff819c, d * (0.465 + 0.079 * i.to_f32()), 0.613 - i.to_f32() * 0.103, 0.391, 0.16, 0.157, 0.117)
+        }
+    }
+    let hat = s.group(mut w, -0.17, 0.866, 0.143)
+    s.tilt(mut w, s.parent, -0.119, 0.041, 0.233)
+    let _ = s.can(mut w, 0x193052, 0.0, 0.017, 0.0, 0.896, 0.192, 0.786)
+    let _ = s.ball(mut w, 0xe5f2f7, 0.0, 0.189, -0.023, 1.154, 0.328, 0.927)
+    let _ = s.ball(mut w, 0x1e2646, 0.0, -0.018, 0.261, 0.916, 0.103, 0.657)
+    tr_star(mut s, mut w, 0xffb733, 0.0, 0.108, 0.411, 0.172)
+    s.parent = hat
+    s.parent = drift
+    s.parent = sea
+}
+
+priv fn tr_reef(mut s: Stage, mut w: bxr.World) {
+    for d in [-1.0f32, 1.0] {
+        for i in 0..8u64 {
+            let k = i.to_f32()
+            let x = (k * 0.809 + 0.622) * d
+            let z = -8.441 - 2.127 * std.f32.cos(k * 0.754)
+            let h = -0.443 + 0.368 * k
+            let _ = s.ball(mut w, if i % 2 == 0 { 0x124465 } else { 0x235375 }, x, h - 2.33, z, 2.314, 4.627, 2.947)
+            tr_spike(mut s, mut w, 0x23b087, v(x, h - 0.22, z), v(x + 0.305 * d, h + 1.179, z), 0.283)
+            tr_spike(mut s, mut w, 0x14a490, v(x, h - 0.236, z), v(x - 0.394 * d, h + 0.639, z), 0.238)
+            let _ = s.ball(mut w, 0xe84951, x, h + 0.052, z + 0.426, 0.426, 0.612, 0.435)
+        }
+    }
+    for i in 0..11u64 {
+        let k = i.to_f32()
+        let shoal = s.group(mut w, 0.0, 1.671 + 1.288 * std.f32.sin(k * 2.229), -7.928 - 0.772 * std.f32.cos(k))
+        s.animate(w, s.parent, 9, 6.673, 0.364 + 0.097 * std.f32.cos(k), k * 2.181)
+        let c = if i % 2 == 0 { 0xffb431u32 } else { 0x1bd4dd }
+        let _ = s.ball(mut w, c, 0.0, 0.0, 0.0, 0.546, 0.288, 0.203)
+        tr_spike(mut s, mut w, c, v(-0.396, 0.0, 0.0), v(-0.146, 0.0, 0.0), 0.268)
+        let _ = s.ball(mut w, 0x152944, 0.148, 0.034, 0.082, 0.054, 0.068, 0.041)
+        let _ = s.ball(mut w, 0xfff3b9, -0.061, 0.0, 0.0, 0.087, 0.305, 0.227)
+        s.parent = shoal
+    }
+    for i in 0..23u64 {
+        let k = i.to_f32()
+        let x = 1.947 * std.f32.sin(2.181 * k)
+        let r = 0.043 + 0.036 * std.f32.sin(k * 3.66)
+        let bubble = s.bulb(mut w, 0x68dfe6, x, 1.493, -4.923, r, r, r)
+        s.animate(w, bubble, 11, 2.167, -0.885 - 0.221 * std.f32.cos(k), k * 0.74)
+    }
+}
+
+priv fn tr_gauge(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, r: f32) {
+    let panel = s.group(mut w, x, y, z)
+    w.set_scale(s.parent, math.Vec3.splat(r))
+    tr_disk(mut s, mut w, 0x112034, 0.0, 0.0, 0.0, 2.172, 0.418, 2.172)
+    tr_disk(mut s, mut w, 0xfde3aa, 0.0, 0.0, 0.245, 1.942, 0.111, 1.942)
+    tr_rim(mut s, mut w, 0xf0a039, 0.0, 0.0, 0.281, 2.147, 2.006, 2.147)
+    for i in 0..11u64 {
+        let a = (i.to_f32() - 5.0) * 0.429
+        let (sn, cs) = std.f32.sin_cos(a)
+        let tick = s.box(mut w, if i > 7 { 0xf12529 } else { 0x252339 }, sn * 0.738, cs * 0.738, 0.316, 0.093, 0.246, 0.065)
+        s.tilt(mut w, tick, 0.0, 0.0, -a)
+    }
+    let needle = s.group(mut w, 0.0, 0.0, 0.349)
+    s.tilt(mut w, s.parent, 0.0, 0.0, -0.81)
+    s.animate(w, s.parent, 5, 0.928, 2.647, x * 2.451)
+    let _ = s.box(mut w, 0xdc2131, 0.0, 0.286, 0.0, 0.101, 0.821, 0.068)
+    tr_disk(mut s, mut w, 0x3b2631, 0.0, 0.0, 0.052, 0.272, 0.142, 0.272)
+    s.parent = needle
+    s.parent = panel
+}
+
+priv fn tr_hull(mut s: Stage, mut w: bxr.World) {
+    let opening = tr_mesh(mut w, "beer.transit.bulkhead", || {
+        bxr.geo.lathe([math.Vec2.new(1.228, -0.131), math.Vec2.new(4.957, -0.131), math.Vec2.new(4.957, 0.111),
+            math.Vec2.new(1.228, 0.111), math.Vec2.new(1.228, -0.131)], 48)
+    })
+    let bulkhead = s.part(mut w, opening, s.paint, 0x134163, v(0.0, 1.434, -3.863), v(1.399, 1.0, 1.0))
+    s.tilt(mut w, bulkhead, std.f32.HALF_PI, 0.0, 0.0)
+    tr_rim(mut s, mut w, 0x112439, 0.0, 1.434, -3.733, 4.129, 1.142, 2.943)
+    tr_rim(mut s, mut w, 0xea9034, 0.0, 1.434, -3.685, 3.911, 1.752, 2.797)
+    tr_rim(mut s, mut w, 0xfee197, 0.0, 1.434, -3.693, 3.528, 0.771, 2.523)
+    for i in 0..28u64 {
+        let (sn, cs) = std.f32.sin_cos(i.to_f32() * std.f32.TAU / 28.0)
+        tr_disk(mut s, mut w, 0x834321, sn * 1.749, 1.434 + cs * 1.251, -3.588, 0.091, 0.074, 0.091)
+    }
+    let _ = s.box(mut w, 0x113048, 0.0, -0.163, -0.379, 7.529, 0.289, 7.115)
+    let _ = s.box(mut w, 0x122538, 0.0, 3.728, -0.334, 7.438, 0.329, 7.159)
+    let _ = s.box(mut w, 0x1a4059, 0.0, 1.797, 3.115, 7.496, 3.636, 0.324)
+    for d in [-1.0f32, 1.0] {
+        let _ = s.box(mut w, 0x123450, d * 3.62, 1.767, -0.385, 0.293, 3.693, 7.235)
+        for i in 0..6u64 {
+            let z = -3.332 + i.to_f32() * 1.153
+            let _ = s.box(mut w, 0x1e5778, d * 3.446, 1.771, z, 0.163, 3.593, 0.182)
+            let _ = s.lamp(mut w, 0x36d7ed, d * 3.326, 2.304, z, 0.099, 1.123, 0.097)
+        }
+        for i in 0..3u64 {
+            let x = (2.222 + i.to_f32() * 0.469) * d
+            let _ = s.can(mut w, if i == 1 { 0xa04c27 } else { 0xad7545 }, x, 1.921, -3.471, 0.188, 3.761, 0.188)
+            for h in [0.836f32, 2.391, 2.79] {
+                let _ = s.can(mut w, 0x603731, x, h, -3.469, 0.25, 0.125, 0.254)
+            }
+        }
+        let _ = tr_soft(s, mut w, 0x252f4f, 2.138 * d, 0.464, -2.974, 2.167, 0.956, 0.953)
+        let _ = tr_soft(s, mut w, 0x225778, 2.133 * d, 0.866, -3.011, 2.133, 0.332, 0.988)
+        let _ = s.lamp(mut w, 0x37bbd3, 2.152 * d, 0.843, -2.481, 1.875, 0.033, 0.052)
+        for i in 0..7u64 {
+            let button = s.bulb(mut w, if i % 3 == 0 { 0xff393c } else { 0xffaf2e }, d * (1.38 + i.to_f32() * 0.178), 1.045, -2.722, 0.134, 0.114, 0.137)
+            if i % 3 == 0 { s.animate(w, button, 13, 1.0, 4.218, i.to_f32()) }
+        }
+        tr_gauge(mut s, mut w, d * 2.156, 1.791, -3.127, 0.335)
+    }
+    let _ = tr_soft(s, mut w, 0x15223b, 0.0, 0.377, -2.278, 3.137, 0.761, 0.477)
+    let _ = tr_soft(s, mut w, 0x2d6082, 0.0, 0.713, -2.316, 3.169, 0.194, 0.512)
+    let _ = s.lamp(mut w, 0x51cbd5, 0.0, 0.631, -2.019, 2.818, 0.039, 0.049)
+    let _ = s.box(mut w, 0x182437, 1.874, 1.284, -2.809, 0.957, 0.246, 0.147)
+    let _ = s.sign(mut w, "DIVE BAR", 0xffc645, 1.874, 1.29, -2.719, 0.103)
+    let valve = s.group(mut w, -1.302, 0.94, -2.184)
+    s.animate(w, s.parent, 5, 0.661, 1.218, 0.0)
+    tr_rim(mut s, mut w, 0xf13032, 0.0, 0.0, 0.0, 0.569, 0.862, 0.569)
+    for i in 0..3u64 {
+        let a = i.to_f32() * std.f32.PI / 3.0
+        let spoke = s.box(mut w, 0xd12829, 0.0, 0.0, 0.0, 0.038, 0.496, 0.045)
+        s.tilt(mut w, spoke, 0.0, 0.0, a)
+    }
+    tr_disk(mut s, mut w, 0xf9b439, 0.0, 0.0, 0.029, 0.147, 0.146, 0.147)
+    s.parent = valve
+    for x in [-0.837f32, 0.863] { tr_gauge(mut s, mut w, x, 0.801, -2.023, 0.135) }
+}
+
+fn tr_sub(mut s: Stage, mut w: bxr.World) {
+    s.sky(mut w, 0x11a9b3, 0x126587, 0x092950)
+    tr_reef(mut s, mut w)
+    tr_octopus(mut s, mut w)
+    tr_hull(mut s, mut w)
+}

@@ -1,0 +1,239 @@
+/// A harbour under attack by a crustacean with a taste for public transit.
+namespace beer
+
+priv fn crabTrain(mut s: Stage, mut w: bxr.World) {
+    let claw = s.group(mut w,0.02,0.315,0.249)
+    s.tilt(mut w,s.parent,0.062,0.186,-0.321)
+    for car in [-1.0f32,1.0] {
+        let x = car*0.404
+        s.box(mut w,0xfab522,x,0.0,0.0,0.787,0.278,0.252)
+        s.box(mut w,0xe53920,x,-0.054,0.0,0.791,0.035,0.271)
+        s.box(mut w,0xe1d7bf,x,0.143,0.0,0.775,0.032,0.257)
+        s.box(mut w,0x3b374e,x,0.176,0.0,0.342,0.041,0.129)
+        for i in 0..5u64 {
+            s.box(mut w,0x192644,x+0.149*(i.to_f32()-2.0),0.056,0.129,0.111,0.092,0.021)
+        }
+        for d in [-1.0f32,1.0] {
+            s.abDisc(mut w,0x1a1b33,x+d*0.224,-0.136,0.073,0.101,0.101,0.078)
+            s.lamp(mut w,0xffeca0,x+0.398*car,-0.058,0.077*d,0.019,0.038,0.048)
+        }
+    }
+    s.parent = claw
+}
+
+priv fn crabClaw(mut s: Stage, mut w: bxr.World, side: f32) {
+    let joint = s.group(mut w,side*1.042,1.47,0.041)
+    s.animate(w,s.parent,5,side*0.124,1.766,side*1.125)
+    s.abOval(mut w,0xb8133a,v(-side*0.219,0.0,-0.128),v(side*0.896,-0.317,0.131),0.445,0.504)
+    s.ball(mut w,0xff6432,side*0.682,-0.24,0.188,0.401,0.414,0.382)
+    s.abRod(mut w,0xdd0c33,v(side*0.666,-0.269,0.197),v(side*0.943,0.329,0.413),0.357)
+    let wrist = s.group(mut w,side*0.976,0.334,0.483)
+    s.tilt(mut w,s.parent,0.0,-0.077*side,-side*0.432)
+    s.animate(w,s.parent,5,0.17,2.118,side*1.4)
+    s.ball(mut w,0xf42338,0.0,0.0,0.0,1.035,0.902,0.846)
+    s.ball(mut w,0xff6d34,0.133,-0.04,0.314,0.635,0.485,0.211)
+    if side < 0.0 { crabTrain(mut s,mut w) }
+    for d in [-1.0f32,1.0] {
+        let knuckle = s.group(mut w,d*0.296,0.208,0.0)
+        if side > 0.0 { s.animate(w,s.parent,5,d*0.249,3.171,1.652) }
+        s.abOval(mut w,0xf72638,v(-0.101*d,-0.241,-0.035),v(d*0.261,0.568,0.042),0.403,0.529)
+        s.abTip(mut w,0xff4a33,v(d*0.154,0.376,0.038),v(-d*0.21,0.91,0.046),0.355)
+        s.abTip(mut w,0xffde97,v(-d*0.087,0.703,0.044),v(-d*0.227,0.952,0.05),0.167)
+        for j in 0..3u64 {
+            let y = j.to_f32()*0.13+0.174
+            s.abTip(mut w,0xffce62,v(0.0,y,0.086),v(-0.161*d,y+0.054,0.127),0.123)
+        }
+        s.parent = knuckle
+    }
+    s.parent = wrist
+    s.parent = joint
+}
+
+priv fn monsterCrab(mut s: Stage, mut w: bxr.World) {
+    let street = s.group(mut w,0.0,0.0,-5.528)
+    s.animate(w,s.parent,1,0.185,1.766,0.0)
+    s.animate(w,s.parent,4,0.087,1.287,1.62)
+    for side in [-1.0f32,1.0] {
+        for j in 0..4u64 {
+            let f = j.to_f32()
+            let knee = s.group(mut w,side*0.844,1.065,-0.911+f*0.501)
+            s.animate(w,s.parent,3,0.259,3.532,f*2.62+side)
+            let reach = side*(1.468-0.229*f)
+            let middle = v(reach,-0.112,0.193)
+            s.abRod(mut w,0xba123c,v(0.0,0.0,0.0),middle,0.213)
+            s.ball(mut w,0xe73145,reach,-0.112,0.193,0.373,0.31,0.305)
+            s.abTip(mut w,0xfa3833,middle,v(reach+0.347*side,-1.161,0.431),0.287)
+            s.abTip(mut w,0xffbc42,middle,v(reach+0.123*side,0.252,0.262),0.162)
+            s.parent = knee
+        }
+    }
+    let shell = s.group(mut w,0.0,0.0,0.0)
+    s.animate(w,s.parent,0,0.085,3.532,0.113)
+    s.ball(mut w,0x9c1457,0.0,1.354,0.0,2.848,1.384,1.801)
+    s.ball(mut w,0xf83247,0.0,1.626,0.0,2.897,1.311,1.884)
+    s.ball(mut w,0xff8935,0.0,1.188,0.484,2.184,0.959,1.071)
+    s.ball(mut w,0x420e35,0.0,1.412,0.94,1.74,0.814,0.313)
+    s.ball(mut w,0xd6266d,0.02,1.21,1.041,1.14,0.323,0.144)
+    for j in 0..11u64 {
+        let x = (j.to_f32()-5.0)*0.131
+        s.abTip(mut w,0xffedb5,v(x,1.763-0.359*x*x,1.013),v(x*0.89,1.554-0.387*x*x,1.119),0.158)
+        s.abTip(mut w,0xffcd93,v(x,1.078+0.322*x*x,1.01),v(x*0.96,1.186+0.312*x*x,1.133),0.119)
+    }
+    for side in [-1.0f32,1.0] {
+        for j in 0..3u64 {
+            let f = j.to_f32()
+            s.abTip(mut w,0xf43142,v(side*(0.918+f*0.122),1.91-f*0.179,-0.169),
+                v(side*(1.35+f*0.155),2.442-f*0.342,-0.113),0.424)
+            s.bulb(mut w,0xff8322,side*(0.916+0.132*f),1.759-0.155*f,0.729-0.125*f,0.115,0.118,0.136)
+        }
+        let stalk = s.group(mut w,side*0.414,1.837,0.435)
+        s.animate(w,s.parent,5,0.126,2.432,side)
+        s.abRod(mut w,0xcf1c36,v(0.0,0.0,0.0),v(0.085*side,0.482,0.0),0.253)
+        s.ball(mut w,0x9d163f,side*0.081,0.51,0.0,0.764,0.756,0.717)
+        s.bulb(mut w,0xffbf11,side*0.081,0.509,0.107,0.678,0.646,0.599)
+        s.ball(mut w,0x171433,0.011*side,0.484,0.359,0.317,0.485,0.156)
+        s.bulb(mut w,0xffefab,0.011*side-0.057,0.548,0.443,0.091,0.114,0.038)
+        s.abOval(mut w,0xad0e43,v(-0.311*side,0.603,0.352),v(0.525*side,0.918,0.142),0.22,0.273)
+        s.parent = stalk
+        crabClaw(mut s,mut w,side)
+    }
+    // A little seaweed crown and the jewel of the harbour.
+    s.can(mut w,0xff9c23,0.0,2.281,-0.201,0.712,0.203,0.712)
+    for i in 0..6u64 {
+        let (a,b) = std.f32.sin_cos(i.to_f32()*1.047)
+        s.abTip(mut w,0xffbd2e,v(a*0.282,2.357,b*0.282-0.2),v(a*0.414,2.667,b*0.414-0.2),0.241)
+    }
+    s.bulb(mut w,0x51efff,0.0,2.36,0.172,0.212,0.221,0.144)
+    s.parent = shell
+    s.parent = street
+}
+
+priv fn cityChopper(mut s: Stage, mut w: bxr.World) {
+    let street = s.group(mut w,0.0,2.33,-3.392)
+    s.tilt(mut w,s.parent,0.0,-0.237,-0.091)
+    s.animate(w,s.parent,9,4.965,0.487,1.751)
+    s.animate(w,s.parent,5,0.084,3.14,0.56)
+    s.ball(mut w,0xfebf25,0.0,0.0,0.0,0.639,0.333,0.317)
+    s.ball(mut w,0x1c2b49,0.148,0.019,0.0,0.371,0.297,0.333)
+    s.abBar(mut w,0x54d5da,v(0.118,0.084,0.145),v(0.22,0.067,0.155),0.022,0.018,true)
+    s.abTip(mut w,0xd82e35,v(-0.184,0.035,0.0),v(-0.849,0.139,0.0),0.144)
+    s.abBar(mut w,0xeda329,v(-0.74,0.089,0.0),v(-0.787,0.268,0.0),0.081,0.044)
+    s.bulb(mut w,0xff2812,-0.788,0.254,0.0,0.076,0.066,0.064)
+    s.bulb(mut w,0xffedab,0.221,-0.103,0.041,0.099,0.069,0.075)
+    s.can(mut w,0x212438,0.0,0.183,0.0,0.061,0.103,0.061)
+    let rotor = s.group(mut w,0.0,0.249,0.0)
+    s.animate(w,s.parent,7,1.0,12.53,0.0)
+    s.box(mut w,0x0f1424,0.0,0.0,0.0,1.076,0.023,0.049)
+    s.box(mut w,0x0f1424,0.0,0.0,0.0,0.047,0.022,1.076)
+    s.parent = rotor
+    for side in [-1.0f32,1.0] {
+        s.box(mut w,0x1e1b2f,0.0,-0.211,side*0.119,0.466,0.027,0.029)
+        s.abBar(mut w,0x201b32,v(side*0.139,-0.089,0.0),v(side*0.139,-0.212,0.119),0.022,0.021)
+    }
+    s.parent = street
+}
+
+priv fn cityTower(mut s: Stage, mut w: bxr.World, x: f32, z: f32, height: f32, c: u32, wreck: bool) {
+    let street = s.group(mut w,x,-0.03,z)
+    if wreck {
+        s.tilt(mut w,s.parent,0.0,0.0,if x < 0.0 { 0.187 } else { -0.237 })
+        s.animate(w,s.parent,5,0.047,2.613,x)
+    }
+    s.box(mut w,0x202043,0.0,height*0.5,0.0,0.865,height,0.86)
+    s.box(mut w,0x3e3351,0.0,height,0.0,0.931,0.088,0.922)
+    s.box(mut w,0x121936,0.0,height+0.101,0.0,0.537,0.185,0.523)
+    s.can(mut w,0x201e45,0.0,height+0.347,0.0,0.054,0.405,0.054)
+    s.bulb(mut w,0xff2945,0.0,height+0.556,0.0,0.091,0.098,0.092)
+    for j in 0..5u64 {
+        let y = height*(0.12+j.to_f32()*0.184)
+        let lit: u32 = if j%3==0 { 0xd17f47 } else { c }
+        s.lamp(mut w,lit,0.0,y,0.433,0.719,height*0.046,0.019)
+        if !wreck || j%2==0 { s.lamp(mut w,c,if x<0.0 { 0.433 } else { -0.433 },y,0.0,0.02,height*0.046,0.663) }
+    }
+    for side in [-1.0f32,1.0] {
+        s.box(mut w,0x24213f,side*0.127,height*0.5,0.455,0.078,height,0.056)
+    }
+    if wreck {
+        s.abHaze(mut w,0xff4513,0.0,height+0.231,0.124,1.331)
+        for i in 0..4u64 {
+            let f = i.to_f32()
+            let fire = s.bulb(mut w,if i%2==0 { 0xff3411 } else { 0xff8614 },
+                0.24-0.138*f,height+0.104,0.288,0.302,0.617-0.079*f,0.289)
+            s.animate(w,fire,0,0.152,4.711,1.821*f)
+            let cloud = s.ball(mut w,0x55274b,0.031*f,height+0.415+0.222*f,0.255,0.497,0.386,0.472)
+            s.animate(w,cloud,1,0.082,2.126,f)
+        }
+    }
+    s.parent = street
+}
+
+fn absMonster(mut s: Stage, mut w: bxr.World) {
+    s.sky(mut w,0x271a68,0xf04959,0x29203d)
+    w.env.lamp = bxr.Lamp { pos: v(-2.08,1.032,-4.02), reach: 3.357, color: v(5.1,1.161,0.248) }
+    s.abHaze(mut w,0xff6c2c,4.99,3.71,-15.65,8.221)
+    s.bulb(mut w,0xff7953,4.99,3.71,-15.65,4.586,4.586,4.586)
+    s.box(mut w,0x282137,0.0,-0.078,0.0,38.0,0.147,38.0)
+    for j in 0..33u64 {
+        let f = j.to_f32()
+        let (a,b) = std.f32.sin_cos(f*0.19)
+        let h = 0.933+((j*7)%13).to_f32()*0.23
+        s.box(mut w,0x43214c,a*10.4,h*0.491,-b*10.4,2.21,h,1.747)
+        s.lamp(mut w,0xe15242,a*10.4,h*0.845,-b*10.4,1.916,0.045,1.816)
+    }
+    for side in [-1.0f32,1.0] {
+        for i in 0..5u64 {
+            let f = i.to_f32()
+            let h = 0.873+((i*3)%5).to_f32()*0.453
+            cityTower(mut s,mut w,side*(3.095+0.443*std.f32.sin(f*4.695)),-2.204-f*1.561,h,
+                if i%2==0 { 0x1fa3c8 } else { 0xd92e8e },i==1)
+        }
+        cityTower(mut s,mut w,side*1.991,-3.762,0.825,0xff9b26,true)
+        cityTower(mut s,mut w,side*2.73,2.555,2.33,0x46c9ca,false)
+        s.box(mut w,0xb77839,side*1.772,0.008,-1.339,0.042,0.022,16.312)
+        for i in 0..9u64 {
+            s.box(mut w,0xffde8f,side*0.501,0.009,-7.683+i.to_f32()*1.134,0.049,0.025,0.468)
+        }
+        let lane = s.group(mut w,side*1.292,0.0,-3.166)
+        s.animate(w,s.parent,10,1.546,side*1.274,3.14)
+        let cab: u32 = if side<0.0 { 0xffa912 } else { 0xe4203d }
+        s.box(mut w,cab,0.0,0.114,0.0,0.361,0.172,0.693)
+        s.box(mut w,0x231933,0.0,0.226,-0.018,0.33,0.151,0.391)
+        s.box(mut w,cab,0.0,0.306,-0.018,0.338,0.034,0.41)
+        s.lamp(mut w,0xffd267,0.0,0.357,0.0,0.163,0.065,0.09)
+        for d in [-1.0f32,1.0] {
+            s.lamp(mut w,0xffdfb9,d*0.11,0.137,0.351,0.086,0.063,0.029)
+            for k in [-1.0f32,1.0] {
+                s.abRod(mut w,0x121026,v(d*0.122,0.079,k*0.209),v(d*0.194,0.079,k*0.209),0.153)
+            }
+        }
+        s.parent = lane
+    }
+    // Human-scale road paint, barriers and the fissure left by a single foot.
+    for j in 0..11u64 {
+        let x = j.to_f32()*0.277-1.385
+        s.box(mut w,0x9aa8b6,x,0.026,-2.128,0.143,0.019,0.388)
+    }
+    let crack = abMesh(mut w,"beer.absurd.fissure",|| bxr.geo.extrude([
+        abPt(-0.644,-0.605),abPt(-0.132,-0.257),abPt(-0.201,-0.164),abPt(0.218,0.139),
+        abPt(-0.083,0.169),abPt(0.235,0.541),abPt(0.064,0.223),abPt(0.435,0.196),
+        abPt(-0.093,-0.193),abPt(0.019,-0.289)
+    ],0.011))
+    let broken = s.part(mut w,crack,s.neon,0xb62817,v(-0.631,0.037,-2.973),math.Vec3.ONE)
+    s.tilt(mut w,broken,-std.f32.HALF_PI,0.0,0.0)
+    for d in [-1.0f32,1.0] {
+        let safety = s.group(mut w,d*1.768,0.0,-2.718)
+        s.tilt(mut w,s.parent,0.0,-d*0.531,0.0)
+        for k in [-1.0f32,1.0] {
+            s.box(mut w,0x3c3140,k*0.214,0.087,0.0,0.034,0.166,0.157)
+            s.bulb(mut w,0xff581c,k*0.214,0.251,0.0,0.068,0.077,0.066)
+        }
+        s.box(mut w,0xfacc49,0.0,0.164,0.0,0.633,0.119,0.055)
+        for j in 0..5u64 {
+            let stripe = s.box(mut w,0x26182e,-0.247+j.to_f32()*0.124,0.164,0.034,0.061,0.119,0.019)
+            s.tilt(mut w,stripe,0.0,0.0,-0.435)
+        }
+        s.parent = safety
+    }
+    monsterCrab(mut s,mut w)
+    cityChopper(mut s,mut w)
+}

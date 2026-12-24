@@ -1,0 +1,273 @@
+/// The mizzen goes under first. The wheel keeps spinning after the captain lets go.
+namespace beer
+
+priv fn dz_crossbones(mut s: Stage, mut w: bxr.World, y: f32, z: f32, size: f32) {
+    let old = dz_group(mut s,mut w,0.0,y,z,size)
+    let bone: u32 = 0xffefd0
+    let hole: u32 = 0x1c1333
+    for side in [-1.0f32,1.0] {
+        dz_slat(mut s,mut w,bone,0.0,-0.078,0.0,1.624,0.082,0.065,side*0.537)
+        for dir in [-1.0f32,1.0] {
+            let x = side*0.683
+            let h = dir*0.412-0.078
+            let _ = s.ball(mut w,bone,x,h+0.05,0.003,0.143,0.14,0.113)
+            let _ = s.ball(mut w,bone,x+dir*side*0.058,h-0.038,0.003,0.143,0.14,0.113)
+        }
+    }
+    let _ = s.ball(mut w,bone,0.0,0.088,0.062,0.891,0.756,0.191)
+    let _ = s.box(mut w,bone,0.0,-0.284,0.065,0.512,0.212,0.099)
+    for side in [-1.0f32,1.0] {
+        let socket = s.ball(mut w,hole,side*0.193,0.053,0.15,0.229,0.243,0.052)
+        s.tilt(mut w,socket,0.0,0.0,side*0.33)
+    }
+    for i in 0..3u64 {
+        let _ = s.box(mut w,hole,(i.to_f32()-1.0)*0.126,-0.349,0.121,0.031,0.094,0.032)
+    }
+    dz_slat(mut s,mut w,hole,0.0,-0.139,0.15,0.103,0.103,0.032,0.7854)
+    s.parent = old
+}
+
+priv fn dz_ship_rig(mut s: Stage, mut w: bxr.World) {
+    let breakaway = s.group(mut w,0.626,0.08,-5.367)
+    s.animate(w,s.parent,12,-0.831,0.0,0.0)
+    let mast = dz_group(mut s,mut w,0.0,0.0,0.0,1.0,-0.159,-0.108)
+    s.animate(w,s.parent,5,0.064,1.646,1.1)
+    let _ = s.can(mut w,0x803e27,0.0,1.992,0.0,0.237,4.168,0.237)
+    for h in [0.522f32,1.248,1.348,3.106,3.206,3.769] {
+        let _ = s.can(mut w,0xe5ab52,0.0,h,0.0,0.27,0.058,0.27)
+    }
+    let spar = s.can(mut w,0x8d452c,0.0,3.066,0.097,0.136,3.676,0.136)
+    s.tilt(mut w,spar,0.0,0.0,1.5708)
+    let rag = dz_cut(mut w,"dz:sail",[
+        dz_p(-1.498,0.0),dz_p(1.498,0.0),dz_p(1.397,-0.408),dz_p(1.543,-0.896),
+        dz_p(1.577,-1.592),dz_p(1.201,-1.479),dz_p(1.169,-1.164),dz_p(1.094,-1.438),
+        dz_p(0.587,-1.394),dz_p(0.206,-1.497),dz_p(0.148,-1.312),dz_p(0.048,-1.498),
+        dz_p(-0.725,-1.36),dz_p(-1.239,-1.474),dz_p(-1.308,-0.976),dz_p(-1.403,-1.496),
+        dz_p(-1.612,-1.607),dz_p(-1.569,-0.727),dz_p(-1.46,-0.594)
+    ],0.055)
+    let cloth = s.group(mut w,0.0,3.026,0.214)
+    s.animate(w,s.parent,3,0.089,2.78,0.0)
+    let _ = dz_cast(mut s,mut w,rag,0x21172f,math.Vec3.ZERO,math.Vec3.ONE)
+    let _ = s.box(mut w,0xab1e43,0.0,-0.074,0.038,2.938,0.087,0.031)
+    for k in 0..9u64 {
+        let _ = s.box(mut w,0xe9c281,(k.to_f32()-4.0)*0.335,0.032,0.0,0.049,0.198,0.084)
+    }
+    dz_crossbones(mut s,mut w,-0.738,0.082,1.127)
+    s.parent = cloth
+    for side in [-1.0f32,1.0] {
+        let _ = s.ball(mut w,0xffbd42,side*1.849,3.066,0.097,0.164,0.164,0.164)
+        dz_line(mut s,mut w,0x3b2032,v(side*1.776,3.072,0.083),v(0.0,3.81,0.0),0.036)
+        dz_line(mut s,mut w,0x392539,v(side*1.73,3.072,0.083),v(side*2.54,0.49,1.375),0.039)
+        dz_line(mut s,mut w,0x8c4e36,v(side*1.587,3.072,0.084),v(side*2.121,0.493,1.359),0.034)
+        for k in 0..8u64 {
+            let h = (k.to_f32()+1.0)*0.111
+            dz_line(mut s,mut w,0xcca15a,v(side*(1.722+0.822*h),3.07-h*2.566,0.08+1.279*h),v(side*(1.56+0.531*h),3.07-h*2.566,0.08+1.279*h),0.031)
+        }
+    }
+    let pennant = dz_cut(mut w,"dz:pennant",[
+        dz_p(0.0,0.0),dz_p(0.496,-0.045),dz_p(1.144,0.069),dz_p(0.812,-0.182),
+        dz_p(1.024,-0.415),dz_p(0.459,-0.311),dz_p(0.0,-0.39)
+    ],0.056)
+    let flag = dz_cast(mut s,mut w,pennant,0xf22948,v(0.0,4.091,0.0),math.Vec3.ONE)
+    s.animate(w,flag,4,0.279,3.062,1.5)
+    s.parent = mast
+    s.parent = breakaway
+}
+
+priv fn dz_captain(mut s: Stage, mut w: bxr.World) {
+    let old = dz_group(mut s,mut w,-1.056,1.743,-3.745,1.115,0.223,0.034)
+    s.animate(w,s.parent,5,0.094,2.16,0.0)
+    let _ = s.ball(mut w,0xa72242,0.0,-0.625,-0.014,0.785,0.915,0.523)
+    let _ = s.ball(mut w,0xe9cb98,0.0,-0.616,0.134,0.427,0.758,0.343)
+    for side in [-1.0f32,1.0] {
+        let _ = s.ball(mut w,0xffbc2f,side*0.319,-0.311,0.0,0.327,0.145,0.315)
+        for i in 0..3u64 {
+            let _ = s.ball(mut w,0xffb439,side*0.195,-0.466-i.to_f32()*0.128,0.251,0.069,0.071,0.06)
+        }
+    }
+    dz_arm(mut s,mut w,0xac2042,0xf2a760,v(-0.465,-0.531,0.011),v(-0.398,-0.525,0.46))
+    dz_arm(mut s,mut w,0xac2042,0xf2a760,v(0.516,-0.244,0.003),v(0.638,0.018,0.073))
+    let _ = s.ball(mut w,0x773629,0.0,-0.168,0.018,0.603,0.539,0.477)
+    for i in 0..5u64 {
+        let a = (i.to_f32()-2.0)*0.108
+        let _ = s.ball(mut w,if i%2==0 { 0x763524 } else { 0x9e4825 },a,-0.31+a.abs()*0.397,0.134,0.155,0.233,0.171)
+    }
+    dz_face(mut s,mut w,0xf5af72,0x6c3228,0.121)
+    let _ = s.ball(mut w,0x24192a,-0.098,0.047,0.268,0.19,0.195,0.066)
+    dz_slat(mut s,mut w,0x211625,-0.143,0.104,0.259,0.238,0.025,0.022,-0.717)
+    let _ = s.can(mut w,0xc6253a,0.0,0.207,0.0,0.603,0.133,0.517)
+    dz_hoop(mut s,mut w,0xffcb2a,0.284,-0.108,0.029,0.117)
+    let hat = dz_cut(mut w,"dz:captain",[
+        dz_p(-0.529,0.304),dz_p(-0.279,0.216),dz_p(0.279,0.216),dz_p(0.529,0.304),dz_p(0.549,0.503),
+        dz_p(0.29,0.415),dz_p(0.162,0.595),dz_p(0.0,0.659),dz_p(-0.162,0.595),dz_p(-0.29,0.415),dz_p(-0.549,0.503)
+    ],0.426)
+    let _ = dz_cast(mut s,mut w,hat,0xfdbf44,v(0.0,-0.007,0.0),v(1.036,1.048,1.0))
+    let _ = dz_cast(mut s,mut w,hat,0x221930,v(0.0,0.0,0.0),v(1.0,1.0,1.044))
+    dz_crossbones(mut s,mut w,0.429,0.236,0.253)
+    // A parrot has commandeered the captain's shoulder.
+    let bird = s.group(mut w,-0.451,-0.067,0.103)
+    s.animate(w,s.parent,5,0.136,5.17,0.19)
+    let _ = s.ball(mut w,0x04be7c,0.0,0.0,0.0,0.241,0.342,0.223)
+    let _ = s.ball(mut w,0xff3847,0.0,0.145,0.0,0.261,0.266,0.269)
+    dz_eyes(mut s,mut w,0.0,0.174,0.119,0.104,0.081,0.106)
+    dz_tip(mut s,mut w,0xffb12e,v(0.0,0.107,0.112),v(0.064,0.024,0.256),0.129)
+    let wing = s.ball(mut w,0x196fdb,-0.136,-0.006,0.038,0.113,0.318,0.129)
+    s.tilt(mut w,wing,0.0,0.0,-0.37)
+    s.animate(w,wing,5,0.37,9.2,0.0)
+    s.parent = bird
+    let _ = s.box(mut w,0x85402a,0.0,-1.111,0.577,0.192,1.246,0.186)
+    let wheel = s.group(mut w,0.0,-0.669,0.51)
+    s.animate(w,s.parent,5,0.573,2.038,0.49)
+    dz_hoop(mut s,mut w,0x673123,0.0,0.0,0.0,1.064)
+    dz_hoop(mut s,mut w,0xffb337,0.0,0.0,0.033,1.013)
+    for i in 0..8u64 {
+        let a = i.to_f32()*0.785398
+        let (sn,cs) = std.f32.sin_cos(a)
+        dz_line(mut s,mut w,0x8a4025,v(0.0,0.0,0.0),v(sn*0.61,cs*0.61,0.0),0.059)
+        let handle = s.ball(mut w,0xbe6632,sn*0.609,cs*0.609,0.0,0.086,0.184,0.09)
+        s.tilt(mut w,handle,0.0,0.0,-a)
+        let _ = s.ball(mut w,0xffca61,sn*0.478,cs*0.478,0.08,0.053,0.053,0.034)
+    }
+    dz_disk(mut s,mut w,0x72311f,0.0,0.0,0.017,0.288,0.134)
+    dz_disk(mut s,mut w,0xffbc42,0.0,0.0,0.104,0.192,0.058)
+    s.parent = wheel
+    s.parent = old
+}
+
+// Taper a single curved arm through the water, carrying its suction cups with it.
+fn dz_tentacle(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, size: f32,
+               side: f32, color: u32, pad: u32) {
+    let old = dz_group(mut s,mut w,x,y,z,size,0.0,side*0.164)
+    s.animate(w,s.parent,5,0.108,1.574,x)
+    let prior = v(0.0,0.0,0.0)
+    for i in 0..14u64 {
+        let t = (i.to_f32()+1.0)/14.0
+        let a = t*3.963
+        let point = v(side*(std.f32.cos(a)-1.0)*0.421,1.529*t+0.504*std.f32.sin(a),0.286*t)
+        let d = 0.473-t*0.341
+        let center = point.add(prior).scale(0.5)
+        let axis = point.sub(prior)
+        let arm = s.ball(mut w,color,center.x,center.y,center.z,d,d*0.686+axis.length(),d)
+        w.set_rot(arm,math.Quat.from_rotation_arc(math.Vec3.Y,axis.normalize_or_zero()))
+        if i%2 == 0 {
+            dz_disk(mut s,mut w,pad,center.x-side*0.058*d,center.y,center.z+d*0.483,d*0.443,d*0.138)
+            dz_disk(mut s,mut w,0x9b2852,center.x-side*0.058*d,center.y,center.z+d*0.556,d*0.22,d*0.05)
+        }
+        prior = point
+    }
+    s.parent = old
+}
+
+fn dz_ocean(mut s: Stage, mut w: bxr.World, level: f32, z: f32, hue: u32, shore: bool = false) {
+    let _ = s.box(mut w,hue,0.0,level-0.19,z,44.0,0.38,34.0)
+    for i in 0..48u64 {
+        let f = i.to_f32()
+        let a = f*2.4
+        let (sn,cs) = std.f32.sin_cos(a)
+        let r = 6.66+(i%7).to_f32()*1.393
+        let h = 0.346+(i%4).to_f32()*0.101
+        let x = r*sn
+        let depth = z+cs*r*0.821
+        if shore && depth > -4.41 && x.abs() < 8.93 { continue }
+        let wave = s.ball(mut w,if i%2 == 0 { 0x1d789e } else { 0x1ca7b8 },x,level-0.068,depth,2.46,h,1.594)
+        s.animate(w,wave,0,0.135,1.414,a)
+        if i%2 == 0 {
+            let edge = s.ball(mut w,0xbfeadc,x,level+h*0.46-0.068,depth+0.114,1.296,0.084,0.33)
+            s.animate(w,edge,0,0.135,1.414,a)
+        }
+    }
+}
+
+priv fn dz_booty(mut s: Stage, mut w: bxr.World) {
+    let old = dz_group(mut s,mut w,1.34,0.683,-3.279,1.0,-0.383,-0.074)
+    s.animate(w,s.parent,0,0.134,1.94,0.143)
+    s.animate(w,s.parent,5,0.184,1.393,0.175)
+    let _ = s.box(mut w,0x914826,0.0,-0.243,0.0,1.108,0.524,0.696)
+    let _ = s.box(mut w,0x4b252b,0.0,0.01,0.0,1.111,0.066,0.69)
+    let _ = s.box(mut w,0xf89e23,0.0,-0.077,0.377,0.186,0.245,0.063)
+    dz_disk(mut s,mut w,0x452034,0.0,-0.069,0.415,0.093,0.043)
+    for side in [-1.0f32,1.0] {
+        let _ = s.box(mut w,0xffbd47,side*0.438,-0.246,0.0,0.094,0.544,0.736)
+        for h in [-0.042f32,-0.406] {
+            let _ = s.ball(mut w,0x904427,side*0.438,h,0.367,0.049,0.051,0.041)
+        }
+    }
+    let lid = s.group(mut w,0.0,0.032,-0.336)
+    s.tilt(mut w,s.parent,-1.127,0.0,0.0)
+    s.animate(w,s.parent,3,0.226,3.14,0.314)
+    let _ = s.box(mut w,0x683129,0.0,0.034,0.337,1.114,0.112,0.691)
+    let _ = s.box(mut w,0xc33a46,0.0,-0.023,0.346,0.994,0.047,0.577)
+    for side in [-1.0f32,1.0] {
+        let _ = s.box(mut w,0xf7b928,side*0.438,0.033,0.34,0.097,0.138,0.697)
+    }
+    s.parent = lid
+    let _ = s.ball(mut w,0xffad20,0.0,0.029,0.0,0.918,0.251,0.626)
+    for i in 0..17u64 {
+        let f = i.to_f32()
+        let (sn,cs) = std.f32.sin_cos(f*2.399)
+        let r = 0.397-0.017*f
+        let coin = s.can(mut w,if i%3 == 0 { 0xff9d20 } else { 0xffdc39 },sn*r,0.077+f*0.009,cs*r*0.569,0.176,0.055,0.176)
+        s.tilt(mut w,coin,0.392*sn,0.0,0.568*cs)
+        if i%5 == 0 {
+            s.animate(w,coin,0,0.144,3.03,f)
+            s.animate(w,coin,6,1.0,3.06,0.521*f)
+        }
+    }
+    dz_glint(mut s,mut w,0.227,0.259,0.207,0.185,0xffef6a)
+    dz_glint(mut s,mut w,-0.304,0.166,0.153,0.116,0xffef6a)
+    s.parent = old
+}
+
+fn dz_pirates(mut s: Stage, mut w: bxr.World) {
+    s.sky(mut w,0x503987,0xff9655,0x155688)
+    dz_ocean(mut s,mut w,-0.133,-1.53,0x124e79)
+    let _ = s.bulb(mut w,0xffc453,-4.024,1.922,-13.48,3.327,3.327,3.327)
+    for i in 0..11u64 {
+        let f = i.to_f32()
+        let (sn,cs) = std.f32.sin_cos(f*2.38)
+        let _ = s.ball(mut w,if i%2 == 0 { 0xdb5666 } else { 0xf27a57 },sn*12.65,2.832+0.719*std.f32.sin(f*1.1),cs*12.65,3.786,0.459,0.831)
+    }
+    for i in 0..14u64 {
+        let _ = s.box(mut w,if i%3 == 0 { 0xb46836 } else { 0x99512b },(i.to_f32()-6.5)*0.401,-0.067,0.51,0.392,0.124,5.444)
+    }
+    let bow = dz_group(mut s,mut w,0.0,-0.038,-2.166,1.0,0.0,-0.094)
+    s.animate(w,s.parent,5,0.054,1.515,2.1)
+    s.animate(w,s.parent,0,0.093,1.436,3.14159)
+    for i in 0..14u64 {
+        let board = s.box(mut w,if i%3 == 0 { 0x914324 } else { 0xaf6435 },(i.to_f32()-6.5)*0.401,-0.249,-2.13,0.39,0.133,4.32)
+        s.tilt(mut w,board,-0.089,0.0,0.0)
+    }
+    for side in [-1.0f32,1.0] {
+        let _ = s.box(mut w,0x6d3625,side*2.76,0.224,-2.142,0.178,0.726,4.52)
+        let _ = s.box(mut w,0xe79942,side*2.763,0.641,-2.142,0.22,0.126,4.56)
+        for k in 0..5u64 {
+            let z = -k.to_f32()*1.055
+            let _ = s.box(mut w,0x894024,side*2.764,0.376,z,0.212,0.936,0.21)
+            let _ = s.can(mut w,0xf8aa3b,side*2.764,0.848,z,0.272,0.102,0.274)
+        }
+    }
+    s.parent = bow
+    // Dark bands of water pour across the low side of the deck.
+    for i in 0..12u64 {
+        let f = i.to_f32()
+        let x = 2.618-(i%4).to_f32()*0.63
+        let z = -2.963-f*0.259
+        let pool = s.ball(mut w,if i%3 == 0 { 0x106190 } else { 0x168eb1 },x,-0.028,z,2.247,0.728,1.549)
+        s.animate(w,pool,0,0.115,1.436,f*0.53)
+        let foam = s.ball(mut w,0xacf4e8,x-0.427,0.284,z+0.184,0.967,0.183,0.395)
+        s.animate(w,foam,0,0.115,1.436,f*0.53)
+    }
+    dz_ship_rig(mut s,mut w)
+    dz_regular(mut s,mut w,-1.0,true)
+    dz_regular(mut s,mut w,1.0,true)
+    dz_captain(mut s,mut w)
+    dz_booty(mut s,mut w)
+    dz_tentacle(mut s,mut w,2.736,0.353,-3.913,1.241,1.0,0xb02456,0xffb17a)
+    dz_tentacle(mut s,mut w,-2.884,0.461,-4.241,0.994,-1.0,0x8a265c,0xfa9061)
+    for i in 0..22u64 {
+        let f = i.to_f32()
+        let d = 0.047+(i%5).to_f32()*0.027
+        let splash = s.ball(mut w,if i%3 == 0 { 0xdafbea } else { 0x6edbe3 },1.712+0.87*std.f32.sin(f*2.4),0.497,-3.58+0.731*std.f32.cos(f),d,d*1.37,d)
+        s.animate(w,splash,0,0.227+f*0.024,2.422+(i%3).to_f32()*0.221,f*2.31)
+    }
+}

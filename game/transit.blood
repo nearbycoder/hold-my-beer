@@ -1,0 +1,126 @@
+/// The moving parts of these rides are all scenery. Even at the top of the loop,
+/// the frame of reference stays with the player.
+namespace beer
+
+fn transit(mut s: Stage, mut w: bxr.World, id: u32) {
+    match id {
+        13 => tr_rodeo(mut s, mut w)
+        14 => tr_maglev(mut s, mut w)
+        15 => tr_plane(mut s, mut w)
+        16 => tr_coaster(mut s, mut w)
+        17 => tr_wash(mut s, mut w)
+        18 => tr_bridge(mut s, mut w)
+        19 => tr_truck(mut s, mut w)
+        20 => tr_bayou(mut s, mut w)
+        21 => tr_ski(mut s, mut w)
+        22 => tr_venice(mut s, mut w)
+        23 => tr_sub(mut s, mut w)
+        24 => tr_mine(mut s, mut w)
+        25 => tr_cannon(mut s, mut w)
+        _ => {}
+    }
+}
+
+// Local Y runs down the length of every strut. Capping a run at the actual
+// endpoints keeps cables, rails and articulated limbs together at any angle.
+priv fn tr_link(mut w: bxr.World, part: bxr.Entity, a: math.Vec3, b: math.Vec3) {
+    w.set_rot(part, math.Quat.from_rotation_arc(math.Vec3.Y, b.sub(a).normalize_or_zero()))
+}
+
+fn tr_rod(mut s: Stage, mut w: bxr.World, paint: u32, a: math.Vec3, b: math.Vec3, d: f32) {
+    let at = a.lerp(b, 0.5)
+    let part = s.can(mut w, paint, at.x, at.y, at.z, d, b.sub(a).length() + d * 0.08, d)
+    tr_link(mut w, part, a, b)
+}
+
+fn tr_spike(mut s: Stage, mut w: bxr.World, paint: u32, a: math.Vec3, b: math.Vec3, d: f32) {
+    let at = a.lerp(b, 0.5)
+    let part = s.cone(mut w, paint, at.x, at.y, at.z, d, b.sub(a).length(), d)
+    tr_link(mut w, part, a, b)
+}
+
+fn tr_beam(mut s: Stage, mut w: bxr.World, paint: u32, a: math.Vec3, b: math.Vec3, d: f32) {
+    let at = a.lerp(b, 0.5)
+    let part = s.box(mut w, paint, at.x, at.y, at.z, d, b.sub(a).length() + d * 0.12, d)
+    tr_link(mut w, part, a, b)
+}
+
+fn tr_disk(mut s: Stage, mut w: bxr.World, paint: u32, x: f32, y: f32, z: f32, width: f32, depth: f32, height: f32) {
+    let disc = s.can(mut w, paint, x, y, z, width, depth, height)
+    s.tilt(mut w, disc, std.f32.HALF_PI, 0.0, 0.0)
+}
+
+fn tr_rim(mut s: Stage, mut w: bxr.World, paint: u32, x: f32, y: f32, z: f32, width: f32, depth: f32, height: f32) {
+    let rim = s.ring(mut w, paint, x, y, z, width, depth, height)
+    s.tilt(mut w, rim, std.f32.HALF_PI, 0.0, 0.0)
+}
+
+// Cache the few profiles specific to these rides across repeat visits. They
+// still use the stage's paint and hierarchy, including its miniature scale.
+fn tr_mesh(mut w: bxr.World, name: str, build: || -> bxr.geo.Mesh) -> bxr.MeshId {
+    if w.find_mesh(name) is .Some(id) { return id }
+    let id = w.mesh(build())
+    w.name_mesh(id, name)
+    id
+}
+
+fn tr_soft(s: Stage, mut w: bxr.World, paint: u32, x: f32, y: f32, z: f32, dx: f32, dy: f32, dz: f32) -> bxr.Entity {
+    let mesh = tr_mesh(mut w, "beer.transit.padding", || bxr.geo.rounded_box(math.Vec3.ONE, 0.14, 1))
+    s.part(mut w, mesh, s.paint, paint, v(x, y, z), v(dx, dy, dz))
+}
+
+fn tr_star(mut s: Stage, mut w: bxr.World, paint: u32, x: f32, y: f32, z: f32, r: f32) {
+    let mesh = tr_mesh(mut w, "beer.transit.star", || {
+        let points: Vec<math.Vec2> = []
+        for i in 0..10u64 {
+            let (sn, cs) = std.f32.sin_cos(i.to_f32() * std.f32.PI / 5.0)
+            let size = if i % 2 == 0 { 1.0f32 } else { 0.484f32 }
+            points.push(math.Vec2.new(sn * size, cs * size))
+        }
+        bxr.geo.extrude(points, 0.24)
+    })
+    let _ = s.part(mut w, mesh, s.paint, paint, v(x, y, z), math.Vec3.splat(r))
+}
+
+// A bobbing row of spectators in cutaway bleachers. The face detail is
+// deliberately economical at this distance, so the hero can have more of it.
+fn tr_gallery(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, count: u64, hats: bool) {
+    let colors = [0xf94a4cu32, 0xffbc39, 0x26c6c3, 0x8f6ad5, 0x2661a7, 0xeb6645, 0xffce84]
+    let skin = [0xffb774u32, 0x955038, 0xfdd4a4, 0xcf7951]
+    let half = count.to_f32() * 0.315
+    let _ = s.box(mut w, 0x331f3d, x, y - 0.49, z - 0.1, half * 2.0 + 0.2, 0.48, 0.75)
+    for i in 0..count {
+        let k = i.to_f32()
+        let xx = x - half + 0.315 + 0.63 * k
+        let yy = y + std.f32.sin(k * 3.7) * 0.07
+        let face = skin[(i * 3 + count) % 4]
+        let shirt = colors[(i * 4 + count) % 7]
+        let _ = s.ball(mut w, shirt, xx, yy - 0.19, z, 0.51, 0.64, 0.34)
+        let _ = s.ball(mut w, face, xx, yy + 0.19, z + 0.03, 0.34, 0.4, 0.35)
+        if hats || i % 3 == 0 {
+            let hat = if i % 2 == 0 { 0xffce87u32 } else { 0x613725u32 }
+            let _ = s.can(mut w, hat, xx, yy + 0.35, z + 0.03, 0.56, 0.045, 0.47)
+            let _ = s.can(mut w, hat, xx, yy + 0.428, z + 0.03, 0.32, 0.15, 0.32)
+        } else {
+            let _ = s.ball(mut w, colors[(i + 3) % 7], xx, yy + 0.35, z + 0.035, 0.38, 0.2, 0.36)
+        }
+        let _ = s.box(mut w, 0x3e2030, xx, yy + 0.21, z + 0.197, 0.26, 0.073, 0.032)
+        if i % 3 != 0 {
+            let side = if i % 2 == 0 { 1.0f32 } else { -1.0f32 }
+            let owner = s.group(mut w, xx + 0.18 * side, yy - 0.052, z + 0.13)
+            tr_rod(mut s, mut w, shirt, v(0.0, 0.0, 0.0), v(0.16 * side, 0.32, 0.0), 0.112)
+            let _ = s.ball(mut w, face, 0.17 * side, 0.36, 0.0, 0.141, 0.18, 0.15)
+            s.animate(w, s.parent, 5, 0.55, 3.2 + 0.12 * k, k * 2.8)
+            s.parent = owner
+        }
+    }
+    let _ = s.box(mut w, 0xbe3547, x, y - 0.28, z + 0.302, half * 2.0 + 0.25, 0.36, 0.085)
+    let _ = s.lamp(mut w, 0xffbc49, x, y - 0.108, z + 0.35, half * 2.0 + 0.25, 0.037, 0.03)
+}
+
+fn tr_cloud(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, r: f32, shade: u32, lit: u32) {
+    let _ = s.ball(mut w, shade, x, y, z, r * 3.9, r * 0.68, r * 1.6)
+    let _ = s.ball(mut w, lit, x - 0.93 * r, y + 0.16 * r, z + r * 0.18, 1.57 * r, r, r * 1.16)
+    let _ = s.ball(mut w, lit, x - 0.1 * r, y + 0.34 * r, z, 1.9 * r, 1.56 * r, 1.5 * r)
+    let _ = s.ball(mut w, lit, x + 0.98 * r, y + 0.11 * r, z, 1.35 * r, 0.86 * r, r)
+}

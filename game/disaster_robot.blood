@@ -1,0 +1,214 @@
+/// The wrecking ball has a spotter. The spotter would like a transfer.
+namespace beer
+
+priv fn dz_hazard(mut s: Stage, mut w: bxr.World, y: f32, z: f32, n: u64, span: f32) {
+    let step = span/n.to_f32()
+    let _ = s.box(mut w,0xffbd24,0.0,y,z,span,step*0.808,0.061)
+    for i in 0..n {
+        let x = (i.to_f32()+0.5)*step-span*0.5
+        dz_slat(mut s,mut w,0x2b2536,x,y,z+0.037,step*0.413,step*0.832,0.027,-0.477)
+    }
+}
+
+priv fn dz_wrecker(mut s: Stage, mut w: bxr.World) {
+    let old = dz_group(mut s,mut w,-0.636,-0.065,-5.161,0.952,0.159)
+    let steel: u32 = 0x2a344d
+    let amber: u32 = 0xf5a221
+    let silver: u32 = 0x8799aa
+    let _ = dz_soft(mut s,mut w,steel,0.0,0.431,0.0,2.493,0.866,1.48)
+    for j in 0..5u64 {
+        let x = (j.to_f32()-2.0)*0.475
+        dz_disk(mut s,mut w,0x171b30,x,0.412,0.676,0.491,0.283)
+        dz_disk(mut s,mut w,silver,x,0.412,0.846,0.364,0.084)
+        dz_disk(mut s,mut w,steel,x,0.412,0.914,0.174,0.071)
+    }
+    for j in 0..10u64 {
+        let x = (j.to_f32()-4.5)*0.232
+        let _ = s.box(mut w,0x171d32,x,0.099,0.062,0.204,0.166,1.484)
+        let _ = s.box(mut w,0x171d32,x,0.709,0.062,0.204,0.165,1.52)
+    }
+    let _ = s.can(mut w,silver,0.0,0.884,0.0,1.462,0.355,1.289)
+    let body = s.group(mut w,0.0,0.953,0.0)
+    s.animate(w,s.parent,4,0.126,1.632,0.018)
+    let _ = dz_soft(mut s,mut w,amber,0.0,0.514,0.0,1.873,1.084,1.285)
+    let _ = dz_soft(mut s,mut w,steel,0.0,0.556,0.591,1.364,0.637,0.248)
+    dz_hazard(mut s,mut w,0.137,0.654,7,1.514)
+    for i in 0..5u64 {
+        let _ = s.box(mut w,0x56667b,-0.066,0.354+i.to_f32()*0.098,0.727,0.716,0.054,0.095)
+    }
+    for i in 0..3u64 {
+        let h = 0.361+i.to_f32()*0.167
+        let _ = s.bulb(mut w,if i == 0 { 0x1cffc2 } else if i==1 { 0xffda21 } else { 0xff3422 },0.473,h,0.724,0.113,0.117,0.071)
+    }
+    for side in [-1.0f32,1.0] {
+        let _ = s.can(mut w,steel,side*0.853,1.091,-0.462,0.229,1.471,0.228)
+        let _ = s.can(mut w,silver,side*0.853,1.733,-0.462,0.281,0.145,0.281)
+        for i in 0..4u64 {
+            let f = i.to_f32()
+            let d = 0.221+0.067*f
+            let cloud = s.ball(mut w,if i%2 == 0 { 0x826780 } else { 0xa38690 },side*(0.853+f*0.19),2.243,-0.462,d,d,d)
+            s.animate(w,cloud,11,0.536,-1.829,1.57*f)
+        }
+        dz_disk(mut s,mut w,steel,side*0.984,0.792,0.0,0.614,1.058)
+        dz_disk(mut s,mut w,0xc85d1d,side*0.984,0.792,0.548,0.473,0.131)
+        dz_disk(mut s,mut w,silver,side*0.984,0.792,0.639,0.219,0.103)
+    }
+    let neck = dz_group(mut s,mut w,0.0,1.544,0.071,1.0,0.0,-0.101)
+    s.animate(w,s.parent,5,0.097,1.629,1.514)
+    let _ = dz_soft(mut s,mut w,0xbc5428,0.0,0.0,0.0,1.44,1.116,1.064)
+    let _ = dz_soft(mut s,mut w,amber,0.0,0.0,0.079,1.386,1.069,1.062)
+    let _ = dz_soft(mut s,mut w,0x15243c,0.0,0.047,0.563,1.323,0.586,0.211)
+    for side in [-1.0f32,1.0] {
+        let _ = s.ball(mut w,steel,side*0.751,0.034,0.015,0.267,0.561,0.62)
+        let _ = s.bulb(mut w,0x44efff,side*0.284,0.057,0.681,0.245,0.322,0.073)
+        let _ = s.ball(mut w,0x16223a,side*0.284+0.042,0.062,0.719,0.089,0.171,0.04)
+        dz_slat(mut s,mut w,0xffcf42,side*0.304,0.279,0.7,0.423,0.082,0.123,side*0.183)
+    }
+    let _ = dz_soft(mut s,mut w,steel,0.0,-0.336,0.609,0.862,0.246,0.102)
+    for k in 0..6u64 {
+        let _ = s.box(mut w,0xffedc3,(k.to_f32()-2.5)*0.121,-0.339,0.675,0.099,0.159,0.044)
+    }
+    let _ = s.ball(mut w,0xffc32b,0.0,0.458,-0.022,1.567,0.719,1.323)
+    let _ = s.can(mut w,0xffc028,0.0,0.396,0.073,1.781,0.111,1.619)
+    let _ = s.ball(mut w,0xffda4f,0.0,0.5,0.023,0.211,0.701,1.399)
+    let _ = s.can(mut w,steel,0.0,0.849,0.0,0.36,0.073,0.36)
+    let beacon = s.bulb(mut w,0xff3812,0.0,0.951,0.0,0.271,0.287,0.271)
+    s.animate(w,beacon,13,1.0,3.748,1.36)
+    s.parent = neck
+    // A hydraulic pincer on the left. Its three fingers act on separate pivots.
+    let hand = dz_group(mut s,mut w,-1.038,0.788,0.0,1.0,0.0,-2.29)
+    s.animate(w,s.parent,5,0.19,1.626,1.523)
+    let _ = s.can(mut w,silver,0.0,-0.44,0.0,0.349,0.775,0.364)
+    let _ = s.can(mut w,amber,0.0,-0.774,0.0,0.612,0.533,0.616)
+    let _ = s.can(mut w,steel,0.0,-1.075,0.0,0.637,0.237,0.632)
+    for k in 0..3u64 {
+        let a = k.to_f32()*2.094395
+        let (sn,cs) = std.f32.sin_cos(a)
+        let joint = dz_group(mut s,mut w,sn*0.195,-1.143,cs*0.195,1.0,a)
+        s.animate(w,s.parent,3,0.228,2.122,0.274)
+        dz_line(mut s,mut w,amber,v(0.0,0.0,0.0),v(0.0,-0.292,0.236),0.177)
+        dz_tip(mut s,mut w,steel,v(0.0,-0.267,0.216),v(0.0,-0.528,0.009),0.213)
+        s.parent = joint
+    }
+    s.parent = hand
+    let lift = dz_group(mut s,mut w,0.989,0.814,0.381,1.0,0.0,0.314)
+    s.animate(w,s.parent,5,0.085,1.621,0.178)
+    let _ = dz_soft(mut s,mut w,0xd95d1a,0.941,0.0,0.0,1.892,0.367,0.391)
+    let panel = s.group(mut w,0.941,0.0,0.0)
+    dz_hazard(mut s,mut w,0.0,0.217,7,1.652)
+    s.parent = panel
+    dz_line(mut s,mut w,silver,v(0.235,0.201,0.0),v(1.411,0.386,0.0),0.107)
+    dz_line(mut s,mut w,steel,v(1.387,0.387,0.0),v(1.717,0.062,0.0),0.158)
+    dz_disk(mut s,mut w,steel,1.873,0.0,0.0,0.531,0.443)
+    dz_disk(mut s,mut w,amber,1.873,0.0,0.246,0.328,0.127)
+    let chain = dz_group(mut s,mut w,1.873,-0.044,0.0,1.0,0.0,-0.314)
+    s.animate(w,s.parent,5,0.611,1.632,0.166)
+    for i in 0..5u64 {
+        let link = s.ring(mut w,0x323548,0.0,-0.124-i.to_f32()*0.165,0.0,0.185,0.447,0.266)
+        s.tilt(mut w,link,1.57,(i%2).to_f32()*1.571,0.0)
+    }
+    let _ = s.can(mut w,silver,0.0,-0.867,0.0,0.299,0.216,0.299)
+    let _ = s.ball(mut w,0x252940,0.0,-1.357,0.0,1.185,1.185,1.185)
+    let _ = s.ring(mut w,0x62647c,0.0,-1.294,0.0,1.221,0.878,1.221)
+    let _ = s.ring(mut w,0x16182f,0.0,-1.437,0.0,1.221,0.939,1.221)
+    let shine = s.ball(mut w,0x8790b3,-0.244,-1.07,0.437,0.191,0.081,0.114)
+    s.tilt(mut w,shine,0.0,0.0,0.475)
+    s.parent = chain
+    s.parent = lift
+    s.parent = body
+    s.parent = old
+}
+
+priv fn dz_spotter(mut s: Stage, mut w: bxr.World) {
+    let person = dz_group(mut s,mut w,-1.724,1.481,-2.995,0.989,0.414,0.073)
+    s.animate(w,s.parent,0,0.083,3.159,0.163)
+    let _ = s.ball(mut w,0xea4f17,0.0,-0.565,0.0,0.693,0.714,0.547)
+    for side in [-1.0f32,1.0] {
+        let _ = s.box(mut w,0xe8f94a,side*0.145,-0.455,0.234,0.089,0.323,0.042)
+        let _ = s.can(mut w,0x334369,side*0.146,-1.068,0.0,0.233,0.647,0.244)
+        let _ = s.ball(mut w,0x241d35,side*0.146,-1.383,0.075,0.288,0.204,0.427)
+    }
+    dz_arm(mut s,mut w,0xe95219,0xeeb875,v(-0.432,-0.258,0.088),v(-0.524,0.073,0.145))
+    dz_arm(mut s,mut w,0xe95219,0xeeb875,v(0.421,-0.25,0.0),v(0.391,0.079,0.09))
+    dz_face(mut s,mut w,0xe6a464,0x41223b,0.148)
+    dz_helmet(mut s,mut w,0xffe5ad)
+    let sign = dz_group(mut s,mut w,0.0,-0.587,0.356,1.0,0.0,-0.083)
+    let _ = s.box(mut w,0x273042,0.0,0.0,0.0,1.431,0.533,0.071)
+    let _ = s.box(mut w,0xfff0c3,0.0,0.0,0.034,1.372,0.46,0.026)
+    let _ = s.sign(mut w,"0 DAYS SAFE",0xbd2634,0.0,0.0,0.069,0.155)
+    s.parent = sign
+    s.parent = person
+}
+
+fn dz_demolition(mut s: Stage, mut w: bxr.World) {
+    s.sky(mut w,0x3765a4,0xffba62,0x88533e)
+    let _ = s.box(mut w,0x9e694e,0.0,-0.128,-0.364,29.721,0.249,29.837)
+    let _ = s.bulb(mut w,0xffdb6a,-4.171,3.872,-13.615,2.906,2.906,2.906)
+    let blocks = [0x535278u32,0x8b5972,0x4e5882,0x92536b]
+    for i in 0..20u64 {
+        let f = i.to_f32()
+        let a = f*0.314159
+        let (sn,cs) = std.f32.sin_cos(a)
+        let h = 1.971+0.631*(i*3%5).to_f32()
+        let block = dz_group(mut s,mut w,sn*12.416,0.0,-cs*12.416,1.0,-a)
+        let _ = s.box(mut w,blocks[i%4],0.0,h*0.5,0.0,3.767,h,2.602)
+        let _ = s.box(mut w,0x3a3d61,0.0,h-0.053,0.0,3.908,0.168,2.748)
+        let _ = s.box(mut w,0x514166,0.581,h+0.198,0.0,1.117,0.493,1.472)
+        for k in 0..3u64 {
+            let _ = s.box(mut w,0xffb265,0.0,h-0.581-k.to_f32()*0.64,1.323,3.309,0.186,0.058)
+        }
+        s.parent = block
+    }
+    // A stripped building, exposing its bracing and the ends of the broken floors.
+    for side in [-1.0f32,1.0] {
+        let frame = dz_group(mut s,mut w,side*(if side>0.0 { 3.417 } else { 4.36 }),0.0,-6.819,1.0,-side*0.287,-0.029*side)
+        for i in 0..3u64 {
+            let x = (i.to_f32()-1.0)*1.152
+            let _ = s.box(mut w,0x5f3a43,x,1.771,0.0,0.238,3.558,0.358)
+            let _ = s.box(mut w,0xb95132,x,1.771,0.201,0.263,3.558,0.079)
+        }
+        for k in 0..3u64 {
+            let h = 0.248+k.to_f32()*1.079
+            let _ = s.box(mut w,0x67525b,0.0,h,0.0,2.679,0.204,1.83)
+            let _ = s.box(mut w,0xdc8751,0.0,h,0.935,2.635,0.102,0.079)
+            for brace in [-1.0f32,1.0] {
+                dz_line(mut s,mut w,0xa7573d,v(1.044*brace,h,0.108),v(0.0,h+1.092,0.108),0.097)
+            }
+        }
+        let top = dz_group(mut s,mut w,0.0,3.519,0.0,1.0,0.0,-0.103*side)
+        s.animate(w,s.parent,12,side*1.267,0.0,0.0)
+        let _ = s.box(mut w,0x5a4249,0.0,0.0,0.0,2.781,0.282,1.325)
+        let _ = s.box(mut w,0xd84625,0.0,0.162,0.0,2.83,0.139,1.381)
+        s.parent = top
+        s.parent = frame
+        for i in 0..3u64 {
+            let x = side*(1.281+0.664*i.to_f32())
+            let z = -2.283-0.277*i.to_f32()
+            let _ = s.box(mut w,0x363349,x,0.055,z,0.566,0.098,0.563)
+            let _ = s.cone(mut w,0xf95514,x,0.471,z,0.453,0.784,0.453)
+            let _ = s.cone(mut w,0xffedc7,x,0.606,z,0.312,0.545,0.312)
+            let _ = s.cone(mut w,0xff5712,x,0.687,z,0.243,0.414,0.243)
+        }
+    }
+    dz_wrecker(mut s,mut w)
+    dz_spotter(mut s,mut w)
+    for i in 0..29u64 {
+        let f = i.to_f32()
+        let d = 0.115+(i%5).to_f32()*0.067
+        let x = 2.247+0.996*std.f32.cos(2.4*f)
+        let z = -4.235-0.806*std.f32.sin(2.17*f)
+        let brick = s.box(mut w,if i%3 == 0 { 0xea8152 } else { 0xae4833 },x,1.587,z,d*1.5,d*0.679,d*0.87)
+        s.tilt(mut w,brick,0.146*f,0.48*f,0.53*f)
+        s.animate(w,brick,11,1.649,1.681+0.035*f,f*2.4)
+        s.animate(w,brick,8,1.0,2.748,0.84*f)
+        let scale = d*2.434
+        let dust = s.ball(mut w,if i%2 == 0 { 0xeaa269 } else { 0xd1885d },x,0.152+0.234*std.f32.cos(f*0.63),z,scale,scale*0.743,scale)
+        s.animate(w,dust,0,0.136,2.523,f)
+    }
+    for i in 0..23u64 {
+        let f = i.to_f32()
+        let d = 0.117+0.068*(i%5).to_f32()
+        let stone = s.box(mut w,if i%3==0 { 0x63465b } else { 0x7e5253 },3.884*std.f32.sin(2.39*f),0.106,-2.255-(i%5).to_f32()*0.797,d*1.316,d*0.836,d)
+        s.tilt(mut w,stone,f*0.14,f*1.938,f*0.338)
+    }
+}

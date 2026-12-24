@@ -1,0 +1,154 @@
+/// Recurring landmarks and a stowaway for the trip beyond Earth's atmosphere.
+namespace beer
+
+// A quarter of the sky per instance keeps each star field's bounds away
+// from the seat. The two layers share these inward-facing diamonds.
+priv fn orbitDust() -> bxr.geo.Mesh {
+    let stars = bxr.geo.Mesh.new()
+    for i in 0..143u64 {
+        let f = i.to_f32()
+        let step = 0.61803399*f
+        let angle = (step-std.f32.floor(step)-0.5)*std.f32.HALF_PI
+        let (a,b) = std.f32.sin_cos(angle)
+        let jitter = 0.457*std.f32.sin(3.6791*f)*std.f32.cos(0.5729*f)
+        let (u,h) = std.f32.sin_cos(0.079*std.f32.sin(4.0*angle)+jitter)
+        let ray = v(a*h,u,-b*h)
+        let center = ray.scale(21.473+2.175*std.f32.sin(f*2.3932)).add(v(0.0,0.0,17.5))
+        let size = 0.023+0.023*std.f32.sin(1.2381*f)*std.f32.sin(1.2381*f)
+        let right = v(b,0.0,a).scale(size)
+        let up = v(-a*u,h,b*u).scale(size)
+        let n = ray.scale(-1.0)
+        let first = stars.vertex(center.sub(up),n,0.5,0.0)
+        let _ = stars.vertex(center.add(right),n,1.0,0.5)
+        let _ = stars.vertex(center.add(up),n,0.5,1.0)
+        let _ = stars.vertex(center.sub(right),n,0.0,0.5)
+        stars.triangle(first,first+1,first+2)
+        stars.triangle(first,first+2,first+3)
+    }
+    move stars
+}
+
+fn Stage.abGalaxy(mut s: Stage, mut w: bxr.World, nebulae: bool) {
+    let dust = abMesh(mut w,"beer.absurd.milky-way",|| orbitDust())
+    for layer in 0..2u64 {
+        let sky = s.group(mut w,0.0,1.48,0.0)
+        let k = layer.to_f32()
+        s.tilt(mut w,s.parent,0.111-0.156*k,0.487*k,0.196+0.184*k)
+        w.set_scale(s.parent,math.Vec3.splat(1.0+0.141*k))
+        let color = if layer==0 { 0x77afe3u32 } else { 0xcf6bc7u32 }
+        for quarter in 0..4u64 {
+            let yaw = quarter.to_f32()*std.f32.HALF_PI
+            let (a,b) = std.f32.sin_cos(yaw)
+            let e = s.part(mut w,dust,s.neon,color,v(-17.5*a,0.0,-17.5*b),math.Vec3.ONE)
+            s.tilt(mut w,e,0.0,yaw,0.0)
+        }
+        s.parent = sky
+    }
+    if nebulae {
+        // Keep these pale nebulae behind the rocks and planets.
+        for i in 0..5u64 {
+            let f = i.to_f32()-2.0
+            s.abHaze(mut w,if i%2==0 { 0x342087 } else { 0x651650 },f*8.184,3.933+f*2.21,-21.675,12.934)
+        }
+    }
+}
+
+// A sparse shell extends behind and below the viewer. The closest stars
+// have four rays. The fainter band beyond them is only seen in open space.
+fn Stage.abStars(mut s: Stage, mut w: bxr.World, count: u64) {
+    let colors = [0xa6c5ffu32,0xffc067,0x6c8ddd,0xffe9bb,0xf487cc]
+    for i in 0..count {
+        let f = i.to_f32()
+        let (a,b) = std.f32.sin_cos(f*2.3999631)
+        let spread = if i%3==0 { 1.44f32 } else { 0.49f32 }
+        let y = spread*std.f32.sin(f*4.2991+0.172)
+        let r = 19.0+std.f32.sin(1.531*f)*4.21
+        let c = colors[i%5]
+        let d = 0.02+((i*7)%13).to_f32()*0.0041
+        s.lamp(mut w,c,a*r,y*r+1.5,-b*r,d,d,d)
+    }
+    for i in 0..13u64 {
+        let f = i.to_f32()
+        let x = (f-6.0)*1.98
+        let y = 0.41+4.26*std.f32.sin(f*1.781+0.21)
+        s.abGlint(mut w,colors[(i*3)%5],x,y,-13.821,0.094+0.05*(i%3).to_f32())
+    }
+}
+
+// Tilt a stack of latitudes and the rings as a single object. The near and
+// far sides of the ring pass in front of and behind the planet respectively.
+fn Stage.abSaturn(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, size: f32, roll: f32) {
+    let space = s.group(mut w,x,y,z)
+    s.tilt(mut w,s.parent,0.262,0.0,roll)
+    w.set_scale(s.parent,math.Vec3.splat(size))
+    s.ball(mut w,0xe57235,0.0,0.0,0.0,1.96,1.89,1.96)
+    s.ball(mut w,0xfaa956,0.0,0.253,0.0,1.919,1.273,1.919)
+    s.ball(mut w,0xb04750,0.0,-0.26,0.0,1.95,0.803,1.95)
+    s.ball(mut w,0xffce73,0.0,0.475,0.0,1.717,0.746,1.717)
+    s.ball(mut w,0xffb64a,0.0,-0.567,0.0,1.643,0.492,1.643)
+    s.ring(mut w,0xffba69,0.0,0.0,0.0,3.43,0.265,3.43)
+    s.ring(mut w,0xc84f64,0.0,0.0,0.0,2.689,0.182,2.689)
+    s.part(mut w,s.hoop,s.neon,0xec9d5a,v(0.0,0.0,0.0),v(3.872,0.137,3.872))
+    s.parent = space
+}
+
+fn Stage.abEarth(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, size: f32) {
+    let space = s.group(mut w,x,y,z)
+    s.tilt(mut w,s.parent,-0.103,0.0,-0.268)
+    s.animate(w,s.parent,7,1.0,0.064,0.0)
+    w.set_scale(s.parent,math.Vec3.splat(size))
+    s.ball(mut w,0x1764db,0.0,0.0,0.0,2.0,2.0,2.0)
+    // Patches sit tangent to the facing ellipsoid, including its far side.
+    for i in 0..22u64 {
+        let f = i.to_f32()
+        let (a,b) = std.f32.sin_cos(f*1.748)
+        let (u,vv) = std.f32.sin_cos(0.722*std.f32.sin(f*1.181))
+        let land = s.ball(mut w,if i%3==0 { 0x27cc9d } else { 0x2ac078 },
+            0.953*a*vv,0.955*u,0.953*b*vv,0.356+0.143*(i%3).to_f32(),0.44,0.132)
+        s.tilt(mut w,land,-0.722*std.f32.sin(f*1.181),f*1.748,0.577*f)
+    }
+    for d in [-1.0f32,1.0] { s.ball(mut w,0xbbe8ff,0.0,d*0.808,0.0,1.031,0.406,1.031) }
+    for i in 0..13u64 {
+        let f = i.to_f32()
+        let (a,b) = std.f32.sin_cos(2.4*f)
+        let angle = 0.747*std.f32.sin(f*2.11)
+        let (u,vv) = std.f32.sin_cos(angle)
+        let cloud = s.ball(mut w,0xdaf7ff,1.023*a*vv,1.023*u,1.023*b*vv,0.375+0.126*(i%3).to_f32(),0.086,0.072)
+        s.tilt(mut w,cloud,-angle,f*2.4,0.146)
+    }
+    s.parent = space
+}
+
+// A recurring orange tabby. Its half-open mouth and splayed whiskers show
+// what the pilot thought of the launch, even through the tiny porthole.
+fn Stage.abPilot(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, size: f32, shades: bool) {
+    let helm = s.group(mut w,x,y,z)
+    w.set_scale(s.parent,math.Vec3.splat(size))
+    s.animate(w,s.parent,5,if shades { 0.158 } else { 0.088 },if shades { 4.387 } else { 2.112 },0.773)
+    s.ball(mut w,0xff8827,0.0,0.0,0.0,0.856,0.701,0.602)
+    s.ball(mut w,0xffdec2,0.0,-0.15,0.119,0.669,0.391,0.429)
+    s.ball(mut w,0x521837,0.0,-0.222,0.304,0.167,0.132,0.067)
+    s.ball(mut w,0xff5262,0.0,-0.252,0.331,0.079,0.042,0.025)
+    for d in [-1.0f32,1.0] {
+        s.abTip(mut w,0xff922e,v(0.229*d,0.206,-0.01),v(0.381*d,0.509,-0.052),0.287)
+        s.abTip(mut w,0xf05663,v(0.24*d,0.236,0.094),v(0.361*d,0.436,0.008),0.153)
+        s.ball(mut w,0xffedc6,d*0.189,0.039,0.229,0.262,0.303,0.145)
+        if shades {
+            s.abDisc(mut w,0x201431,d*0.191,0.047,0.338,0.366,0.334,0.065)
+            s.abLoop(mut w,0xf62d8e,d*0.191,0.047,0.376,0.379,0.347,0.383,true)
+            s.abGlint(mut w,0x8affff,d*0.191-0.052,0.106,0.398,0.072)
+        } else {
+            s.ball(mut w,0x181528,d*0.164,0.042,0.311,0.154,0.206,0.075)
+            s.bulb(mut w,0xffffff,d*0.164-0.027,0.091,0.349,0.049,0.063,0.026)
+        }
+        s.ball(mut w,0xffe2a5,0.082*d,-0.127,0.298,0.219,0.159,0.132)
+        for j in [-1.0f32,1.0] {
+            s.abBar(mut w,0xffe2ad,v(d*0.181,-0.121,0.294),v(d*0.47,-0.123+0.071*j,0.245),0.014,0.017)
+        }
+    }
+    s.ball(mut w,0x592036,0.0,-0.081,0.367,0.119,0.073,0.058)
+    for j in [-1.0f32,0.0,1.0] {
+        s.abTip(mut w,0xb73d25,v(0.119*j,0.301,0.106),v(0.079*j,0.169,0.293),0.09)
+    }
+    s.parent = helm
+}

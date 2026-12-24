@@ -1,0 +1,156 @@
+namespace beer
+
+priv struct PrBounds {
+    parts: u32 = 0
+    radius: f32 = 0.0
+    low: math.Vec3 = math.Vec3.ZERO
+    high: math.Vec3 = math.Vec3.ZERO
+    grip: f32 = 1.0
+    opening: f32 = 1.0
+}
+
+// Check the actual geometry after all local transforms. This also covers
+// off-centre meshes like the extruded spanner and the swept pretzel.
+priv fn prBounds(w: bxr.World, root: bxr.Entity) -> PrBounds {
+    let bounds = PrBounds {}
+    let info = [0u32; 3]
+    let unused: Vec<u32> = []
+    for i in root.slot.to_u64() + 1..w.slots() {
+        let .Some(e) = w.entity_at(i) else { assert false; continue }
+        let id = w.mesh_of(e)
+        w.mesh_info(id.raw, mut info)
+        if info[1] == 0 { continue }
+        bounds.parts += 1
+        let at = w.world_pos(e).sub(w.world_pos(root))
+        let scale = w.world_scale(e)
+        let turn = w.world_rot(e)
+        let data: Vec<f32> = Vec.filled(info[0].to_u64() * bxr.abi.VERTEX_STRIDE, 0.0)
+        w.copy_mesh(id.raw, mut data, mut unused)
+        for j in 0..info[0].to_u64() {
+            let off = j * bxr.abi.VERTEX_STRIDE
+            let point = v(data[off],data[off + 1],data[off + 2])
+            let p = at.add(turn.mul_vec3(point.mul(scale)))
+            bounds.low = bounds.low.min(p)
+            bounds.high = bounds.high.max(p)
+            bounds.radius = std.f32.max(bounds.radius, p.length())
+            bounds.grip = std.f32.min(bounds.grip, std.f32.sqrt(p.x * p.x + p.z * p.z))
+            if p.z > 0.0 { bounds.opening = std.f32.min(bounds.opening,p.x.abs()) }
+        }
+    }
+    bounds
+}
+
+priv fn prDrawCount(mut w: bxr.World) -> u32 {
+    let input: Vec<f32> = Vec.filled(bxr.abi.IN_WORDS, 0.0)
+    let f = bxr.input.Frame.decode(input)
+    f.view_count = 1
+    f.views[0] = bxr.input.View {
+        view: math.Mat4.IDENTITY
+        proj: math.Mat4.perspective_rh_no(1.2,1.0,0.1,20.0)
+    }
+    let out: Vec<u32> = Vec.filled(bxr.abi.OUT_WORDS, 0)
+    let inst: Vec<f32> = Vec.filled(bxr.abi.INSTANCE_STRIDE * 128, 0.0)
+    let draws: Vec<u32> = Vec.filled(bxr.abi.DRAW_STRIDE * 32, 0)
+    let events: Vec<u32> = Vec.filled(bxr.abi.EVENT_STRIDE * 16, 0)
+    let env: Vec<f32> = Vec.filled(bxr.abi.ENV_WORDS, 0.0)
+    w.begin()
+    w.finish(f, mut out, mut inst, mut draws, mut events, mut env)
+    assert w.dropped() == 0
+    out[bxr.abi.OUT_INSTANCES]
+}
+
+priv fn prCheckGroup(s: Stage, mut w: bxr.World, old: bxr.Entity, root: bxr.Entity) -> PrBounds {
+    assert s.parent == old
+    assert w.parent_of(root) == Option.Some(old)
+    assert w.pos(root) == math.Vec3.ZERO
+    assert w.mesh_of(root) == s.empty
+    assert w.shown(root)
+    let bounds = prBounds(w, root)
+    assert bounds.parts >= 5
+    assert prDrawCount(mut w) == bounds.parts
+    w.set_shown(root, false)
+    assert prDrawCount(mut w) == 0
+    w.set_pos(root, v(0.07,0.01,-0.25))
+    w.set_shown(root, true)
+    assert prDrawCount(mut w) == bounds.parts
+    w.set_shown(root, false)
+    bounds
+}
+
+test "all throwables keep their parent, hide together and fit a 20 cm sphere" {
+    let w = bxr.World.new()
+    let s = Stage.new(mut w)
+    let _ = s.group(mut w, 0.0,0.0,-1.0)
+    let old = s.parent
+    let pass = true
+    for id in 0..24u64 {
+        let root = make_prop(mut s, mut w, id.to_u32())
+        let b = prCheckGroup(s, mut w, old, root)
+        if b.radius > 0.10001 || b.parts > 20 {
+            dbg("prop $id: radius ${b.radius}, parts ${b.parts}")
+            pass = false
+        }
+    }
+    assert pass
+    let meshes = w.mesh_count()
+    for id in 0..24u64 { let _ = make_prop(mut s, mut w, id.to_u32()) }
+    assert w.mesh_count() == meshes
+}
+
+test "open and closed gloves mirror each other and leave the drink visible" {
+    let w = bxr.World.new()
+    let s = Stage.new(mut w)
+    let _ = s.group(mut w, 0.0,0.0,-1.0)
+    let old = s.parent
+    for closed in [false, true] {
+        let r = make_glove(mut s, mut w, false, closed, 0x1869be, 0xe61851)
+        let right = prCheckGroup(s, mut w, old, r)
+        let l = make_glove(mut s, mut w, true, closed, 0x1869be, 0xe61851)
+        let left = prCheckGroup(s, mut w, old, l)
+        assert right.parts == left.parts
+        assert right.low.z < -0.064 && right.high.z > 0.13
+        assert right.low.y < -0.075
+        let glove = false
+        let sleeve = false
+        for i in 1..l.slot.to_u64() - r.slot.to_u64() {
+            let .Some(a) = w.entity_at(r.slot.to_u64() + i) else { assert false; continue }
+            let .Some(b) = w.entity_at(l.slot.to_u64() + i) else { assert false; continue }
+            assert w.color(a) == w.color(b)
+            if w.color(a) == tint(0x1869be) { glove = true }
+            if w.color(a) == tint(0xe61851) { sleeve = true }
+            assert w.pos(a).mul(v(-1.0,1.0,1.0)).distance(w.pos(b)) < 0.00001
+        }
+        assert glove && sleeve
+        if closed {
+            // The padded surface should touch the drink, with only a small
+            // allowance for compression. Keep the central strip unobstructed.
+            assert right.grip > 0.0435 && right.grip <= 0.045
+            assert right.opening > 0.008 && left.opening > 0.008
+        } else {
+            assert right.low.z < -0.10 && left.low.z < -0.10
+        }
+    }
+}
+
+test "Buddy animates below the caller's chest transform, even while hidden" {
+    let w = bxr.World.new()
+    let s = Stage.new(mut w)
+    let _ = s.group(mut w, 0.0,0.0,-1.0)
+    let old = s.parent
+    let root = make_buddy(mut s, mut w)
+    let b = prCheckGroup(s, mut w, old, root)
+    let height = b.high.y - b.low.y
+    assert height > 0.345 && height < 0.355
+    assert b.low.y < -0.09 && b.high.y > 0.20
+    let at = w.pos(root)
+    let turn = ang(0.04,0.45,-0.1)
+    w.set_rot(root, turn)
+    assert s.motions.len() > 0
+    for i in 0..10u64 {
+        s.tick(mut w, i.to_f32() * 0.32, 1.0, 0.0)
+        assert w.pos(root) == at && w.rot(root) == turn
+        assert prDrawCount(mut w) == 0
+    }
+    w.set_shown(root, true)
+    assert prDrawCount(mut w) == b.parts
+}

@@ -1,0 +1,235 @@
+/// Run scripts are deterministic for a given seed. A compliant player gets
+/// faster throws, a struggling player gets extra time between them.
+namespace beer
+
+const NONE: u32 = 99
+const BUMP: u32 = 0
+const LEFT_WIND: u32 = 1
+const RIGHT_WIND: u32 = 2
+const RATTLE: u32 = 3
+const FLOAT: u32 = 4
+const BRAKE: u32 = 5
+const HERD: u32 = 6
+const FALL: u32 = 7
+const HEAVY: u32 = 8
+const SPIN: u32 = 9
+const CATCH: u32 = 10
+const BOT: u32 = 11
+const SEATS: u32 = 12
+const RIFT: u32 = 13
+const FLIP: u32 = 14
+const RAIN: u32 = 15
+const SURGE: u32 = 16
+const DIVE: u32 = 17
+
+@derive(Copy)
+struct Dice { state: u32 = 97 }
+
+@overflow(wrap)
+fn Dice.roll(mut rng: Dice) -> f32 {
+    rng.state = rng.state*1664525+1013904223
+    (rng.state>>8).to_f32()*(1.0/16777216.0)
+}
+
+@derive(Copy)
+struct Weather {
+    /// Actual gravity in g, and the acceleration applied to the hand by the world.
+    gravity: f32 = 1.0
+    acceleration: math.Vec3 = math.Vec3.ZERO
+    kind: u32 = 99
+    age: f32 = 0.0
+    power: f32 = 1.0
+    warning: u32 = 99
+    until: f32 = 0.0
+    pressure: f32 = 0.0
+    collapse: f32 = 0.0
+    epoch: u32 = 0
+    shape: u32 = 0
+    glow: f32 = 0.0
+}
+
+@derive(Copy)
+struct Director {
+    rng: Dice
+    next: u32 = 0
+    due: f32 = 0.0
+    weather: Weather = Weather {}
+    adaptation: f32 = 1.0
+    last_cue: f32 = -20.0
+    next_gust: f32 = 4.3
+    next_bot: f32 = 6.0
+    next_throw: f32 = 2.3
+    next_morph: f32 = 7.0
+    looped: u32 = 0
+    extra: u32 = 99
+    fired: u32 = 99
+    throw_now: bool = false
+    turns: u32 = 0
+}
+
+fn Director.new(r: Rules) -> Director {
+    Director { rng: Dice { state: r.seed }, next_throw: if r.level == 0 { 2.9 } else { 2.1 } }
+}
+
+priv fn choose_extra(mut d: Director, t: f32) {
+    d.due = t + 2.7 + d.rng.roll()*1.4
+    d.extra = (d.rng.roll()*18.0).to_u32()
+}
+
+priv fn Director.fire(mut d: Director, t: f32, kind: u32, power: f32) {
+    d.weather.kind = kind
+    d.weather.power = power
+    d.weather.age = 0.0
+    d.last_cue = t
+    d.fired = kind
+    d.turns += 1
+    if kind == RIFT { d.weather.epoch += 1 }
+}
+
+fn Director.update(mut d: Director, r: Rules, t: f32, pct: f32, confidence: f32, dt: f32) {
+    d.fired = NONE
+    d.throw_now = false
+    let growth = if r.timed() { sat(t/r.duration) } else { std.f32.min(3.8,t/40.0) }
+    let adapt = if r.mode == DAILY || r.mode == VERSUS || r.mode == PERFECT { 1.0f32 }
+        else { std.f32.clamp(0.78+0.27*sat(pct/100.0)+0.05*confidence,0.72,1.15) }
+    d.adaptation += (adapt-d.adaptation)*dt*1.2
+    let pressure = r.strength*r.intensity*(0.73+growth*0.49)*d.adaptation
+    d.weather.pressure = pressure
+    d.weather.warning = NONE
+    d.weather.until = 0.0
+    if !r.chill() {
+        if d.next < r.count {
+            let cue = r.cues[d.next.to_u64()]
+            let remains = cue.at-t
+            if remains <= 0.0 {
+                d.fire(t,cue.kind,cue.power)
+                d.next += 1
+            } else if remains <= 1.45 {
+                d.weather.warning = cue.kind
+                d.weather.until = remains
+            }
+        } else if r.mode == ENDLESS {
+            if d.extra == NONE { choose_extra(mut d,t) }
+            if t >= d.due {
+                d.fire(t,d.extra,1.0)
+                choose_extra(mut d,t)
+                d.looped += 1
+            } else if d.due-t < 1.35 {
+                d.weather.warning = d.extra
+                d.weather.until = d.due-t
+            }
+        }
+        if t >= d.next_throw {
+            d.throw_now = true
+            d.next_throw = t + std.f32.max(0.85,r.pace*(0.92+0.19*d.rng.roll())/(d.adaptation*(0.96+growth*0.27)))
+        }
+    }
+    if r.mod(GUSTS) && t >= d.next_gust && t-d.last_cue > 1.5 {
+        d.fire(t,if d.rng.roll() < 0.5 { RIGHT_WIND } else { LEFT_WIND },1.09)
+        d.next_gust = t+3.5+d.rng.roll()*2.0
+    }
+    if r.mod(INTERN) && t >= d.next_bot && t-d.last_cue > 1.1 {
+        d.fire(t,BOT,1.0)
+        d.next_bot = t+5.5
+    }
+    if r.mod(MORPH) && t >= d.next_morph {
+        d.weather.shape = (d.weather.shape+1)%3
+        d.next_morph += 7.0
+    }
+    d.weather.age = t-d.last_cue
+    if d.weather.age >= 2.65 { d.weather.kind = NONE }
+    d.weather.forces(r,t,pressure)
+}
+
+fn Weather.forces(mut f: Weather, r: Rules, t: f32, pressure: f32) {
+    let gravity: f32 = if r.orbit() { 0.028 } else { 1.0 }
+    if r.mod(HIGH_G) { gravity *= 2.0 }
+    if r.mod(LOW_G) { gravity *= 0.28 }
+    let x = 0.0f32
+    let y = 0.0f32
+    let z = 0.0f32
+    let group = (r.level%7).to_f32()
+    let slow = 1.2+0.19*group
+    if !r.chill() {
+        x = 1.38*std.f32.sin(t*slow)+0.45*std.f32.sin(t*(4.0+group))
+        z = 0.84*std.f32.sin(t*(2.1+group*0.13)+0.4)
+        if r.level >= 13 && r.level < 26 {
+            y = 1.8*std.f32.sin(t*(3.0+group*0.2))
+            x += 1.2*std.f32.sin(t*2.8)
+        }
+        if r.level == 13 || r.level == 39 {
+            x += 1.55*std.f32.sin(t*5.4)
+            z += 1.8*std.f32.cos(t*4.1)
+            y += 2.3*std.f32.sin(t*5.0)
+        }
+        if r.level == 26 { x += 1.8*std.f32.sin(t*18.0) }
+    }
+    if r.mod(SWAY) {
+        x += 3.6*std.f32.sin(t*2.7)
+        z += 1.9*std.f32.cos(t*1.89)
+    }
+    if r.mod(ROGUE) {
+        let heading = std.f32.floor(t*0.45)*2.399+r.seed.to_f32()*0.001
+        let amp = 5.2*sat((t*0.45-std.f32.floor(t*0.45))*7.0)
+        x += std.f32.sin(heading)*amp
+        z += std.f32.cos(heading)*amp
+    }
+    let a = f.age
+    let pulse = std.f32.sin(sat(a/2.5)*std.f32.PI)*f.power
+    let bump = std.f32.sin(sat(a/0.84)*std.f32.PI)*f.power
+    f.collapse = if f.kind == FALL { sat(a*0.87)*sat((2.65-a)*2.0) } else { 0.0 }
+    f.glow = if f.kind == RIFT { pulse } else { 0.0 }
+    match f.kind {
+        0 => { y += 5.4*bump*std.f32.sin(a*11.0); z += 6.8*bump }
+        1 => { x -= 5.5*pulse }
+        2 => { x += 5.5*pulse }
+        3 => { x += 5.4*pulse*std.f32.sin(a*17.5); z += 3.4*pulse*std.f32.sin(a*22.1) }
+        4 => { gravity *= 1.0-sat(1.3*pulse)*0.973; y += 0.54*bump }
+        5 => { z -= 7.9*bump }
+        6 => { x += 2.7*pulse*std.f32.sin(a*6.1) }
+        7 => { y -= 4.5*bump; z += 2.7*pulse }
+        8 => { gravity *= 1.0+1.3*pulse; y += 2.7*pulse }
+        9 => { x += 5.1*pulse*std.f32.cos(a*3.4); z += 5.1*pulse*std.f32.sin(a*3.4) }
+        10 => { y += 1.6*bump }
+        11 => { x += 2.2*bump }
+        12 => { x += 3.9*pulse*std.f32.sin(a*4.9) }
+        13 => { z += 4.0*pulse*std.f32.sin(a*6.0); x += 4.1*pulse*std.f32.cos(a*4.0) }
+        14 => { gravity *= 1.0-0.58*pulse; x += 6.0*pulse }
+        15 => { z += 1.67*pulse }
+        16 => { x += 5.3*pulse*std.f32.sin(12.4*a); y += 4.6*pulse*std.f32.cos(10.0*a) }
+        17 => { y -= 5.0*bump; z -= 4.6*bump }
+        _ => {}
+    }
+    f.gravity = std.f32.max(0.012,gravity)
+    f.acceleration = v(x,y,z).scale(pressure*(if r.orbit() { 0.32 } else { 1.0 }))
+}
+
+test "countdown, warnings and scheduled events are deterministic" {
+    let r = Rules { count: 2, mode: DAILY }
+    r.cues[0] = Cue { at: 2.0,kind: 1 }
+    r.cues[1] = Cue { at: 4.5,kind: 7 }
+    let d = Director.new(r)
+    d.update(r,0.2,100.0,1.0,TICK)
+    assert d.weather.warning == NONE
+    d.update(r,1.0,100.0,1.0,TICK)
+    assert d.weather.warning == 1 && d.weather.until == 1.0
+    d.update(r,2.0,100.0,1.0,TICK)
+    assert d.fired == 1
+    d.update(r,2.1,100.0,1.0,TICK)
+    assert d.fired == NONE && d.weather.kind == 1
+    d.update(r,4.5,100.0,1.0,TICK)
+    assert d.fired == 7 && d.next == 2
+}
+
+test "endless grows, relaxation stays still and adaptive recovery is bounded" {
+    let r = Rules { mode: ENDLESS }
+    let d = Director.new(r)
+    for i in 0..600u64 { d.update(r,i.to_f32()/10.0,0.0,0.0,0.1) }
+    assert d.looped > 10 && d.weather.pressure > r.strength
+    assert d.adaptation > 0.7 && d.adaptation < 0.85
+    r.mode = CHILL
+    let quiet = Director.new(r)
+    quiet.update(r,6.0,100.0,0.0,TICK)
+    assert quiet.weather.acceleration == math.Vec3.ZERO && !quiet.throw_now
+}
+

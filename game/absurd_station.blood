@@ -1,0 +1,143 @@
+/// A zero-gravity dispute over the last sardine.
+namespace beer
+
+priv fn stationPilot(mut s: Stage, mut w: bxr.World) {
+    let deck = s.group(mut w,-1.166,1.271,-3.993)
+    s.tilt(mut w,s.parent,-0.091,0.348,-0.676)
+    s.animate(w,s.parent,5,0.209,0.876,0.47)
+    s.animate(w,s.parent,0,0.157,1.548,0.37)
+    s.box(mut w,0x33416a,-0.111,0.119,-0.261,0.875,0.888,0.431)
+    s.box(mut w,0xee4922,-0.111,0.119,-0.43,0.9,0.551,0.242)
+    s.ball(mut w,0xe1e5d7,0.0,-0.043,0.0,0.86,1.014,0.628)
+    s.can(mut w,0xdd332a,0.0,-0.277,0.0,0.799,0.116,0.603)
+    s.box(mut w,0x334267,0.0,-0.035,0.295,0.426,0.274,0.096)
+    for i in 0..3u64 {
+        let x = (i.to_f32()-1.0)*0.114
+        s.bulb(mut w,if i==0 { 0xe84113 } else { 0x2defd5 },x,0.019,0.341,0.061,0.062,0.039)
+        s.lamp(mut w,0x78c9ef,x,-0.069,0.341,0.077,0.031,0.023)
+    }
+    s.ball(mut w,0xf0eeda,0.0,0.716,0.0,1.291,1.178,0.993)
+    s.abDisc(mut w,0x16233e,0.0,0.693,0.317,1.134,1.049,0.291)
+    s.abLoop(mut w,0x47caeb,0.0,0.698,0.486,1.142,1.076,0.977,true)
+    s.abPilot(mut w,0.0,0.695,0.456,0.923,false)
+    for d in [-1.0f32,1.0] {
+        s.ball(mut w,0xe13e26,d*0.607,0.674,0.045,0.196,0.469,0.379)
+        let hip = s.group(mut w,0.194*d,-0.298,0.021)
+        s.animate(w,s.parent,3,0.329,1.754,1.57*d)
+        s.abRod(mut w,0xe0e2d7,v(0.0,0.0,0.0),v(0.127*d,-0.54,0.061),0.302)
+        s.abRod(mut w,0xe83e2c,v(0.111*d,-0.428,0.042),v(0.132*d,-0.526,0.061),0.326)
+        s.ball(mut w,0x333857,d*0.173,-0.641,0.144,0.364,0.319,0.578)
+        s.parent = hip
+        let arm = s.group(mut w,d*0.29,0.216,0.0)
+        s.animate(w,s.parent,5,0.179,1.548,d)
+        let reach = if d>0.0 { 0.523f32 } else { -0.233f32 }
+        s.abRod(mut w,0xece6d6,v(0.0,0.0,0.0),v(d*0.53,reach,0.115),0.269)
+        s.abRod(mut w,0xda3a26,v(d*0.407,reach*0.78,0.092),v(d*0.489,reach*0.939,0.11),0.282)
+        s.ball(mut w,0xfff4de,d*0.61,reach*1.12,0.144,0.326,0.321,0.346)
+        s.ball(mut w,0xd4d7ca,d*0.554,reach*1.122+0.118,0.221,0.159,0.172,0.168)
+        s.parent = arm
+    }
+    s.parent = deck
+}
+
+priv fn stationBot(mut s: Stage, mut w: bxr.World) {
+    let deck = s.group(mut w,1.359,1.47,-3.904)
+    s.tilt(mut w,s.parent,-0.161,-0.337,0.312)
+    s.animate(w,s.parent,0,0.211,1.399,1.661)
+    s.animate(w,s.parent,5,0.164,1.381,1.971)
+    s.box(mut w,0xff8823,0.0,0.0,0.0,1.101,0.829,0.824)
+    s.box(mut w,0x9e3d28,0.0,0.0,0.391,1.032,0.767,0.162)
+    s.box(mut w,0x17213a,0.0,0.039,0.459,0.96,0.583,0.089)
+    for d in [-1.0f32,1.0] {
+        s.abBar(mut w,0x44f7ea,v(d*0.31,0.222,0.51),v(d*0.12,0.146,0.51),0.053,0.027,true)
+        s.bulb(mut w,0x4cebef,d*0.196,0.058,0.51,0.094,0.162,0.042)
+        s.abRod(mut w,0xcc3729,v(d*0.51,0.0,0.0),v(d*0.657,0.0,0.0),0.359)
+        s.can(mut w,0x48536e,d*0.285,-0.483,0.0,0.309,0.165,0.301)
+        s.abTip(mut w,0x18cdff,v(d*0.285,-0.563,0.0),v(d*0.285,-0.966,0.0),0.212,true)
+        let elbow = s.group(mut w,d*0.641,0.0,0.0)
+        s.animate(w,s.parent,5,0.235,2.379,d)
+        s.abRod(mut w,0x1a344d,v(0.0,0.0,0.0),v(0.176*d,-0.253,0.214),0.123)
+        s.ball(mut w,0xa1bccc,d*0.182,-0.25,0.214,0.232,0.231,0.231)
+        s.abRod(mut w,0x4e6d87,v(0.173*d,-0.25,0.212),v(0.437*d,-0.123,0.416),0.109)
+        for f in [-1.0f32,1.0] {
+            s.abBar(mut w,0xffad21,v(d*0.414,-0.122,0.394),v(d*0.519,-0.131+f*0.16,0.429),0.078,0.081)
+            s.abBar(mut w,0xffb22b,v(d*0.51,-0.114+f*0.159,0.428),v(d*0.671,-0.121+f*0.082,0.451),0.08,0.092)
+        }
+        s.parent = elbow
+    }
+    s.lamp(mut w,0xff7e3e,0.0,-0.145,0.524,0.255,0.031,0.024)
+    s.abRod(mut w,0x646387,v(0.228,0.397,0.0),v(0.28,0.803,0.096),0.042)
+    s.bulb(mut w,0xf72a35,0.281,0.807,0.096,0.163,0.161,0.165)
+    s.parent = deck
+}
+
+priv fn lostLunch(mut s: Stage, mut w: bxr.World) {
+    let deck = s.group(mut w,0.106,1.723,-3.05)
+    s.animate(w,s.parent,0,0.119,1.796,0.842)
+    s.animate(w,s.parent,5,0.31,1.557,1.374)
+    s.ball(mut w,0x19aaa9,0.0,0.0,0.0,0.477,0.238,0.171)
+    s.ball(mut w,0xffd7a3,0.0,-0.043,0.005,0.461,0.15,0.172)
+    s.abTip(mut w,0xff7748,v(-0.368,0.099,0.0),v(-0.164,0.0,0.0),0.155)
+    s.abTip(mut w,0xff7748,v(-0.357,-0.112,0.0),v(-0.164,0.0,0.0),0.155)
+    s.ball(mut w,0xfff3c8,0.141,0.033,0.054,0.098,0.102,0.078)
+    s.ball(mut w,0x171631,0.149,0.035,0.091,0.052,0.053,0.028)
+    s.abTip(mut w,0xff8938,v(-0.012,0.077,0.0),v(-0.146,0.185,0.0),0.122)
+    s.parent = deck
+}
+
+fn absStation(mut s: Stage, mut w: bxr.World) {
+    s.sky(mut w,0x12144a,0x0a1041,0x241452)
+    w.env.lamp = bxr.Lamp { pos: v(-0.462,1.664,-5.532), reach: 4.83, color: v(0.24,2.383,4.62) }
+    s.abHaze(mut w,0x479dff,-0.526,1.667,-12.883,8.937)
+    s.abStars(mut w,107)
+    s.abEarth(mut w,-0.526,1.667,-12.883,2.91)
+    for i in 0..8u64 {
+        let angle = i.to_f32()*0.7853982
+        let (a,b) = std.f32.sin_cos(angle)
+        let plane = s.group(mut w,a*2.819,1.49+b*2.819,-0.482)
+        s.tilt(mut w,s.parent,0.0,0.0,-angle)
+        s.box(mut w,0x485d81,0.0,0.0,0.0,2.437,0.255,12.228)
+        s.box(mut w,0x29395d,0.0,-0.179,0.0,1.286,0.131,12.179)
+        for side in [-1.0f32,1.0] {
+            s.lamp(mut w,0x68e9fd,0.761*side,-0.152,0.0,0.058,0.103,12.068)
+            s.box(mut w,0xdc712a,0.966*side,-0.168,0.0,0.089,0.086,12.13)
+        }
+        for j in 0..6u64 {
+            let z = -5.061+j.to_f32()*1.948
+            s.box(mut w,0x9daabc,0.0,-0.259,z,1.175,0.063,1.705)
+            s.box(mut w,0x233452,0.367,-0.296,z+0.492,0.226,0.041,0.477)
+            s.box(mut w,0x18233b,0.0,-0.286,z-0.937,2.226,0.297,0.133)
+            if j%2==0 { s.lamp(mut w,0xffb44a,0.0,-0.461,z-0.93,0.806,0.044,0.083) }
+        }
+        s.parent = plane
+    }
+    s.abLoop(mut w,0x223454,0.0,1.49,-6.848,6.531,6.531,9.412)
+    s.abLoop(mut w,0xd3e2db,0.0,1.49,-6.502,5.249,5.249,3.721)
+    s.abLoop(mut w,0x0ad1f9,0.0,1.49,-6.613,4.456,4.456,2.285,true)
+    s.abLoop(mut w,0x152241,0.0,1.49,-6.796,4.093,4.093,3.527)
+    let rim = s.group(mut w,0.0,1.49,-6.243)
+    s.animate(w,s.parent,8,1.0,0.096,0.0)
+    for i in 0..28u64 {
+        let angle = i.to_f32()*0.2243995
+        let (a,b) = std.f32.sin_cos(angle)
+        let tab = s.box(mut w,if i%4==0 { 0xff851d } else { 0x233e67 },a*2.355,2.355*b,0.0,0.145,0.414,0.236)
+        s.tilt(mut w,tab,0.0,0.0,-angle)
+    }
+    s.parent = rim
+    for i in 0..17u64 {
+        let f = i.to_f32()
+        let (a,b) = std.f32.sin_cos(f*2.399)
+        let d = 0.04+0.018*(i%4).to_f32()
+        let bead = s.ball(mut w,if i%3==0 { 0xff8a17 } else { 0xffd380 },
+            a*1.705,1.076+b*0.925,-3.354+0.545*std.f32.sin(f*1.291),d,d,d)
+        s.animate(w,bead,0,0.228,1.016,f)
+    }
+    stationPilot(mut s,mut w)
+    stationBot(mut s,mut w)
+    lostLunch(mut s,mut w)
+    let cup = s.group(mut w,-0.154,0.663,-2.798)
+    s.animate(w,s.parent,8,1.0,0.614,-1.24)
+    s.animate(w,s.parent,0,0.172,1.469,-0.037)
+    s.abStein(mut w,0.0,0.0,0.0,0.383,-1.0,0.0)
+    s.parent = cup
+}

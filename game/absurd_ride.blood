@@ -1,0 +1,450 @@
+/// Two sporting events in which the rider has lost control of the refreshments.
+namespace beer
+
+// The jaw hinges behind the cheeks. The teeth follow the outer edge of each lip.
+priv fn rexGrin(mut s: Stage, mut w: bxr.World) {
+    s.ball(mut w,0x278951, 0.0,-0.02,-0.14, 1.65,1.21,1.36)
+    s.ball(mut w,0x72c835, 0.0,0.06,-0.035, 1.59,1.11,1.26)
+    s.ball(mut w,0x471832,0.0,-0.32,0.43, 1.39,0.67,0.85)
+    s.ball(mut w,0xb0244d,0.0,-0.49,0.55, 1.13,0.34,0.69)
+    s.ball(mut w,0x8cd937,0.0,0.005,0.57, 1.44,0.59,0.99)
+    s.ball(mut w,0xffcb5b,0.0,-0.181,0.58, 1.39,0.24,1.01)
+    for side in [-1.0f32, 1.0] {
+        s.ball(mut w,0x3b9e38,side*0.47,0.31,0.32,0.55,0.64,0.47)
+        s.ball(mut w,0xfece38,side*0.47,0.33,0.395,0.475,0.52,0.48)
+        s.ball(mut w,0x2c1534,side*0.441,0.32,0.591,0.21,0.37,0.15)
+        s.bulb(mut w,0xfff2ba,side*0.441-0.04,0.4,0.662,0.085,0.093,0.05)
+        s.abOval(mut w,0x1d6033,v(side*0.19,0.405,0.51),v(side*0.78,0.62,0.33),0.158,0.21)
+        s.ball(mut w,0x427a2f,side*0.282,0.155,0.936,0.204,0.14,0.099)
+        s.ball(mut w,0x222238,side*0.285,0.16,0.964,0.141,0.096,0.077)
+        s.ball(mut w,0x70c735,side*0.665,-0.135,0.255,0.47,0.48,0.52)
+        for j in 0..3u64 {
+            let f = j.to_f32()
+            s.ball(mut w,0x398532,side*(0.677+f*0.059),-0.07-0.051*(j%2).to_f32(),0.51-0.036*f,0.06,0.064,0.064)
+        }
+        s.abLoop(mut w,0xffbd37,side*0.783,-0.28,0.415,0.208,0.25,0.49)
+        s.abRod(mut w,0xa93322,v(side*0.786,-0.22,0.361),v(side*0.745,-0.01,-0.41),0.096)
+        // Reins pull forward into the lower corners of the rider's view.
+        s.abRod(mut w,0x873827,v(side*0.787,-0.34,0.418),v(side*1.104,-1.063,1.628),0.041)
+        s.abRod(mut w,0xa34522,v(side*1.104,-1.063,1.628),v(side*1.217,-1.39,2.761),0.047)
+        s.abRod(mut w,0xffae2e,v(side*1.211,-1.366,2.675),v(side*1.219,-1.391,2.772),0.072)
+        s.abLoop(mut w,0x693223,side*1.217,-1.492,2.753,0.168,0.264,0.476)
+    }
+    let hinge = s.group(mut w,0.0,-0.49,-0.08)
+    s.animate(w,s.parent,3,0.135,3.8,0.42)
+    s.ball(mut w,0x49a438,0.0,-0.105,0.604,1.32,0.356,1.06)
+    s.ball(mut w,0xffd36c,0.0,-0.153,0.631,1.23,0.302,1.062)
+    s.ball(mut w,0x8d2945,0.0,0.017,0.59,1.26,0.156,1.07)
+    s.ball(mut w,0xff5171,0.015,0.062,0.844,0.686,0.157,0.55)
+    for j in 0..8u64 {
+        let x = (j.to_f32()-3.5)*0.148
+        let z = 1.045-x*x*0.85
+        s.abTip(mut w,0xfff3bc,v(x,0.028,z),v(x*1.035,0.12+x*x*0.35,z+0.04),0.122)
+    }
+    s.parent = hinge
+    for j in 0..9u64 {
+        let x = (j.to_f32()-4.0)*0.148
+        let z = 0.989-x*x*0.883
+        let len: f32 = if j == 1 || j == 7 { 0.259 } else { 0.158 }
+        s.abTip(mut w,0xfff5ce,v(x,-0.212,z),v(x*0.94,-0.22-len,z+0.032),0.155)
+    }
+    let hat = s.group(mut w,-0.16,0.625,-0.078)
+    s.tilt(mut w,s.parent,-0.04,0.0,0.134)
+    s.animate(w,s.parent,5,0.076,5.2,0.65)
+    // Roll up the two sides of the brim and pinch the crown down the middle.
+    let felt = abMesh(mut w,"beer.absurd.stetson",|| {
+        let m = bxr.geo.lathe([
+            abPt(0.0,-0.035),abPt(0.417,-0.035),abPt(0.612,0.001),abPt(0.702,0.049),
+            abPt(0.712,0.077),abPt(0.686,0.102),abPt(0.622,0.071),abPt(0.386,0.066),
+            abPt(0.367,0.239),abPt(0.33,0.328),abPt(0.269,0.361),abPt(0.184,0.338),
+            abPt(0.082,0.277),abPt(0.0,0.261)
+        ],24)
+        for j in 0..m.vertex_count() {
+            let p = m.position(j)
+            p.y += std.f32.max(0.0,p.x.abs()-0.445)*0.85
+            p.z *= 0.864
+            m.set_position(j,p)
+        }
+        m.recompute_normals(0.921)
+        move m
+    })
+    let _ = s.part(mut w,felt,s.paint,0xfca344,math.Vec3.ZERO,math.Vec3.ONE)
+    s.can(mut w,0xb62331,0.0,0.124,0.0,0.795,0.107,0.715)
+    s.abGlint(mut w,0xffd76a,0.0,0.14,0.381,0.123)
+    s.parent = hat
+}
+
+priv fn rodeoRex(mut s: Stage, mut w: bxr.World) {
+    let run = s.group(mut w,-0.27,0.065,-5.03)
+    s.tilt(mut w,s.parent,0.0,0.37,0.0)
+    s.animate(w,s.parent,0,0.079,5.2,0.0)
+    s.animate(w,s.parent,5,0.045,2.6,1.57)
+    let tail = s.group(mut w,-0.23,1.11,-0.62)
+    s.animate(w,s.parent,4,0.17,2.6,0.5)
+    s.abOval(mut w,0x419b35,v(0.18,0.04,0.39),v(-1.04,-0.24,-1.17),0.879,0.81)
+    s.abOval(mut w,0x65bd34,v(-0.506,-0.124,-0.668),v(-1.781,0.0,-1.62),0.535,0.52)
+    s.abTip(mut w,0x92cd38,v(-1.548,-0.045,-1.47),v(-2.27,0.63,-1.803),0.382)
+    for j in 0..6u64 {
+        let f = j.to_f32()
+        s.cone(mut w,0xf78828,-0.27-0.282*f,0.386-0.11*f+0.018*f*f,-0.464-0.244*f,0.31-0.025*f,0.45-0.045*f,0.248)
+    }
+    s.parent = tail
+    s.ball(mut w,0x56b638,-0.105,1.13,-0.176,1.56,1.32,2.01)
+    s.ball(mut w,0xffc554,-0.068,1.047,0.157,1.228,1.08,1.54)
+    s.ball(mut w,0x4b9f26,0.05,1.584,0.22,1.14,1.216,1.212)
+    s.ball(mut w,0xd62430,0.057,1.551,0.319,1.467,0.315,1.26)
+    s.ball(mut w,0xf34024,0.391,1.485,0.828,0.39,0.345,0.309)
+    s.abTip(mut w,0xd32128,v(0.403,1.511,0.84),v(1.08,1.342,0.701),0.231)
+    s.abTip(mut w,0xfd4a28,v(0.403,1.466,0.82),v(0.875,1.057,0.852),0.24)
+    for side in [-1.0f32,1.0] {
+        let leg = s.group(mut w,side*0.571,1.05,-0.328)
+        s.animate(w,s.parent,3,0.31,2.6,1.57*side)
+        s.ball(mut w,0x49a535,0.0,-0.104,0.0,0.733,1.061,0.997)
+        s.abRod(mut w,0x67be33,v(0.0,-0.32,0.057),v(0.0,-0.88,0.227),0.421)
+        s.ball(mut w,0x9bd43b,0.0,-0.86,0.388,0.716,0.349,0.98)
+        for j in [-1.0f32,0.0,1.0] {
+            s.abTip(mut w,0xffef9a,v(j*0.195,-0.841,0.58),v(j*0.216,-0.992,0.99-j*j*0.1),0.19)
+        }
+        s.parent = leg
+        let arm = s.group(mut w,side*0.561,1.311,0.379)
+        s.animate(w,s.parent,5,0.182,2.6,side*1.57)
+        s.abOval(mut w,0x58af29,v(0.0,0.087,0.0),v(side*0.402,-0.229,0.11),0.297,0.326)
+        s.abRod(mut w,0x71bf2b,v(side*0.317,-0.153,0.089),v(side*0.532,0.014,0.501),0.19)
+        s.ball(mut w,0x8bcd2a,side*0.528,0.03,0.497,0.308,0.268,0.286)
+        for j in [-1.0f32,1.0] {
+            s.abTip(mut w,0xffe394,v(side*0.58+j*0.059,0.053,0.56),v(side*0.64+j*0.073,0.117,0.756),0.104)
+        }
+        if side < 0.0 { s.abStein(mut w,-0.791,0.161,0.625,0.493,1.0,0.27) }
+        s.parent = arm
+        for j in 0..3u64 {
+            let f = j.to_f32()
+            s.ball(mut w,0x337435,side*(0.788-f*0.048)-0.122,1.252+f*0.07,-0.402-f*0.246,0.072,0.222-f*0.051,0.172)
+        }
+    }
+    let head = s.group(mut w,0.05,2.009,0.431)
+    s.tilt(mut w,s.parent,-0.014,-0.225,-0.06)
+    s.animate(w,s.parent,4,0.144,1.74,0.32)
+    rexGrin(mut s,mut w)
+    s.parent = head
+    s.parent = run
+}
+
+priv fn rexPalm(mut s: Stage, mut w: bxr.World, x: f32, z: f32, size: f32, lean: f32) {
+    let grove = s.group(mut w,x,0.0,z)
+    w.set_scale(s.parent,math.Vec3.splat(size))
+    s.abRod(mut w,0x7d3829,v(0.0,0.0,0.0),v(lean,1.43,0.0),0.287)
+    s.abRod(mut w,0xb35a2c,v(lean,1.39,0.0),v(lean*1.27,2.65,0.0),0.206)
+    let crown = s.group(mut w,lean*1.27,2.54,0.0)
+    s.animate(w,s.parent,5,0.08,1.78,x)
+    for i in 0..7u64 {
+        let (a,b) = std.f32.sin_cos(i.to_f32()*0.898+x)
+        let h = (i%3).to_f32()*0.235
+        let green: u32 = if i%2==0 { 0x17894e } else { 0x80c233 }
+        s.abOval(mut w,green,v(-0.14*a,0.0,-0.14*b),v(1.25*a,0.24+h,1.25*b),0.38,0.275)
+        s.abTip(mut w,green,v(0.94*a,0.204+h*0.71,0.94*b),v(1.551*a,h-0.32,1.551*b),0.309)
+    }
+    s.ball(mut w,0xe64f28,-0.19,-0.03,0.178,0.339,0.378,0.314)
+    s.ball(mut w,0xff9329,0.093,-0.092,0.216,0.277,0.357,0.266)
+    s.parent = crown
+    s.parent = grove
+}
+
+fn absRex(mut s: Stage, mut w: bxr.World) {
+    s.sky(mut w,0x218dcb,0xffb353,0x8d4434)
+    w.env.lamp = bxr.Lamp { pos: v(-2.51,2.562,-3.883), reach: 3.46, color: v(3.9,1.73,0.372) }
+    s.abHaze(mut w,0xff7126,5.86,3.99,-16.7,9.336)
+    s.box(mut w,0xa96134,0.0,-0.132,0.0,42.0,0.24,42.0)
+    s.ball(mut w,0xd78a42,0.0,-0.022,-3.4,7.2,0.108,15.5)
+    s.ball(mut w,0x8a412d,-0.08,0.026,-5.08,3.63,0.07,3.91)
+    let track = abMesh(mut w,"beer.absurd.rex.track",|| bxr.geo.extrude([
+        abPt(-0.113,-0.377),abPt(-0.222,-0.28),abPt(-0.235,-0.104),abPt(-0.453,0.194),
+        abPt(-0.453,0.341),abPt(-0.224,0.232),abPt(-0.102,0.085),abPt(-0.081,0.403),
+        abPt(0.0,0.569),abPt(0.067,0.443),abPt(0.118,0.113),abPt(0.328,0.287),
+        abPt(0.464,0.321),abPt(0.43,0.173),abPt(0.228,-0.116),abPt(0.181,-0.292),abPt(0.079,-0.381)
+    ],0.013))
+    for j in 0..5u64 {
+        let d: f32 = if j%2==0 { -1.0 } else { 1.0 }
+        let z = -1.872-j.to_f32()*0.743
+        let print = s.part(mut w,track,s.paint,0xab532a,v(d*0.61,0.038,z),v(0.782,0.727,1.0))
+        s.tilt(mut w,print,std.f32.HALF_PI,d*0.26,0.0)
+        for f in [-1.0f32,1.0] {
+            s.ball(mut w,0xe2a251,d*0.61+0.358*f,0.043,z-0.022,0.066,0.061,0.084)
+        }
+    }
+    s.bulb(mut w,0xffc75b,5.86,3.99,-16.7,4.24,4.24,4.24)
+    for i in 0..19u64 {
+        let f = i.to_f32()
+        let (a,b) = std.f32.sin_cos(0.331*f)
+        let h = 2.0 + ((i*5)%8).to_f32()*0.39
+        s.cone(mut w,0x70465d,a*14.0,h*0.4,-b*14.0,7.6,h*1.2,7.4)
+        s.ball(mut w,0x1d6050,a*9.87,0.59,-b*9.87,5.85,h*0.59,4.07)
+        s.ball(mut w,0x24904c,a*8.845,0.278,-b*8.845,4.89,h*0.42,3.6)
+    }
+    for side in [-1.0f32,1.0] {
+        rexPalm(mut s,mut w,side*3.65,-4.55,0.782+side*0.088,-side*0.533)
+        rexPalm(mut s,mut w,side*5.71,-6.28,1.273,side*0.59)
+        rexPalm(mut s,mut w,side*3.02,3.74,0.875,side*0.284)
+        // The corral fence stops abruptly. The last joints have snapped.
+        for j in 0..6u64 {
+            let z = 3.36-j.to_f32()*1.966
+            s.can(mut w,0x643226,side*2.873,0.499,z,0.179,1.108,0.179)
+            s.can(mut w,0xf3bd4e,side*2.873,0.917,z,0.193,0.114,0.193)
+            for y in [0.329f32,0.73] { s.box(mut w,0xb65928,side*2.913,y,z-0.893,0.099,0.132,2.03) }
+        }
+        for j in 0..11u64 {
+            let f = j.to_f32()
+            let z = f*0.34-6.97
+            let x = side*(1.31+0.695*std.f32.sin(f*3.55))
+            let d = 0.215 + (j%4).to_f32()*0.169
+            let dust = s.ball(mut w,0xf8bc68,x,0.19+0.032*f,z,d*1.47,d,d)
+            s.animate(w,dust,0,0.18,3.1,f)
+            let board = s.box(mut w,if j%2==0 { 0xedb54e } else { 0x80301d },
+                side*(1.14+0.674*std.f32.sin(f*1.73)),0.76+0.423*std.f32.cos(f*3.611),z,0.077,0.35,0.04)
+            s.tilt(mut w,board,0.72*f,0.6,f)
+            s.animate(w,board,8,1.0,1.84*side,f)
+            s.animate(w,board,0,0.292,2.6,f)
+        }
+        for j in 0..8u64 {
+            let f = j.to_f32()
+            let x = side*(1.33+0.83*std.f32.sin(2.14*f))
+            s.ball(mut w,0xab542a,x,0.029,-1.79-f*0.801,0.27,0.044,0.122)
+            s.abTip(mut w,0x82ae2b,v(2.53*side,0.05,f-4.36),v((2.21+f*0.092)*side,0.36+0.269*std.f32.sin(f),f-4.47),0.157)
+        }
+    }
+    for j in 0..3u64 {
+        let f = j.to_f32()
+        let sky = s.group(mut w,-1.0+f*0.6,3.1+f*0.44,-9.4-f*1.32)
+        s.animate(w,s.parent,9,13.0,0.375,f*0.285+2.31)
+        s.animate(w,s.parent,5,0.1,1.6,f)
+        s.abTip(mut w,0x962735,v(0.0,0.0,0.0),v(0.7,0.135,0.0),0.17)
+        for side in [-1.0f32,1.0] {
+            let wing = s.group(mut w,0.0,0.0,0.0)
+            s.animate(w,s.parent,3,0.462*side,3.431,f)
+            s.abTip(mut w,0x9b2e3a,v(0.0,0.0,0.0),v(-0.294,0.182,0.844*side),0.179)
+            s.parent = wing
+        }
+        s.parent = sky
+    }
+    rodeoRex(mut s,mut w)
+}
+
+// The two horses canter in opposite phases. Their heads nod on the stride
+// while the riders try to keep the tips of the lances level.
+priv fn tourneyPony(mut s: Stage, mut w: bxr.World, side: f32, color: u32) {
+    let coat: u32 = if side < 0.0 { 0x924c29 } else { 0xffdfaa }
+    let mane: u32 = if side < 0.0 { 0x392336 } else { 0xaf5e27 }
+    let saddle = s.group(mut w,0.0,0.0,0.0)
+    s.tilt(mut w,s.parent,0.0,-side*0.78,0.0)
+    s.ball(mut w,coat,0.0,0.946,-0.085,0.812,0.755,1.714)
+    s.ball(mut w,color,0.0,1.023,-0.102,0.876,0.748,1.06)
+    s.ball(mut w,0x733126,0.0,1.313,-0.148,0.688,0.228,0.759)
+    let tail = s.group(mut w,0.0,1.062,-0.81)
+    s.animate(w,s.parent,3,0.25,4.95,side)
+    s.abOval(mut w,mane,v(0.0,0.16,0.107),v(0.0,-0.19,-0.602),0.221,0.27)
+    s.abTip(mut w,mane,v(0.0,-0.078,-0.422),v(-side*0.145,-0.12,-1.047),0.236)
+    s.parent = tail
+    for d in [-1.0f32,1.0] {
+        for end in [-1.0f32,1.0] {
+            let hip = s.group(mut w,d*0.221,0.894,end*0.517-0.088)
+            s.animate(w,s.parent,3,0.396,4.95,side*1.57*d*end)
+            s.abRod(mut w,coat,v(0.0,0.0,0.0),v(0.0,-0.414,0.074*end),0.172)
+            s.abRod(mut w,coat,v(0.0,-0.373,0.074*end),v(0.0,-0.739,-0.092*end),0.129)
+            s.can(mut w,0xf0c359,0.0,-0.692,-0.07*end,0.166,0.114,0.161)
+            s.ball(mut w,0x342236,0.0,-0.807,0.027-0.09*end,0.207,0.206,0.293)
+            s.parent = hip
+        }
+        for i in 0..4u64 {
+            let z = i.to_f32()*0.19-0.391
+            s.abTip(mut w,color,v(0.367*d,0.968,z),v(0.405*d,0.615,z),0.22)
+            s.ball(mut w,0xffba26,0.409*d,0.649,z,0.068,0.068,0.068)
+        }
+        s.abRod(mut w,0x7a8195,v(d*0.234,1.324,-0.128),v(d*0.454,1.013,0.085),0.185)
+        s.abRod(mut w,0x405069,v(d*0.442,1.047,0.07),v(d*0.438,0.788,0.05),0.166)
+        s.ball(mut w,0x262036,d*0.433,0.753,0.104,0.2,0.128,0.321)
+    }
+    let head = s.group(mut w,0.0,1.053,0.393)
+    s.animate(w,s.parent,3,0.125,4.95,side*1.57)
+    s.abOval(mut w,coat,v(0.0,-0.235,-0.234),v(0.0,0.612,0.364),0.474,0.577)
+    for i in 0..5u64 {
+        let f = i.to_f32()
+        s.ball(mut w,mane,0.0,0.219+f*0.095,-0.155+f*0.105,0.262,0.265,0.309)
+    }
+    s.ball(mut w,coat,0.0,0.431,0.361,0.562,0.509,0.62)
+    s.abOval(mut w,coat,v(0.0,0.46,0.326),v(0.0,0.02,0.781),0.424,0.415)
+    s.ball(mut w,0xeba07d,0.0,0.128,0.725,0.504,0.298,0.38)
+    s.ball(mut w,0x7c3a24,0.0,0.174,0.669,0.511,0.166,0.32)
+    s.ball(mut w,0xffd678,0.0,0.512,0.58,0.122,0.185,0.123)
+    for d in [-1.0f32,1.0] {
+        s.abTip(mut w,coat,v(0.13*d,0.559,0.278),v(d*0.234,0.832,0.256),0.186)
+        s.ball(mut w,0xfff5d0,d*0.213,0.435,0.513,0.166,0.194,0.155)
+        s.ball(mut w,0x17132c,d*0.251,0.453,0.551,0.108,0.142,0.099)
+        s.ball(mut w,0x491d32,d*0.134,0.154,0.862,0.084,0.074,0.065)
+        s.abRod(mut w,0x6b2e25,v(0.235*d,0.204,0.68),v(0.22*d,0.57,0.274),0.051)
+        s.abRod(mut w,0x62292a,v(0.246*d,0.22,0.678),v(0.262*d,0.523,-0.223),0.03)
+        s.ball(mut w,0xffb72d,d*0.24,0.231,0.669,0.109,0.109,0.109)
+    }
+    s.parent = head
+    s.parent = saddle
+}
+
+priv fn tourneyKnight(mut s: Stage, mut w: bxr.World, side: f32, color: u32) {
+    let steel: u32 = if side < 0.0 { 0x71869f } else { 0x9dbec8 }
+    s.ball(mut w,color,0.0,1.57,-0.061,0.659,0.791,0.536)
+    s.can(mut w,0x452735,0.0,1.454,-0.06,0.676,0.119,0.577)
+    s.box(mut w,0xffc43b,0.0,1.455,0.242,0.181,0.142,0.035)
+    for d in [-1.0f32,1.0] {
+        s.ball(mut w,steel,d*0.301,1.79,0.008,0.293,0.263,0.309)
+        s.abRod(mut w,0x41516a,v(d*0.303,1.799,0.0),v(d*0.364,1.601,0.303),0.184)
+        s.ball(mut w,steel,d*0.363,1.638,0.342,0.212,0.226,0.232)
+    }
+    // A high-contrast slit under the visor, a feather swept back in the wind.
+    let helm = s.group(mut w,-side*0.046,2.101,-0.006)
+    s.tilt(mut w,s.parent,0.0,-side*0.49,side*0.086)
+    s.animate(w,s.parent,5,0.078,4.95,-side*1.57)
+    s.ball(mut w,steel,0.0,0.023,0.0,0.626,0.649,0.598)
+    s.can(mut w,steel,0.0,-0.072,0.0,0.587,0.431,0.608)
+    s.can(mut w,0xffb62d,0.0,-0.236,0.0,0.609,0.056,0.632)
+    s.ball(mut w,0x1a1830,0.0,0.021,0.091,0.627,0.204,0.554)
+    s.ball(mut w,0xf8ac31,0.0,0.113,0.075,0.666,0.061,0.642)
+    for d in [-1.0f32,1.0] {
+        s.bulb(mut w,0xfff5c3,d*0.119,0.022,0.345,0.105,0.122,0.039)
+        s.ball(mut w,0x211932,d*0.119-side*0.018,0.018,0.366,0.044,0.072,0.021)
+        s.ball(mut w,0xffbb3e,d*0.305,0.0,0.014,0.107,0.142,0.133)
+    }
+    for j in 0..5u64 {
+        let x = (j.to_f32()-2.0)*0.07
+        s.box(mut w,0x253040,x,-0.158,0.314-x*x*1.8,0.026,0.108,0.027)
+    }
+    s.can(mut w,0xd69732,0.0,0.34,0.0,0.132,0.125,0.132)
+    let plume = s.group(mut w,0.0,0.362,0.0)
+    s.animate(w,s.parent,5,side*0.148,4.95,0.87)
+    s.abOval(mut w,color,v(-side*0.037,-0.038,0.0),v(side*0.361,0.314,-0.23),0.234,0.203)
+    s.abTip(mut w,color,v(side*0.256,0.221,-0.203),v(side*0.782,-0.085,-0.425),0.254)
+    s.parent = plume
+    s.parent = helm
+
+    let shield = s.group(mut w,side*0.448,1.577,0.499)
+    s.tilt(mut w,s.parent,0.0,-side*0.225,side*0.14)
+    let escutcheon = abMesh(mut w,"beer.absurd.escutcheon",|| bxr.geo.extrude([
+        abPt(0.0,0.433),abPt(0.19,0.333),abPt(0.38,0.348),abPt(0.344,-0.108),
+        abPt(0.261,-0.297),abPt(0.0,-0.509),abPt(-0.261,-0.297),abPt(-0.344,-0.108),
+        abPt(-0.38,0.348),abPt(-0.19,0.333)
+    ],0.104))
+    let _ = s.part(mut w,escutcheon,s.paint,0xe8a943,math.Vec3.ZERO,math.Vec3.ONE)
+    let _ = s.part(mut w,escutcheon,s.paint,color,v(0.0,0.0,0.051),v(0.857,0.873,0.462))
+    for x in [-0.249f32,0.249] {
+        s.ball(mut w,0xffbd36,x,0.217,0.093,0.069,0.069,0.034)
+        s.ball(mut w,0xffbd36,x,-0.097,0.093,0.069,0.069,0.034)
+    }
+    s.abGlint(mut w,0xffdc4b,0.0,0.0,0.098,0.262)
+    s.parent = shield
+
+    let a = v(-side*0.337,1.639,0.365)
+    let b = v(-side*1.229,2.146,0.749)
+    s.abTip(mut w,0xe7a139,a.lerp(b,0.229),a,0.237)
+    for i in 0..10u64 {
+        let f = i.to_f32()*0.1
+        s.abRod(mut w,if i%2==0 { color } else { 0xffedc6 },a.lerp(b,f),a.lerp(b,f+0.102),0.096-0.045*f)
+    }
+    s.abStein(mut w,b.x,b.y,b.z,0.435,side,0.224*side)
+}
+
+fn absTourney(mut s: Stage, mut w: bxr.World) {
+    s.sky(mut w,0x327ee0,0xffde9d,0xd89b59)
+    w.env.lamp = bxr.Lamp { pos: v(0.0,2.376,-3.643), reach: 2.466, color: v(3.346,1.866,0.54) }
+    s.abHaze(mut w,0xffb33c,0.0,2.338,-3.856,0.823)
+    s.box(mut w,0x84ac48,0.0,-0.112,0.0,33.0,0.2,33.0)
+    s.box(mut w,0xd89450,0.0,-0.052,0.0,6.4,0.109,21.0)
+    for i in 0..14u64 {
+        let (a,b) = std.f32.sin_cos(i.to_f32()*0.449)
+        s.ball(mut w,0x429761,12.0*a,0.0,12.0*b,7.4,3.8+(i%3).to_f32(),6.5)
+    }
+    for side in [-1.0f32,1.0] {
+        let color: u32 = if side < 0.0 { 0xcd1736 } else { 0x244cc3 }
+        let flag: u32 = if side < 0.0 { 0xff3d32 } else { 0x228ee8 }
+        s.ball(mut w,0x935639,side*1.398,-0.014,-4.657,2.198,0.108,1.918)
+        let rider = s.group(mut w,side*1.436,0.071,-4.655)
+        s.animate(w,s.parent,1,-side*0.074,4.95,1.57)
+        let stride = s.group(mut w,0.0,0.0,0.0)
+        s.animate(w,s.parent,0,0.061,9.9,0.0)
+        tourneyPony(mut s,mut w,side,color)
+        tourneyKnight(mut s,mut w,side,color)
+        s.parent = stride
+        s.parent = rider
+        // Grandstands and striped pavilions flank the lists.
+        s.box(mut w,0x642f29,side*4.19,0.49,-1.5,1.93,0.974,13.37)
+        s.box(mut w,color,side*3.187,0.584,-1.5,0.089,0.667,13.46)
+        s.box(mut w,0xf4b449,side*3.139,0.91,-1.5,0.125,0.104,13.6)
+        for i in 0..17u64 {
+            let f = i.to_f32()
+            let z = 4.49-f*0.759
+            s.box(mut w,flag,side*3.123,0.591,z,0.057,0.56,0.381)
+            let fan = s.group(mut w,side*3.682,0.985,z)
+            s.animate(w,s.parent,5,0.19,2.981,f*3.44)
+            s.ball(mut w,if i%2==0 { color } else { 0xffac23 },0.0,0.119,0.0,0.419,0.497,0.511)
+            s.ball(mut w,if i%3==0 { 0x964d33 } else { 0xffba73 },0.0,0.479,0.0,0.352,0.397,0.371)
+            s.can(mut w,if i%2==0 { 0xffe38b } else { flag },0.0,0.637,0.0,0.419,0.153,0.406)
+            if i>=9 {
+                for d in [-1.0f32,1.0] {
+                    s.ball(mut w,0x20142e,-side*(0.137+d*0.044),0.493,0.086-d*0.055,0.046,0.064,0.044)
+                }
+                s.ball(mut w,0x66243c,-side*0.134,0.409,0.087,0.061,0.074,0.064)
+            }
+            s.parent = fan
+        }
+        for i in 0..3u64 {
+            let f = i.to_f32()
+            let x = side*(1.437+f*2.657)
+            s.can(mut w,0xffd98d,x,0.882,-9.5,2.455,1.794,2.455)
+            s.cone(mut w,color,x,2.445,-9.5,2.853,1.47,2.853)
+            s.cone(mut w,0xffd68c,x,2.774,-9.5,1.694,0.889,1.694)
+            s.can(mut w,0xf1aa37,x,3.331,-9.5,0.06,1.137,0.06)
+            s.abTip(mut w,flag,v(x,3.648,-9.49),v(x+0.996,3.549,-9.49),0.372)
+            for j in 0..6u64 {
+                let (a,b) = std.f32.sin_cos(j.to_f32()*0.548-1.37)
+                s.box(mut w,color,x+1.192*a,1.257,-9.49+1.194*b,0.34,1.101,0.213)
+            }
+        }
+        for i in 0..8u64 {
+            let f = i.to_f32()
+            let p = s.ball(mut w,0xffefbe,side*(0.085+0.046*f),2.479+0.113*std.f32.sin(f*4.23),-3.939,0.061,0.081,0.061)
+            s.animate(w,p,0,0.12,4.95,0.538*f)
+            let fleck = s.box(mut w,flag,side*(1.719+0.296*f),1.357,-4.64+1.02*std.f32.sin(f*2.7),0.109,0.188,0.023)
+            s.animate(w,fleck,11,1.338,1.78,2.72*f)
+            s.animate(w,fleck,8,1.0,3.03,f)
+        }
+    }
+    s.abGlint(mut w,0xffd761,0.0,2.338,-3.856,0.149)
+    // Pennants trail over the approaches. Parallel rake marks run down the sand.
+    for d in [-1.0f32,1.0] {
+        let color: u32 = if d<0.0 { 0xc01a32 } else { 0x243fc4 }
+        let x = 2.717*d
+        s.can(mut w,0x6c3321,x,1.226,-3.232,0.081,2.428,0.083)
+        s.ball(mut w,0xee9e29,x,2.473,-3.232,0.159,0.163,0.159)
+        s.abRod(mut w,0x9b5721,v(x+0.418*d,2.316,-3.222),v(x-0.418*d,2.316,-3.222),0.067)
+        let cloth = abMesh(mut w,"beer.absurd.pennant",|| bxr.geo.extrude([
+            abPt(-0.305,0.0),abPt(0.305,0.0),abPt(0.307,-0.648),abPt(0.0,-0.957),abPt(-0.308,-0.648)
+        ],0.022))
+        let hanger = s.group(mut w,x,2.312,-3.178)
+        s.animate(w,s.parent,3,0.094,2.652,d)
+        let _ = s.part(mut w,cloth,s.paint,color,math.Vec3.ZERO,math.Vec3.ONE)
+        s.abGlint(mut w,0xffbb39,0.0,-0.371,0.04,0.227)
+        s.parent = hanger
+        for k in 0..3u64 {
+            let u = 1.284+k.to_f32()*0.112
+            s.box(mut w,0xc27b3c,d*u,0.004,-2.544,0.035,0.013,4.052)
+        }
+        for j in 0..11u64 {
+            let f = j.to_f32()
+            let confetti = s.box(mut w,if j%3==0 { color } else { 0xffc744 },
+                d*(0.815+0.924*std.f32.sin(5.12*f)),0.012,-1.741-0.144*f,0.097,0.012,0.057)
+            s.tilt(mut w,confetti,0.0,4.267*f,0.0)
+        }
+    }
+    for j in 0..6u64 {
+        let z = -2.403-j.to_f32()*1.591
+        s.can(mut w,0x863a23,0.0,0.289,z,0.145,0.572,0.145)
+        s.ball(mut w,0xffac26,0.0,0.604,z,0.181,0.165,0.181)
+        s.box(mut w,if j%2==0 { 0xdf2536 } else { 0xffebad },0.0,0.453,z-0.789,0.085,0.11,1.594)
+    }
+}

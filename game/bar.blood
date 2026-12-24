@@ -1,0 +1,314 @@
+/// Hands, props and the little counter travel together. Background motion
+/// never changes the view or the tracked reference frame.
+namespace beer
+
+struct Bar {
+    root: bxr.Entity
+    table: bxr.Entity
+    rail: bxr.Entity
+    gloves: [bxr.Entity; 4]
+    props: Vec<bxr.Entity>
+    guide: Vec<bxr.Entity>
+    robot: bxr.Entity
+    gate: bxr.Entity
+    lever: bxr.Entity
+    switchboard: bxr.Entity
+    bullseye: bxr.Entity
+    destination: bxr.Entity
+    marker: bxr.Entity
+    portal: bxr.Entity
+    spill: Vec<bxr.Entity>
+    marks: Vec<bxr.Entity>
+    wedge: bxr.MeshId
+    drop: bxr.MeshId
+    shade: bxr.MaterialId
+    shadow: bxr.Entity
+    gauge: bxr.Entity
+    catch_ring: bxr.Entity
+    kit: BarKit
+    first: GlassView
+    second: GlassView
+    surround: bxr.Entity
+    hint: bxr.Entity
+    icon: bxr.Entity
+    course: Vec<bxr.Entity>
+}
+
+priv fn counter(mut s: Stage,mut w: bxr.World,r: Rules) -> bxr.Entity {
+    let old = s.group(mut w,0.0,TABLE,-0.465)
+    let table = s.parent
+    let wood: u32 = if r.level < 13 || r.level == 26 || r.level == 28 || r.level == 40 { 0x9b4720 } else { 0x273849 }
+    let trim: u32 = if r.level < 13 || r.level == 26 { 0xffa525 } else { 0xee4330 }
+    let _ = s.box(mut w,0x211b27,0.0,-0.048,0.0,1.42,0.085,0.895)
+    for i in 0..7u64 {
+        let z = i.to_f32()*0.123-0.37
+        let _ = s.box(mut w,if i%2 == 0 { wood } else { wood+0x080808 },0.0,-0.012,z,1.4,0.024,0.120)
+    }
+    for side in [-1.0f32,1.0] {
+        let _ = s.box(mut w,trim,side*0.695,-0.012,0.0,0.025,0.032,0.858)
+        let _ = s.box(mut w,0xffbb4e,0.0,-0.013,side*0.439,1.40,0.036,0.024)
+        for x in [-0.61f32,0.61] { let _ = s.can(mut w,0xfdc870,x,0.003,side*0.392,0.025,0.006,0.025) }
+    }
+    let _ = s.box(mut w,0x292127,0.0,0.0015,-0.117,0.59,0.003,0.252)
+    for i in 0..2u64 {
+        let stripe = if i == 0 { 0.114f32 } else { -0.114f32 }
+        let _ = s.box(mut w,0xedb457,0.0,0.0033,-0.117+stripe,0.56,0.001,0.003)
+    }
+    let stamp = s.sign(mut w,"THE LOOSE TAP",0xffd075,0.0,0.004,-0.14,0.027)
+    s.tilt(mut w,stamp,-1.5708,0.0,0.0)
+    s.parent = old
+    table
+}
+
+priv fn make_rail(mut s: Stage,mut w: bxr.World) -> bxr.Entity {
+    let old = s.group(mut w,0.0,1.056,-0.654)
+    let rail = s.parent
+    let grip = s.can(mut w,0xe6af4f,0.0,0.0,0.0,0.036,1.05,0.036)
+    s.tilt(mut w,grip,0.0,0.0,1.5708)
+    for sign in [-1.0f32,1.0] {
+        let _ = s.can(mut w,0x76626a,0.49*sign,-0.049,0.0,0.035,0.11,0.035)
+        let _ = s.can(mut w,0xcd963c,0.49*sign,-0.098,0.0,0.065,0.012,0.065)
+        let pad = s.can(mut w,0x292731,0.29*sign,0.0,0.0,0.048,0.19,0.048)
+        s.tilt(mut w,pad,0.0,0.0,1.5708)
+        for i in 0..6u64 {
+            let band = s.can(mut w,0x51434a,(0.214+i.to_f32()*0.03)*sign,0.0,0.0,0.05,0.006,0.05)
+            s.tilt(mut w,band,0.0,0.0,1.5708)
+        }
+    }
+    s.parent = old
+    rail
+}
+
+priv fn gate_model(mut s: Stage,mut w: bxr.World) -> bxr.Entity {
+    let old = s.group(mut w,-0.78,1.36,-1.13)
+    let gate = s.parent
+    let _ = s.box(mut w,0x472427,0.32,0.0,0.0,0.63,0.72,0.045)
+    let _ = s.box(mut w,0xc44728,0.32,0.0,0.028,0.58,0.65,0.023)
+    for i in 0..5u64 {
+        let _ = s.box(mut w,0xf4ab41,0.32,0.22-i.to_f32()*0.11,0.054,0.51,0.018,0.022)
+    }
+    let _ = s.box(mut w,0x211e24,0.32,0.0,0.072,0.4,0.14,0.021)
+    let _ = s.sign(mut w,"GATE",0xffdb77,0.32,0.0,0.086,0.06)
+    let _ = s.ball(mut w,0xffcd3c,0.57,-0.03,0.08,0.065,0.065,0.065)
+    s.parent = old
+    gate
+}
+
+priv fn target_model(mut s: Stage,mut w: bxr.World) -> bxr.Entity {
+    let old = s.group(mut w,0.0,0.0,0.0)
+    let target = s.parent
+    for i in 0..5u64 {
+        let dia = 0.31-i.to_f32()*0.056
+        let circle = s.can(mut w,if i%2 == 0 { 0xfb2c2f } else { 0xffefb6 },0.0,0.0,i.to_f32()*0.009,dia,0.016,dia)
+        s.tilt(mut w,circle,1.5708,0.0,0.0)
+    }
+    s.parent = old
+    target
+}
+
+priv fn console_model(mut s: Stage,mut w: bxr.World) -> bxr.Entity {
+    let old = s.group(mut w,0.0,1.245,-0.715)
+    let root = s.parent
+    let _ = s.box(mut w,0x271d29,0.0,0.0,0.0,0.159,0.116,0.046)
+    let _ = s.box(mut w,0xffae17,0.0,0.0,0.023,0.145,0.103,0.014)
+    let _ = s.box(mut w,0x23242b,0.0,0.0,0.033,0.134,0.09,0.014)
+    let _ = s.sign(mut w,"FUSE",0xffda7c,0.0,0.026,0.042,0.014)
+    for sign in [-1.0f32,1.0] {
+        let _ = s.can(mut w,0xa7c2c2,0.045*sign,-0.01,0.045,0.019,0.035,0.019)
+    }
+    let light = s.bulb(mut w,0x59ffac,0.0,-0.012,0.054,0.068,0.024,0.019)
+    s.parent = old
+    root
+}
+
+fn Bar.new(mut w: bxr.World,mut s: Stage,r: Rules) -> Bar {
+    let root = w.spawn(s.empty,s.paint,math.Vec3.ZERO)
+    let before = s.parent
+    s.parent = root
+    let kit = BarKit.new(mut w,r.recipe)
+    let first = GlassView.new(mut w,s,kit,r.glasses[0],r.recipe)
+    let second = GlassView.new(mut w,s,kit,r.glasses[0],r.recipe)
+    w.set_parent(first.root,.Some(root))
+    w.set_parent(second.root,.Some(root))
+    let table = counter(mut s,mut w,r)
+    let rail = make_rail(mut s,mut w)
+    let gloves = [
+        make_glove(mut s,mut w,true,true,r.glove,r.sleeve),
+        make_glove(mut s,mut w,false,true,r.glove,r.sleeve),
+        make_glove(mut s,mut w,true,false,r.glove,r.sleeve),
+        make_glove(mut s,mut w,false,false,r.glove,r.sleeve)
+    ]
+    let props: Vec<bxr.Entity> = []
+    for i in 0..12u64 { props.push(make_prop(mut s,mut w,prop_kind(r,i))) }
+    let guide: Vec<bxr.Entity> = []
+    for i in 0..4u64 {
+        let e = s.ring(mut w,0xffbc26,0.0,0.0,0.0,0.2,0.2,0.2)
+        s.tilt(mut w,e,1.57,0.0,0.0)
+        guide.push(e)
+    }
+    let robot = make_buddy(mut s,mut w)
+    let gate = gate_model(mut s,mut w)
+    let lever = s.bulb(mut w,0x76ff5e,0.0,1.28,-0.62,0.066,0.066,0.066)
+    let switchboard = console_model(mut s,mut w)
+    let bullseye = target_model(mut s,mut w)
+    let destination = s.can(mut w,0x157251,0.0,TABLE+0.015,-0.52,0.18,0.015,0.18)
+    let marker = s.ring(mut w,0x38ff9d,0.0,TABLE+0.03,-0.52,0.196,0.21,0.196)
+    w.set_material(marker,s.neon)
+    let portal = s.ring(mut w,0xbe44ff,-0.61,1.65,-1.51,0.75,0.75,0.75)
+    w.set_material(portal,s.neon)
+    s.tilt(mut w,portal,1.57,0.0,0.0)
+    let wedge = w.mesh(bxr.geo.cone(0.5,1.0,3))
+    let drop = kit.bead
+    let shade = w.material(bxr.Material { shade: bxr.abi.SHADE_UNLIT,flags: bxr.abi.MATF_BLEND | bxr.abi.MATF_NO_DEPTH_WRITE,
+        opacity: 0.47,color: v(0.018,0.011,0.022), layer: 1 })
+    let shadow = child_at(mut w,root,s.drum,shade)
+    let spill: Vec<bxr.Entity> = []
+    for _ in 0..DROPS { spill.push(child_at(mut w,root,drop,kit.liquid)) }
+    let marks: Vec<bxr.Entity> = []
+    for _ in 0..SPOTS { marks.push(child_at(mut w,root,s.drum,kit.liquid)) }
+    let gauge = s.ring(mut w,0x72ffc1,0.0,1.10,-0.64,0.118,0.055,0.118)
+    let catch_ring = s.ring(mut w,0x63fabb,0.0,1.384,-0.54,0.17,0.14,0.17)
+    w.set_material(catch_ring,s.neon)
+    let surround = s.ring(mut w,0xffb124,0.0,1.36,-0.61,0.20,0.20,0.20)
+    s.tilt(mut w,surround,1.57,0.0,0.0)
+    w.set_material(surround,s.neon)
+    let hint = s.sign(mut w,"SERVE",0xbaffac,0.0,1.2,-0.64,0.029)
+    let icon = s.sign(mut w,"!",0xffc348,0.0,1.2,-0.64,0.045)
+    let course: Vec<bxr.Entity> = []
+    for i in 0..r.points.to_u64() {
+        let point = r.course[i]
+        let ring = s.ring(mut w,0xffd329,0.265*point.x,1.338+0.17*point.y,-0.94,0.14,0.14,0.14)
+        s.tilt(mut w,ring,1.57,0.0,0.0)
+        course.push(ring)
+    }
+    s.parent = before
+    Bar { root,table,rail,kit,first,second,gloves,props,guide,robot,gate,lever,switchboard,
+        bullseye,destination,marker,portal,wedge,drop,shade,shadow,spill,marks,gauge,catch_ring,surround,hint,icon,course }
+}
+
+priv fn place_cup(mut view: GlassView,mut w: bxr.World,kit: BarKit,c: Cup,r: Rules,t: f32,cheap: bool) {
+    view.swap(mut w,kit,c.glass)
+    view.draw(mut w,c.glass,r.recipe,c.liquid,c.at,c.rot,t,c.active && c.owner != SHARDS,r.mod(GHOST),
+        if r.mod(BIG_ICE) { 1.8 } else { 1.0 },cheap)
+}
+
+fn Bar.hands(mut bar: Bar,mut w: bxr.World,r: Rules,a: Run,p: Pilot,cheap: bool,show_hands: bool) {
+    place_cup(mut bar.first,mut w,bar.kit,a.cups[0],r,a.time,cheap)
+    place_cup(mut bar.second,mut w,bar.kit,a.cups[1],r,a.time,cheap)
+    for i in 0..2u64 {
+        let main = a.cups[0].owner == i.to_u32()
+        let second = a.cups[1].active && a.cups[1].owner == i.to_u32()
+        let closed = main || second
+        let open = !closed && (!r.mod(SOLO) || i == r.hand.to_u64())
+        let locked = bar.gloves[i]
+        let free = bar.gloves[i+2]
+        w.set_shown(locked,show_hands && closed)
+        w.set_shown(free,show_hands && open)
+        if closed {
+            let cup = if main { a.cups[0] } else { a.cups[1] }
+            let size = std.f32.clamp(cup.glass.belly/0.038,0.79,1.42)
+            let push = std.f32.max(0.0,cup.glass.belly-0.052)
+            w.set_pos(locked,cup.at.add(cup.rot.mul_vec3(v(push*side(i.to_u32()),-0.013,0.0))))
+            w.set_rot(locked,cup.rot)
+            w.set_scale(locked,v(size,1.0,1.0))
+        } else if open {
+            let at = if i == p.selected.to_u64() { p.palms[i].at } else { p.free }
+            let rot = if i == p.selected.to_u64() { p.palms[i].rot } else { p.free_rot }
+            w.set_pos(free,at)
+            w.set_rot(free,rot)
+        }
+    }
+    let c = a.cups[0]
+    w.set_pos(bar.shadow,v(c.at.x,TABLE+0.006,c.at.z))
+    let sz = 1.9*c.glass.belly+0.07
+    w.set_scale(bar.shadow,v(sz,0.001,0.71*sz))
+    w.set_shown(bar.shadow,!p.ar && c.owner != SHARDS && c.at.z > -0.9 && c.at.x.abs() < 0.65)
+}
+
+fn Bar.hazards(bar: Bar,mut w: bxr.World,a: Run,r: Rules,p: Pilot) {
+    let t = a.time
+    let work = a.work
+    let weather = a.director.weather
+    let s = work.side.to_f32()
+    for i in 0..12u64 {
+        let b = a.danger[i]
+        let e = bar.props[i]
+        w.set_shown(e,b.live && b.age >= 0.0)
+        if !b.live || b.age < 0.0 { continue }
+        w.set_pos(e,b.at)
+        w.set_scale(e,math.Vec3.splat(b.scale))
+        w.set_rot(e,ang(b.spin.x*b.age,b.spin.y*b.age,b.spin.z*b.age))
+    }
+    let signal = a.signal < 12 && a.signal_time < 0.93 && a.signal_time > 0.06
+    w.set_shown(bar.surround,signal)
+    w.set_shown(bar.icon,signal)
+    if signal {
+        let b = a.danger[a.signal.to_u64()]
+        let k = 0.215 + 0.094*a.signal_time
+        let center = b.at.add(v(0.0,0.0,0.005))
+        w.set_pos(bar.surround,center)
+        w.set_pos(bar.icon,center.add(v(0.0,k*0.68,0.0)))
+        w.set_scale(bar.surround,math.Vec3.splat(k*b.scale))
+        w.set_color(bar.surround,tint(if p.guard && work.arm_rest <= 0.0 { 0x6cffad } else { 0xff5720 }))
+    }
+    let robot = work.hoot > 0.0 || a.cups[0].owner == ROBOT || r.job == 8 || weather.kind == BOT
+    w.set_shown(bar.robot,robot)
+    if robot {
+        let flank = -side(a.cups[0].last)
+        w.set_pos(bar.robot,v(flank*0.425,1.405+0.038*std.f32.sin(t*3.6),-0.963))
+        w.set_rot(bar.robot,ang(0.03*std.f32.sin(t*4.6),-flank*0.37,0.092*std.f32.sin(t*5.1)))
+    }
+    let gate = r.job == 2 && !r.chill()
+    w.set_shown(bar.gate,gate)
+    w.set_shown(bar.lever,gate)
+    w.set_rot(bar.gate,math.Quat.from_rotation_y(work.gate*1.41))
+    w.set_pos(bar.lever,v(0.276*s,1.28,-0.62))
+    w.set_color(bar.lever,tint(if work.cooldown > 0.0 { 0x8d281c } else { 0x5dff61 }))
+    w.set_shown(bar.switchboard,r.job == 3 && !r.chill())
+    w.set_pos(bar.switchboard,v(0.265*s,1.245,-0.715))
+    w.set_shown(bar.bullseye,r.job == 5 && !r.chill())
+    w.set_pos(bar.bullseye,work.aim)
+    w.set_rot(bar.bullseye,ang(0.0,-0.16*s,work.target_hit*4.0))
+    let serving = (r.job == 11 || r.job == 4) && !r.chill()
+    let goal = work.target
+    w.set_shown(bar.destination,serving)
+    w.set_shown(bar.marker,serving)
+    w.set_shown(bar.hint,serving && r.job == 11)
+    w.set_pos(bar.destination,v(goal.x,TABLE+0.014,goal.z))
+    w.set_pos(bar.marker,v(goal.x,TABLE+0.027,goal.z))
+    w.set_pos(bar.hint,v(goal.x,1.155,-0.631))
+    w.set_color(bar.marker,tint(if work.dwell > 0.0 { 0x58ffa1 } else { 0xffbb36 }))
+    w.set_scale(bar.marker,math.Vec3.splat(0.196+0.025*std.f32.sin(t*5.0)))
+    for i in 0..4u64 {
+        let e = bar.guide[i]
+        let j = i.to_f32()
+        w.set_shown(e,serving)
+        w.set_pos(e,v(goal.x*(1.0+0.22*j),1.19-0.037*j,-0.73-0.19*j))
+        w.set_scale(e,math.Vec3.splat((if r.job == 4 { 0.153 } else { 0.056 })+j*0.012))
+        w.set_color(e,tint(if work.dwell > 0.0 { 0x71f7a0 } else { 0xffc442 }))
+    }
+    let portal = weather.kind == RIFT || work.catch_time > 0.0
+    w.set_shown(bar.portal,portal)
+    if work.catch_time > 0.0 {
+        w.set_pos(bar.portal,v(a.cups[1].at.x,1.95,-0.54))
+        w.set_rot(bar.portal,math.Quat.IDENTITY)
+        w.set_scale(bar.portal,math.Vec3.splat(0.32))
+    } else {
+        w.set_pos(bar.portal,v(s*0.61,1.65,-1.51))
+        w.set_rot(bar.portal,ang(1.57,0.0,t*1.5))
+        w.set_scale(bar.portal,math.Vec3.splat(0.76*weather.glow+0.16))
+    }
+    w.set_shown(bar.catch_ring,work.catch_time > 0.0)
+    w.set_pos(bar.catch_ring,v(a.cups[1].at.x,1.29,-0.54))
+    w.set_shown(bar.gauge,p.guard && work.arm_rest <= 0.0)
+    w.set_pos(bar.gauge,p.free.add(v(0.0,0.035,-0.05)))
+    w.set_rot(bar.gauge,ang(1.54,0.0,0.0))
+    w.set_scale(bar.gauge,math.Vec3.splat(0.25+0.10*work.fatigue))
+    w.set_shown(bar.rail,!r.chill() && (r.job == 1 || p.brace))
+    w.set_shown(bar.table,!p.ar)
+    for i in 0..bar.course.len() {
+        let active = a.work.route%r.points == i.to_u32()
+        w.set_color(bar.course[i],tint(if active { 0xfcc437 } else { 0x5e6778 }))
+    }
+}
+

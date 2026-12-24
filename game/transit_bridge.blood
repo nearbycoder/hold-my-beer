@@ -1,0 +1,217 @@
+/// A hand-lashed bridge over two falls. All knots, posts and decking use
+/// the same sag curve so even the sloping end planks meet their ropes.
+namespace beer
+
+priv fn tr_span(t: f32) -> math.Vec3 {
+    v(0.0, 0.348 + 0.527 * t - 3.792 * t * (1.0 - t), -1.528 - t * 10.98)
+}
+
+priv fn tr_hawsers() -> bxr.geo.Mesh {
+    let points: Vec<math.Vec3> = []
+    for i in 0..37u64 { points.push(tr_span(i.to_f32() / 36.0)) }
+    bxr.geo.tube(points, 0.043, 8)
+}
+
+priv fn tr_crossing(mut s: Stage, mut w: bxr.World) {
+    let hemp = tr_mesh(mut w, "beer.transit.hemp", || tr_hawsers())
+    let woods = [0xb6652fu32, 0xdb8541, 0xb86b35, 0xf0a651]
+    for d in [-1.0f32, 1.0] {
+        let _ = s.part(mut w, hemp, s.paint, 0x83422a, v(d * 0.714, -0.073, 0.0), math.Vec3.ONE)
+        let _ = s.part(mut w, hemp, s.paint, 0xe5a84e, v(d * 0.942, 1.207, 0.0), math.Vec3.ONE)
+        let _ = s.part(mut w, hemp, s.paint, 0xae662e, v(d * 0.839, 0.587, 0.0), math.Vec3.ONE)
+    }
+    for i in 0..37u64 {
+        let k = i.to_f32()
+        let t = k / 36.0
+        let p = tr_span(t)
+        let r = std.f32.atan2(0.527 - 3.792 * (1.0 - 2.0 * t), 10.98)
+        if i == 7 || i == 16 || i == 23 {
+            let loose = s.group(mut w, -0.706, p.y, p.z)
+            s.tilt(mut w, s.parent, r, 0.0, -1.122)
+            s.animate(w, s.parent, 5, 0.108, 2.016, k * 0.628)
+            let _ = s.box(mut w, woods[i % 4], 0.68, 0.0, 0.0, 1.69, 0.097, 0.248)
+            s.parent = loose
+        } else {
+            let board = s.box(mut w, woods[i % 4], 0.029 * std.f32.sin(k * 4.172), p.y, p.z, 1.774 + 0.077 * std.f32.cos(k), 0.102, 0.261)
+            s.tilt(mut w, board, r, 0.016 * std.f32.sin(k), 0.021 * std.f32.cos(k * 3.8))
+            if i < 15 {
+                for d in [-1.0f32, 1.0] {
+                    let _ = s.can(mut w, 0x673627, d * 0.718, p.y + 0.061 + d * 0.015 * std.f32.cos(k * 3.8), p.z, 0.065, 0.019, 0.065)
+                }
+            }
+        }
+        if i % 3 == 0 {
+            for d in [-1.0f32, 1.0] {
+                let foot = v(0.714 * d, p.y - 0.091, p.z)
+                let top = v(0.942 * d, p.y + 1.207, p.z)
+                tr_rod(mut s, mut w, 0xc48843, foot, top, 0.041)
+                let _ = s.ball(mut w, 0x743e2d, top.x, top.y, top.z, 0.142, 0.125, 0.132)
+                if i < 36 {
+                    let next = tr_span((k + 3.0) / 36.0)
+                    tr_rod(mut s, mut w, 0x8f4d2a, foot, v(0.942 * d, next.y + 1.207, next.z), 0.027)
+                }
+            }
+        }
+    }
+    for t in [0.0f32, 1.0] {
+        let p = tr_span(t)
+        for d in [-1.0f32, 1.0] {
+            let _ = s.can(mut w, 0x75422a, d * 0.934, p.y + 0.501, p.z, 0.204, 2.133, 0.204)
+            let _ = s.can(mut w, 0xe29f56, d * 0.934, p.y + 1.577, p.z, 0.193, 0.022, 0.193)
+            for i in 0..4u64 {
+                let _ = s.ring(mut w, 0xf0b866, d * 0.934, p.y + 1.143 + i.to_f32() * 0.054, p.z, 0.258, 0.454, 0.258)
+            }
+        }
+    }
+}
+
+priv fn tr_monkey(mut s: Stage, mut w: bxr.World) {
+    let p = tr_span(0.188)
+    let perch = s.group(mut w, 0.951, p.y + 1.239, p.z)
+    s.tilt(mut w, s.parent, 0.0, -0.262, 0.0)
+    s.animate(w, s.parent, 5, 0.088, 1.885, 0.528)
+    let tail = tr_mesh(mut w, "beer.transit.tail", || {
+        let path: Vec<math.Vec3> = []
+        for i in 0..18u64 {
+            let t = i.to_f32() / 17.0
+            let (sn, cs) = std.f32.sin_cos(t * 5.714)
+            let r = 0.384 - t * 0.247
+            path.push(v(0.49 - cs * r, 0.153 - sn * r, -0.194 - 0.184 * t))
+        }
+        bxr.geo.tube(path, 0.042, 8)
+    })
+    let curl = s.part(mut w, tail, s.paint, 0x7c3b23, math.Vec3.ZERO, math.Vec3.ONE)
+    s.animate(w, curl, 4, 0.325, 1.759, 1.046)
+    let _ = s.ball(mut w, 0x8a4225, 0.0, 0.192, -0.034, 0.417, 0.564, 0.361)
+    let _ = s.ball(mut w, 0xe99a57, 0.0, 0.214, 0.087, 0.313, 0.437, 0.211)
+    for d in [-1.0f32, 1.0] {
+        let _ = s.ball(mut w, 0x74361f, d * 0.165, 0.051, 0.117, 0.166, 0.24, 0.236)
+        let _ = s.ball(mut w, 0xffb971, d * 0.154, -0.055, 0.207, 0.167, 0.096, 0.192)
+    }
+    let face = s.group(mut w, -0.038, 0.571, 0.019)
+    s.animate(w, s.parent, 5, 0.143, 1.832, 1.821)
+    let _ = s.ball(mut w, 0x753526, 0.0, 0.0, 0.0, 0.563, 0.556, 0.53)
+    for d in [-1.0f32, 1.0] {
+        let _ = s.ball(mut w, 0x9b4a2b, d * 0.282, -0.015, 0.0, 0.217, 0.253, 0.139)
+        let _ = s.ball(mut w, 0xef915e, d * 0.297, -0.016, 0.058, 0.133, 0.158, 0.071)
+        let _ = s.ball(mut w, 0xffbd71, d * 0.099, 0.012, 0.193, 0.266, 0.298, 0.162)
+        let _ = s.ball(mut w, 0x291627, d * 0.103, 0.034, 0.269, 0.079, 0.114, 0.052)
+        let _ = s.bulb(mut w, 0xfffede, d * 0.105 - 0.013, 0.057, 0.293, 0.027, 0.032, 0.013)
+    }
+    let _ = s.ball(mut w, 0xffc679, 0.0, -0.107, 0.242, 0.352, 0.22, 0.17)
+    let _ = s.ball(mut w, 0x391927, 0.0, -0.057, 0.325, 0.1, 0.059, 0.044)
+    let _ = s.ball(mut w, 0x95342f, 0.0, -0.143, 0.316, 0.157, 0.079, 0.042)
+    let _ = s.box(mut w, 0xfff6e0, 0.0, -0.121, 0.34, 0.114, 0.031, 0.011)
+    let _ = s.can(mut w, 0xe9323b, 0.0, 0.208, -0.011, 0.456, 0.077, 0.432)
+    tr_spike(mut s, mut w, 0x773326, v(-0.058, 0.215, 0.038), v(-0.11, 0.398, 0.053), 0.165)
+    tr_spike(mut s, mut w, 0x773326, v(0.056, 0.218, 0.033), v(0.077, 0.361, 0.048), 0.168)
+    s.parent = face
+    tr_rod(mut s, mut w, 0x874027, v(0.149, 0.325, 0.0), v(0.27, 0.169, 0.013), 0.109)
+    tr_rod(mut s, mut w, 0x874027, v(0.27, 0.169, 0.013), v(0.172, 0.041, -0.151), 0.091)
+    let _ = s.ball(mut w, 0xf1ac5d, 0.149, 0.015, -0.169, 0.134, 0.144, 0.123)
+    let shoulder = s.group(mut w, -0.138, 0.345, 0.041)
+    s.animate(w, s.parent, 5, 0.204, 3.01, 1.458)
+    tr_rod(mut s, mut w, 0x874027, v(0.0, 0.0, 0.0), v(-0.302, -0.032, 0.146), 0.099)
+    tr_rod(mut s, mut w, 0x874027, v(-0.305, -0.031, 0.146), v(-0.396, 0.114, 0.223), 0.093)
+    let _ = s.ball(mut w, 0xffb575, -0.393, 0.129, 0.229, 0.15, 0.135, 0.155)
+    // A whole crescent instead of a tapered yellow stick.
+    let banana = tr_mesh(mut w, "beer.transit.banana", || {
+        bxr.geo.extrude([math.Vec2.new(-0.26, 0.169), math.Vec2.new(-0.187, 0.024), math.Vec2.new(-0.111, -0.024),
+            math.Vec2.new(0.009, -0.054), math.Vec2.new(0.102, -0.006), math.Vec2.new(0.146, 0.136),
+            math.Vec2.new(0.102, 0.125), math.Vec2.new(0.051, 0.062), math.Vec2.new(-0.071, 0.054),
+            math.Vec2.new(-0.171, 0.095), math.Vec2.new(-0.232, 0.19)], 0.081)
+    })
+    let _ = s.part(mut w, banana, s.paint, 0xffd21e, v(-0.431, 0.156, 0.287), math.Vec3.ONE)
+    let _ = s.box(mut w, 0x64321e, -0.676, 0.343, 0.285, 0.031, 0.044, 0.08)
+    s.parent = shoulder
+    s.parent = perch
+}
+
+priv fn tr_palm(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, h: f32, lean: f32) {
+    let crown = v(x + lean, y + h, z)
+    tr_rod(mut s, mut w, 0x733924, v(x, y - 0.369, z), crown, 0.184)
+    let leaf = tr_mesh(mut w, "beer.transit.frond", || {
+        bxr.geo.extrude([math.Vec2.new(0.0, 0.0), math.Vec2.new(0.411, 0.213), math.Vec2.new(0.713, 0.167),
+            math.Vec2.new(1.116, -0.254), math.Vec2.new(0.724, -0.092), math.Vec2.new(0.623, 0.014),
+            math.Vec2.new(0.65, -0.081), math.Vec2.new(0.431, -0.041), math.Vec2.new(0.36, 0.085),
+            math.Vec2.new(0.354, -0.016)], 0.176)
+    })
+    for j in 0..8u64 {
+        let green = if j % 2 == 0 { 0x39933eu32 } else { 0x91c336u32 }
+        let a = j.to_f32() * 0.785
+        let frond = s.part(mut w, leaf, s.paint, green, crown, v(1.35, 1.284, 1.566))
+        s.tilt(mut w, frond, 0.346, a + 0.275, 0.37 * std.f32.sin(a * 4.5))
+    }
+    let _ = s.ball(mut w, 0xb55c2d, crown.x, crown.y - 0.167, crown.z + 0.106, 0.358, 0.386, 0.274)
+}
+
+priv fn tr_falls(mut s: Stage, mut w: bxr.World, d: f32) {
+    let x = d * 4.555
+    let y = if d < 0.0 { 1.976f32 } else { 3.21f32 }
+    let _ = s.box(mut w, 0x286f82, x, -3.134, -12.722, 2.77, 11.995, 0.318)
+    for i in 0..7u64 {
+        let k = i.to_f32()
+        let xx = x + (k - 3.0) * 0.364
+        let water = if i % 3 == 0 { 0x88eaf2u32 } else { 0x39c9d8u32 }
+        let _ = s.box(mut w, water, xx, y - 5.5, -12.244 + 0.104 * std.f32.sin(k * 3.812), 0.37, 11.0, 0.63)
+        let _ = s.ball(mut w, 0xb4fff5, xx, y - 0.045, -12.047, 0.455, 0.337, 0.682)
+        let streak = s.lamp(mut w, 0xd8faf4, xx, y - 4.342, -11.801, 0.081, 0.667 + i.to_f32() * 0.124, 0.065)
+        s.animate(w, streak, 11, 3.656, 3.72 + 0.121 * k, k * 2.209)
+    }
+    for i in 0..8u64 {
+        let k = i.to_f32()
+        let mist = s.ball(mut w, 0xa3e5e6, x + std.f32.cos(k * 4.5) * 1.38, -2.55 + std.f32.sin(k * 1.31) * 0.37, -10.2 + std.f32.sin(k * 0.91), 1.781, 1.235, 1.63)
+        s.animate(w, mist, 0, 0.21, 1.276, k * 0.77)
+    }
+}
+
+fn tr_bridge(mut s: Stage, mut w: bxr.World) {
+    s.sky(mut w, 0x12a8c9, 0xffcf83, 0x25565e)
+    let _ = s.box(mut w, 0x18858b, 0.0, -4.934, -9.0, 35.94, 0.424, 32.0)
+    let _ = s.bulb(mut w, 0xffde65, -5.328, 6.17, -23.0, 4.05, 4.05, 1.104)
+    let stones = [0x654942u32, 0x855647, 0x9d5f42, 0xb67848]
+    for d in [-1.0f32, 1.0] {
+        tr_falls(mut s, mut w, d)
+        for i in 0..13u64 {
+            let k = i.to_f32()
+            let h = 4.667 + 2.581 * std.f32.cos(k * 2.71 + d)
+            let x = (7.291 + 1.059 * std.f32.sin(k * 2.428)) * d
+            let z = -17.6 + k * 1.953
+            let _ = s.can(mut w, stones[i % 4], x, h - 6.023, z, 3.508, 12.181, 3.272)
+            let _ = s.ball(mut w, 0x4d893b, x, h, z, 3.796, 1.126, 3.566)
+            let _ = s.ball(mut w, 0x115859, x + d * 1.441, h + 1.212, z - 1.013, 4.659, 5.123, 3.858)
+            if i % 2 == 0 {
+                let _ = s.ball(mut w, 0x63a63f, x - d * 1.817, h - 3.178, z, 1.732, 1.521, 1.918)
+            }
+        }
+        tr_palm(mut s, mut w, 4.583 * d, -1.61, -5.544, 4.238, -0.852 * d)
+        tr_palm(mut s, mut w, 2.679 * d, 0.742, -12.923, 2.614, 0.387 * d)
+        for i in 0..11u64 {
+            let z = 1.948 - i.to_f32() * 1.266
+            let x = d * (3.766 + 0.96 * std.f32.sin(z * 1.9))
+            let _ = s.ball(mut w, if i % 2 == 0 { 0x295b34 } else { 0x288544 }, x, -1.694 + std.f32.cos(z * 3.45) * 0.577, z, 3.313, 2.142, 2.045)
+            let _ = s.ball(mut w, 0x6da937, x + 0.152, -1.015 + std.f32.cos(z * 3.45) * 0.577, z + 0.173, 2.712, 1.264, 1.972)
+        }
+    }
+    let _ = s.box(mut w, 0x965739, 0.0, -2.32, -16.917, 6.618, 6.304, 9.013)
+    let _ = s.box(mut w, 0x699b37, 0.0, 0.717, -16.865, 6.677, 0.334, 9.144)
+    for i in 0..6u64 {
+        let k = i.to_f32()
+        let _ = s.box(mut w, if i % 2 == 0 { 0xd49045 } else { 0xc0763e }, 0.0, 1.046 + k * 0.347, -15.285, 5.22 - 0.552 * k, 0.374, 3.288 - k * 0.327)
+    }
+    let _ = s.box(mut w, 0x633738, 0.0, 3.332, -15.26, 1.566, 1.187, 1.557)
+    for d in [-1.0f32, 1.0] {
+        let _ = s.box(mut w, 0xf4ab47, d * 0.787, 3.329, -14.473, 0.328, 1.226, 0.498)
+        let _ = s.lamp(mut w, 0xff9c27, d * 0.323, 3.428, -14.419, 0.283, 0.102, 0.143)
+    }
+    let _ = s.box(mut w, 0xbf6839, 0.0, 3.992, -15.236, 2.399, 0.335, 2.119)
+    let _ = s.box(mut w, 0xe69a3a, 0.0, 4.236, -15.236, 1.736, 0.221, 1.725)
+    tr_crossing(mut s, mut w)
+    tr_monkey(mut s, mut w)
+    let _ = s.can(mut w, 0x733a26, -1.085, 0.827, -4.147, 0.116, 2.035, 0.116)
+    let placard = s.group(mut w, -1.368, 1.573, -3.941)
+    s.tilt(mut w, s.parent, 0.0, 0.266, 0.125)
+    let _ = s.box(mut w, 0x673325, 0.0, 0.0, 0.0, 1.338, 0.454, 0.103)
+    let _ = s.sign(mut w, "ONE AT A TIME", 0xffdd72, 0.0, 0.013, 0.061, 0.089)
+    s.parent = placard
+}

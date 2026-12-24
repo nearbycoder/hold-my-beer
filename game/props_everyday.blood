@@ -1,0 +1,207 @@
+/// Things the regulars are quite sure they didn't throw.
+namespace beer
+
+fn prPretzel(s: Stage, mut w: bxr.World) {
+    // The two ends pass over and under each other before landing on the belly.
+    let dough = prMesh(mut w, "beer.prop.pretzel", || bxr.geo.tube([
+        v(-0.046,-0.046,0.013),v(-0.024,-0.022,0.016),v(0.0,0.012,0.015),
+        v(0.019,0.037,0.007),v(0.032,0.048,0.002),v(0.043,0.052,0.0),
+        v(0.055,0.051,0.0),v(0.067,0.044,0.0),v(0.075,0.032,0.0),
+        v(0.078,0.018,0.0),v(0.076,0.003,0.0),v(0.067,-0.016,0.0),
+        v(0.052,-0.036,0.0),v(0.033,-0.049,0.0),v(0.016,-0.055,0.0),
+        v(0.0,-0.056,0.0),v(-0.016,-0.055,0.0),v(-0.033,-0.049,0.0),
+        v(-0.052,-0.036,0.0),v(-0.067,-0.016,0.0),v(-0.076,0.003,0.0),
+        v(-0.078,0.018,0.0),v(-0.075,0.032,0.0),v(-0.067,0.044,0.0),
+        v(-0.055,0.051,0.0),v(-0.043,0.052,0.0),v(-0.032,0.048,-0.002),
+        v(-0.019,0.037,-0.007),v(0.0,0.012,-0.015),v(0.024,-0.022,-0.016),
+        v(0.046,-0.046,-0.013)
+    ], 0.0155, 10))
+    let _ = s.part(mut w, dough, s.paint, 0xcb5917, math.Vec3.ZERO, math.Vec3.ONE)
+    for d in [-1.0f32,1.0] {
+        let _ = s.ball(mut w, 0xe87c23, 0.046 * d,-0.046,-0.013 * d, 0.031,0.031,0.031)
+    }
+    for p in [v(-0.076,0.023,0.015),v(-0.051,0.050,0.015),v(-0.028,0.040,0.012),
+              v(0.002,0.015,0.030),v(0.033,0.051,0.017),v(0.069,0.038,0.015),
+              v(0.073,0.000,0.015),v(0.047,-0.044,0.014),v(0.012,-0.052,0.015),
+              v(-0.022,-0.056,0.015),v(-0.042,-0.041,0.028),v(-0.071,-0.011,0.015),
+              v(-0.045,0.052,-0.015),v(0.028,-0.026,-0.031),v(0.070,0.037,-0.015)] {
+        let salt = s.box(mut w, 0xfff2cd, p.x,p.y,p.z, 0.008,0.006,0.005)
+        s.tilt(mut w, salt, p.y * 7.0,0.16,p.x * 59.0)
+    }
+}
+
+fn prDuck(s: Stage, mut w: bxr.World) {
+    let _ = s.ball(mut w, 0xffc30d, 0.0,-0.032,-0.009, 0.143,0.100,0.147)
+    let tail = s.ball(mut w, 0xffde21, 0.0,-0.009,-0.068, 0.057,0.059,0.035)
+    s.tilt(mut w, tail, -0.67,0.0,0.0)
+    let _ = s.ball(mut w, 0xffdd16, 0.0,0.032,0.014, 0.113,0.110,0.106)
+    prOval(s, mut w, 0xffbf0e, -0.010,0.081,0.003, 0.019,0.035,0.021,0.82)
+    prOval(s, mut w, 0xffde21, 0.007,0.081,0.001, 0.016,0.029,0.020,-0.34)
+    let _ = s.ball(mut w, 0xf45b11, 0.0,0.004,0.070, 0.062,0.016,0.039)
+    let _ = s.ball(mut w, 0x982e1b, 0.0,0.011,0.072, 0.064,0.007,0.040)
+    let _ = s.ball(mut w, 0xff7d09, 0.0,0.017,0.070, 0.074,0.021,0.047)
+    for d in [-1.0f32,1.0] {
+        let wing = s.ball(mut w, 0xffda21, 0.061 * d,-0.028,-0.011, 0.038,0.056,0.101)
+        s.tilt(mut w, wing, 0.28,0.0,d * 0.14)
+        prEye(s, mut w, 0.025 * d,0.041,0.060,0.018)
+        let _ = prBead(s, mut w, 0x9b3818, v(0.010 * d,0.026,0.075), v(0.005,0.004,0.007))
+        let _ = prBead(s, mut w, 0xff8f2e, v(0.039 * d,0.024,0.051), v(0.015,0.008,0.008))
+    }
+}
+
+fn prTomato(s: Stage, mut w: bxr.World) {
+    // Pinch the crown under the stalk, with five gentle ribs down the sides.
+    let fruit = prMesh(mut w, "beer.prop.tomato", || {
+        let m = bxr.geo.sphere(0.5, 25, 12)
+        for i in 0..m.vertex_count() {
+            let p = m.position(i)
+            let rib = 1.0 + 0.033 * std.f32.cos(5.0 * std.f32.atan2(p.x,p.z)) * (p.y + 0.64)
+            let y = std.f32.max(0.0,2.0 * p.y)
+            let fourth = y * y * y * y
+            m.set_position(i, v(p.x * rib,p.y - 0.081 * fourth * fourth * fourth,p.z * rib))
+        }
+        m.recompute_normals()
+        move m
+    })
+    let _ = s.part(mut w, fruit, s.paint, 0xee2116, v(0.0,-0.005,0.0),v(0.171,0.151,0.161))
+    for i in 0..5u64 {
+        let a = i.to_f32() * std.f32.TAU / 5.0
+        let (sn,cs) = std.f32.sin_cos(a)
+        let leaf = s.ball(mut w, 0x589721, sn * 0.029,0.060,cs * 0.029, 0.025,0.014,0.071)
+        s.tilt(mut w, leaf, 0.37,a,0.0)
+    }
+    prRod(s, mut w, 0x367d30, v(0.0,0.055,0.0),v(0.006,0.080,-0.004),0.014)
+    prRod(s, mut w, 0x367d30, v(0.005,0.076,-0.004),v(0.023,0.090,-0.007),0.012)
+    for d in [-1.0f32,1.0] {
+        prEye(s, mut w, 0.023 * d,-0.003,0.076,0.017)
+        prOval(s, mut w, 0x611722, 0.026 * d,0.018,0.073, 0.024,0.007,0.009,-0.42 * d)
+    }
+    let _ = prBead(s, mut w, 0x471526, v(0.0,-0.030,0.076), v(0.024,0.028,0.013))
+    let _ = prBead(s, mut w, 0xff9c83, v(0.0,-0.037,0.081), v(0.015,0.009,0.006))
+    let shine = s.ball(mut w, 0xffaa85, -0.047,0.032,0.053, 0.032,0.010,0.009)
+    s.tilt(mut w, shine, -0.19,0.25,0.65)
+}
+
+fn prChicken(s: Stage, mut w: bxr.World) {
+    let _ = s.ball(mut w, 0xffefc4, 0.0,-0.013,-0.008, 0.132,0.137,0.124)
+    let _ = s.ball(mut w, 0xfff5dc, 0.0,0.023,0.013, 0.103,0.101,0.108)
+    let _ = s.ball(mut w, 0xd91032, 0.0,0.077,0.009, 0.028,0.043,0.043)
+    let _ = s.ball(mut w, 0xf72e32, -0.020,0.070,0.012, 0.024,0.032,0.039)
+    let _ = s.ball(mut w, 0xf72e32, 0.020,0.070,0.010, 0.025,0.036,0.041)
+    for d in [-1.0f32,1.0] {
+        prOval(s, mut w, 0xffdea2, 0.063 * d,0.002,-0.006, 0.043,0.085,0.060,-d * 0.67)
+        let _ = s.ball(mut w, 0xff9221, d * 0.029,-0.079,0.009, 0.041,0.018,0.052)
+        let _ = s.ball(mut w, 0xffffff, 0.023 * d,0.031,0.058, 0.040,0.043,0.034)
+        prEye(s, mut w, 0.020 * d,0.029 + d * 0.004,0.073,0.014)
+    }
+    let _ = s.ball(mut w, 0xe91c33, 0.0,-0.024,0.057, 0.029,0.044,0.023)
+    let _ = s.ball(mut w, 0xff8011, 0.0,-0.009,0.071, 0.041,0.017,0.038)
+    let _ = s.ball(mut w, 0x701627, 0.0,0.001,0.072, 0.038,0.018,0.031)
+    let beak = s.cone(mut w, 0xffb216, 0.0,0.012,0.078, 0.054,0.037,0.027)
+    s.tilt(mut w, beak, 1.54,0.0,0.0)
+}
+
+fn prCase(s: Stage, mut w: bxr.World) {
+    let _ = prSoft(s, mut w, 0x168784, 0.0,-0.009,0.0, 0.151,0.097,0.065)
+    let _ = prSoft(s, mut w, 0x41303c, 0.0,-0.009,0.0, 0.153,0.098,0.008)
+    for d in [-1.0f32,1.0] {
+        let _ = prSoft(s, mut w, 0x823823, d * 0.046,-0.009,0.0, 0.016,0.101,0.070)
+        let _ = prSoft(s, mut w, 0xffb936, d * 0.046,0.017,0.035, 0.021,0.020,0.006)
+        let _ = s.box(mut w, 0x67332c, d * 0.046,0.017,0.038, 0.010,0.010,0.003)
+        let _ = prSoft(s, mut w, 0xffb936, d * 0.022,0.048,0.0, 0.011,0.026,0.015)
+        for y in [-0.048f32,0.030] {
+            let _ = prSoft(s, mut w, 0xa84b24, d * 0.065,y,0.0, 0.022,0.021,0.066)
+        }
+    }
+    let _ = prSoft(s, mut w, 0x65251f, 0.0,0.061,0.0, 0.056,0.013,0.018)
+    prDisc(s, mut w, 0xffebbc, -0.011,-0.007,0.033,0.047,0.004)
+    let badge = prStar(s, mut w, 0xe63140, v(-0.011,-0.007,0.036), 0.040)
+    s.tilt(mut w, badge, 0.0,0.0,0.25)
+    let ticket = s.box(mut w, 0xffbf23, 0.019,-0.028,0.034, 0.032,0.015,0.004)
+    s.tilt(mut w, ticket, 0.0,0.0,-0.36)
+}
+
+priv fn prBlossom(s: Stage, mut w: bxr.World, at: math.Vec3, axis: math.Vec3, size: f32, petals: u32, center: u32) {
+    let flower = prMesh(mut w, "beer.prop.daisy", || {
+        let m = bxr.geo.Mesh.new()
+        let petal = bxr.geo.sphere(0.5, 7, 4)
+        for i in 0..5u64 {
+            let a = i.to_f32() * std.f32.TAU / 5.0
+            let (sn,cs) = std.f32.sin_cos(a)
+            let turn = math.Quat.from_rotation_z(-a).mul(math.Quat.from_rotation_x(0.38))
+            m.append(petal, math.Transform.from_scale_rotation_translation(v(0.38,0.57,0.31),turn,v(sn * 0.25,cs * 0.25,0.0)))
+        }
+        move m
+    })
+    let n = axis.normalize_or_zero()
+    let blossom = s.part(mut w, flower, s.paint, petals, at, math.Vec3.splat(size))
+    w.set_rot(blossom, math.Quat.from_rotation_arc(math.Vec3.Z,n))
+    let _ = prBead(s, mut w, center, at.add(n.scale(size * 0.105)),math.Vec3.splat(size * 0.36))
+}
+
+fn prBouquet(s: Stage, mut w: bxr.World) {
+    let _ = s.can(mut w, 0x287944, 0.0,-0.051,0.0, 0.026,0.081,0.026)
+    let paper = s.cone(mut w, 0xffc4b1, 0.0,-0.017,0.0, 0.118,0.108,0.118)
+    s.tilt(mut w, paper, std.f32.PI,0.0,0.0)
+    let _ = s.can(mut w, 0xd9154e, 0.0,-0.039,0.0, 0.046,0.013,0.046)
+    for d in [-1.0f32,1.0] {
+        prOval(s, mut w, 0x37a54a, 0.046 * d,0.025,-0.004, 0.035,0.090,0.028,-d * 0.76)
+        prOval(s, mut w, 0xf82456, d * 0.017,-0.039,0.021, 0.040,0.022,0.018,d * 0.42)
+    }
+    let _ = prBead(s, mut w, 0xffbf36, v(0.0,-0.039,0.030), v(0.018,0.018,0.014))
+    for i in 0..5u64 {
+        let a = i.to_f32() * std.f32.TAU / 5.0
+        let (sn,cs) = std.f32.sin_cos(a)
+        let color: u32 = if i == 1 || i == 4 { 0xff6a94 } else { 0xdf1442 }
+        prBlossom(s, mut w, v(sn * 0.045,0.046,cs * 0.045),v(sn,0.69,cs),0.064,color,0xffc328)
+    }
+    prBlossom(s, mut w, v(0.0,0.066,0.0),v(0.0,1.0,0.35),0.078,0xfff1de,0xffa217)
+}
+
+fn prCake(s: Stage, mut w: bxr.World) {
+    let _ = s.can(mut w, 0x2cbdca, 0.0,-0.054,0.0, 0.156,0.010,0.156)
+    let _ = s.can(mut w, 0x8d3b22, 0.0,-0.013,0.0, 0.139,0.074,0.139)
+    let _ = s.can(mut w, 0xffeab7, 0.0,-0.015,0.0, 0.142,0.015,0.142)
+    let _ = s.can(mut w, 0xdd184a, 0.0,-0.019,0.0, 0.143,0.006,0.143)
+    let _ = s.can(mut w, 0xff91a8, 0.0,0.024,0.0, 0.147,0.016,0.147)
+    for i in 0..8u64 {
+        let (sn,cs) = std.f32.sin_cos(i.to_f32() * std.f32.TAU / 8.0)
+        let h: f32 = if i % 2 == 0 { 0.034 } else { 0.022 }
+        let drip = s.ball(mut w, 0xff91a8, sn * 0.067,0.016,cs * 0.067, 0.023,h,0.015)
+        s.tilt(mut w, drip, 0.0,i.to_f32() * std.f32.TAU / 8.0,0.0)
+    }
+    for i in 0..3u64 {
+        let (sn,cs) = std.f32.sin_cos(i.to_f32() * std.f32.TAU / 3.0)
+        let _ = prBead(s, mut w, 0xda112d, v(sn * 0.047,0.040,cs * 0.047), v(0.025,0.025,0.025))
+    }
+    let _ = s.can(mut w, 0x36c9d2, 0.0,0.052,0.0, 0.015,0.043,0.015)
+    let _ = s.can(mut w, 0xfff7cb, 0.0,0.054,0.0, 0.016,0.009,0.016)
+    let _ = s.can(mut w, 0x42243c, 0.0,0.075,0.0, 0.003,0.010,0.003)
+    let _ = prBead(s, mut w, 0xff9b1f, v(0.0,0.086,0.0), v(0.016,0.024,0.016),true)
+}
+
+fn prToaster(s: Stage, mut w: bxr.World) {
+    let _ = prSoft(s, mut w, 0xe7383d, -0.004,-0.015,0.0, 0.133,0.095,0.075)
+    let _ = prSoft(s, mut w, 0x4a3042, -0.004,-0.058,0.0, 0.133,0.012,0.072)
+    let _ = prSoft(s, mut w, 0xffefd3, -0.004,0.029,0.0, 0.130,0.013,0.070)
+    for d in [-1.0f32,1.0] {
+        let _ = prSoft(s, mut w, 0x34182b, -0.004,0.035,d * 0.015, 0.104,0.005,0.019)
+        let _ = prSoft(s, mut w, 0x34182b, 0.043 * d,-0.068,0.0, 0.021,0.015,0.044)
+        let _ = s.ball(mut w, 0xfff8dc, 0.024 * d - 0.004,-0.004,0.037, 0.034,0.035,0.013)
+        let _ = prBead(s, mut w, 0x24152c, v(0.021 * d - 0.004,-0.003,0.043), v(0.014,0.020,0.006))
+        prOval(s, mut w, 0x431330, 0.024 * d - 0.004,0.009,0.045, 0.046,0.013,0.009,d * 0.39)
+    }
+    let bread = prMesh(mut w, "beer.prop.toast", || bxr.geo.extrude([
+        math.Vec2.new(-0.034,-0.027),math.Vec2.new(0.034,-0.027),math.Vec2.new(0.034,0.009),
+        math.Vec2.new(0.040,0.014),math.Vec2.new(0.040,0.021),math.Vec2.new(0.035,0.027),
+        math.Vec2.new(0.023,0.031),math.Vec2.new(-0.023,0.031),math.Vec2.new(-0.035,0.027),
+        math.Vec2.new(-0.040,0.021),math.Vec2.new(-0.040,0.014),math.Vec2.new(-0.034,0.009)
+    ],0.015))
+    let _ = s.part(mut w, bread, s.paint, 0xa74418, v(-0.004,0.055,-0.015), math.Vec3.ONE)
+    let _ = s.part(mut w, bread, s.paint, 0xffbc57, v(-0.004,0.054,-0.015), v(0.84,0.84,1.08))
+    let _ = prSoft(s, mut w, 0x392039, -0.004,-0.034,0.038, 0.056,0.018,0.008)
+    let _ = prSoft(s, mut w, 0xfff6d9, -0.004,-0.034,0.042, 0.047,0.010,0.003)
+    let _ = s.box(mut w, 0x392039, -0.004,-0.034,0.044, 0.050,0.002,0.002)
+    let _ = s.box(mut w, 0x532636, 0.063,-0.010,0.0, 0.004,0.053,0.009)
+    let _ = prSoft(s, mut w, 0xffb732, 0.071,0.011,0.0, 0.022,0.014,0.031)
+}

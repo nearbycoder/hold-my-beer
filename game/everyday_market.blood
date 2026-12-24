@@ -1,0 +1,165 @@
+/// The express lane, where someone appears to have miscounted their items.
+namespace beer
+
+priv fn edShelf(mut s: Stage, mut w: bxr.World, x: f32, z: f32, yaw: f32) {
+    let old = s.group(mut w, x,0.0,z)
+    s.tilt(mut w, s.parent, 0.0,yaw,0.0)
+    let _ = s.box(mut w, 0x343f5d, 0.0,1.278,-0.408, 5.254,2.556,0.119)
+    let _ = s.box(mut w, 0x1f314e, 0.0,0.246,0.0, 5.264,0.482,0.839)
+    let _ = s.box(mut w, 0xb51428, 0.0,2.579,0.0, 5.287,0.299,0.882)
+    let _ = s.sign(mut w, if x > 0.0 { "SNACKS" } else { "CEREAL" }, 0xffeebf, 0.0,2.59,0.456, 0.193)
+    let colors = [0xd21c27u32,0xda8e0c,0x167746,0x086dc2,0x812ba2,0xe74913]
+    for row in 0..4u64 {
+        let y = row.to_f32() * 0.492 + 0.469
+        let _ = s.box(mut w, 0x9ab0b4, 0.0,y - 0.041,0.0, 5.276,0.082,0.851)
+        let _ = s.box(mut w, 0xfeb518, 0.0,y - 0.053,0.431, 5.247,0.045,0.017)
+        for j in 0..11u64 {
+            let at = (j.to_f32() - 5.0) * 0.474
+            let hue = colors[(row * 2 + j / 3) % 6]
+            if row == 1 || row == 3 && x > 0.0 {
+                let _ = s.can(mut w, hue, at,y + 0.185,0.156, 0.389,0.364,0.389)
+                let _ = s.can(mut w, 0xffe4a8, at,y + 0.243,0.156, 0.395,0.119,0.395)
+            } else {
+                let _ = s.box(mut w, hue, at,y + 0.203,0.162, 0.446,0.404,0.396)
+                edSlant(mut s, mut w, 0xffde8f, at,y + 0.241,0.375, 0.297,0.139,0.028,0.152)
+            }
+            if j % 3 == 1 {
+                let _ = s.box(mut w, 0xf9edd7, at,y - 0.045,0.458, 0.222,0.095,0.016)
+            }
+        }
+    }
+    for d in [-1.0f32,1.0] {
+        let _ = s.box(mut w, 0x33455c, d * 2.661,1.282,0.0, 0.081,2.559,0.873)
+    }
+    s.parent = old
+}
+
+priv fn edCart(mut s: Stage, mut w: bxr.World) {
+    let old = s.group(mut w, 1.089,0.0,-2.616)
+    s.tilt(mut w, s.parent, 0.0,-0.426,0.0)
+    s.animate(w, s.parent, 1, 0.076, 1.836, 0.0)
+    let steel: u32 = 0x708999
+    let _ = s.can(mut w, 0x354058, 0.0,0.017,0.0, 1.207,0.009,1.56)
+    for d in [-1.0f32,1.0] {
+        for end in [-1.0f32,1.0] {
+            let wheel = s.can(mut w, 0x1c1d33, d * 0.357,0.144,end * 0.459, 0.253,0.091,0.253)
+            s.tilt(mut w, wheel, 0.0,0.0,1.571)
+            let _ = s.box(mut w, steel, d * 0.339,0.221,end * 0.459, 0.162,0.187,0.06)
+            edRod(mut s, mut w, steel, v(d * 0.379,0.517,end * 0.528),v(d * 0.484,1.112,end * 0.621),0.044)
+        }
+        edRod(mut s, mut w, steel, v(d * 0.343,0.294,-0.569),v(d * 0.343,0.294,0.52),0.059)
+        edRod(mut s, mut w, steel, v(d * 0.343,0.285,0.455),v(d * 0.397,0.544,-0.442),0.057)
+        edRod(mut s, mut w, steel, v(d * 0.343,0.294,-0.543),v(d * 0.489,1.297,-0.781),0.06)
+        for y in [0.821f32,1.111] {
+            let t = (y - 0.514) / 0.601
+            let a = 0.38 + 0.105 * t
+            let b = 0.534 + 0.086 * t
+            edRod(mut s, mut w, steel, v(d * a,y,-b),v(d * a,y,b),0.032)
+            edRod(mut s, mut w, if y > 1.0 { 0xd61120 } else { steel }, v(-a,y,d * b),v(a,y,d * b),0.045)
+        }
+        for i in 0..7u64 {
+            let u = (i.to_f32() - 3.0) * 0.253
+            edBeam(mut s, mut w, steel, v(u * 0.38,0.526,d * 0.53),v(u * 0.485,1.107,d * 0.62),0.021)
+            edBeam(mut s, mut w, steel, v(d * 0.38,0.526,u * 0.53),v(d * 0.485,1.107,u * 0.62),0.021)
+        }
+    }
+    edRod(mut s, mut w, 0xd81927, v(-0.56,1.293,-0.783),v(0.56,1.293,-0.783),0.093)
+    let _ = s.box(mut w, 0x49576a, 0.0,0.529,0.0, 0.797,0.068,1.098)
+    let _ = s.box(mut w, 0xdf7917, 0.0,0.767,-0.102, 0.679,0.454,0.707)
+    let _ = s.box(mut w, 0x1877a3, 0.133,0.804,0.343, 0.429,0.491,0.259)
+    let _ = s.box(mut w, 0xb51128, 0.0,0.911,0.621, 0.544,0.248,0.058)
+    let _ = s.sign(mut w, "99c", 0xffeb9c, 0.0,0.915,0.655, 0.154)
+    for i in 0..3u64 {
+        let root = s.group(mut w, -0.259,1.245,i.to_f32() * 0.238 - 0.24)
+        s.tilt(mut w, s.parent, i.to_f32() * 0.335 - 0.327,0.0,0.331 + i.to_f32() * 0.097)
+        let _ = s.ball(mut w, 0xc2641b, 0.0,0.0,0.0, 0.208,1.081,0.232)
+        for j in 0..3u64 {
+            edSlant(mut s, mut w, 0xffc567, 0.0,0.043 + j.to_f32() * 0.138,0.097, 0.143,0.042,0.031,0.311)
+        }
+        s.parent = root
+    }
+    let _ = s.ball(mut w, 0x228139, 0.151,1.207,-0.073, 0.669,0.609,0.664)
+    for x in [-0.101f32,0.401] {
+        let _ = s.ball(mut w, 0x84b32e, x,1.217,0.067, 0.194,0.438,0.355)
+    }
+    // Even the melon has seen how long the queue is.
+    for x in [0.063f32,0.236] {
+        let _ = s.ball(mut w, 0xffedcc, x,1.27,0.246, 0.151,0.163,0.113)
+        let _ = s.ball(mut w, 0x251728, x - 0.021,1.251,0.295, 0.076,0.094,0.042)
+        edSlant(mut s, mut w, 0x211632, x,1.37,0.201, 0.117,0.034,0.042,if x > 0.16 { -0.405 } else { 0.405 })
+    }
+    let _ = s.ball(mut w, 0x151729, 0.149,1.136,0.262, 0.073,0.083,0.043)
+    s.parent = old
+}
+
+fn edMarket(mut s: Stage, mut w: bxr.World) {
+    s.sky(mut w, 0x39547b,0x73929a,0x3b3949)
+    edRoom(mut s, mut w, 5.457,7.81,3.77,0x98927f,0x284459,0x63737c)
+    for i in 0..11u64 {
+        for j in 0..10u64 {
+            if (i + j) % 2 == 1 { continue }
+            let _ = s.box(mut w, 0x597a79, (i.to_f32() - 5.0) * 0.984,0.007,j.to_f32() * 1.123 - 7.223, 0.981,0.014,1.12)
+        }
+    }
+    for d in [-1.0f32,1.0] {
+        edShelf(mut s, mut w, d * 3.006,-4.446,-d * 1.425)
+        for j in 0..5u64 {
+            let _ = s.box(mut w, 0x162c48, d * 1.754,3.638,j.to_f32() * 2.21 - 6.493, 0.604,0.128,1.946)
+            let _ = s.lamp(mut w, 0xd7ffe9, d * 1.754,3.552,j.to_f32() * 2.21 - 6.493, 0.523,0.048,1.839)
+        }
+        let _ = s.box(mut w, 0x153051, d * 2.703,1.163,1.447, 0.982,2.339,3.622)
+        for j in 0..5u64 {
+            let _ = s.box(mut w, 0x35737a, d * 2.197,1.213,j.to_f32() * 0.715, 0.042,1.948,0.672)
+        }
+    }
+    let _ = s.box(mut w, 0x164447, 0.0,1.314,-7.462, 5.05,2.628,0.524)
+    for i in 0..5u64 {
+        let x = (i.to_f32() - 2.0) * 0.936
+        let _ = s.box(mut w, 0x146a86, x,1.156,-7.15, 0.884,1.831,0.151)
+        let _ = s.box(mut w, 0xd7bf82, x + 0.344,1.232,-7.036, 0.043,0.529,0.078)
+        let _ = s.lamp(mut w, 0x16d7cd, x,2.125,-7.054, 0.883,0.073,0.073)
+    }
+    let _ = s.sign(mut w, "FROZEN", 0xfff9d4, 0.0,2.405,-7.172, 0.233)
+    for d in [-1.0f32,1.0] {
+        let _ = s.can(mut w, 0x28344a, d * 0.884,3.338,-4.961, 0.029,0.875,0.029)
+    }
+    let sign = s.group(mut w, 0.0,2.721,-4.961)
+    s.animate(w, s.parent, 5, 0.046, 1.67, 0.0)
+    let _ = s.box(mut w, 0xffac12, 0.0,0.0,0.0, 2.775,0.838,0.075)
+    let _ = s.box(mut w, 0xb00c1c, 0.0,0.0,0.056, 2.653,0.721,0.056)
+    let _ = s.sign(mut w, "2 FOR 1", 0xffedb8, 0.0,0.0,0.099, 0.391)
+    s.parent = sign
+    edCart(mut s, mut w)
+    edCheckout(mut s, mut w)
+    edActor(mut s, mut w, 2.037,1.695,-4.044,-0.486,EdGuest {
+        style: .Bun, face: .Gasp, size: 1.081, shirt: 0x7533b7, hair: 0xbd4019
+        left: v(-0.514,-0.274,0.463), right: v(0.454,0.052,0.106), lean: -0.127
+    })
+    edActor(mut s, mut w, -1.296,1.61,-2.911,0.358,EdGuest {
+        style: .Cap, face: .Scowl, dress: .Apron, size: 1.024
+        skin: 0x995334, nose: 0x88351e, shirt: 0xe9dfb2, trim: 0xbf1128
+        left: v(-0.369,-0.297,0.264), right: v(0.568,-0.194,0.247)
+    })
+    let _ = s.can(mut w, 0x435b5f, -1.302,0.018,-2.908, 0.876,0.008,0.513)
+}
+
+priv fn edCheckout(mut s: Stage, mut w: bxr.World) {
+    let old = edBehind(mut s, mut w, 3.393)
+    let _ = s.box(mut w, 0x1b3154, 0.0,2.557,0.17, 3.482,0.72,0.143)
+    let _ = s.lamp(mut w, 0x0c945b, 0.0,2.211,0.261, 3.427,0.049,0.024)
+    let _ = s.sign(mut w, "EXPRESS", 0xffca36, 0.0,2.575,0.261, 0.287)
+    let _ = s.box(mut w, 0x902138, 0.0,0.527,0.844, 3.482,1.046,0.864)
+    let _ = s.box(mut w, 0x152039, 0.0,1.089,0.844, 3.589,0.145,0.955)
+    let _ = s.box(mut w, 0xfec549, 0.0,1.074,1.337, 3.545,0.047,0.047)
+    let _ = s.sign(mut w, "10 ITEMS", 0xffe3a1, 0.0,0.677,1.303, 0.214)
+    let _ = s.box(mut w, 0x212239, 0.889,1.384,0.883, 0.131,0.479,0.126)
+    let _ = s.box(mut w, 0x102734, 0.889,1.678,0.883, 0.907,0.462,0.136)
+    let _ = s.sign(mut w, "4.99", 0x20ff98, 0.889,1.668,0.964, 0.188)
+    for i in 0..4u64 {
+        let x = i.to_f32() * 0.433 - 1.415
+        let rise = 0.527 - i.to_f32() * 0.056
+        let _ = s.box(mut w, if i % 2 == 0 { 0x058da6 } else { 0xd82138 }, x,1.167 + rise * 0.5,0.894, 0.344,rise,0.334)
+        edSlant(mut s, mut w, 0xffdb75, x,1.22 + rise * 0.53,1.069, 0.221,0.129,0.022,0.165)
+    }
+    s.parent = old
+}

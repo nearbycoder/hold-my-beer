@@ -1,0 +1,213 @@
+/// The last delivery from Overtime. The emergency shutoff is under the foam.
+namespace beer
+
+priv fn edValve(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, size: f32) {
+    let old = s.group(mut w, x,y,z)
+    w.set_scale(s.parent, math.Vec3.splat(size))
+    s.animate(w, s.parent, 5, 0.718, 2.386, x)
+    edHoop(mut s, mut w, 0xce0c20, 0.0,0.0,0.0, 0.597,0.597)
+    for i in 0..3u64 {
+        edSlant(mut s, mut w, 0xca1223, 0.0,0.0,0.0, 0.528,0.042,0.042,i.to_f32() * 1.0472)
+    }
+    edDisc(mut s, mut w, 0x543442, 0.0,0.0,0.0, 0.139,0.129)
+    edDisc(mut s, mut w, 0xffc457, 0.0,0.0,0.082, 0.077,0.039)
+    s.parent = old
+}
+
+priv fn edGauge(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32) {
+    let old = s.group(mut w, x,y,z)
+    edDisc(mut s, mut w, 0x211a2a, 0.0,0.0,0.0, 0.685,0.137)
+    edDisc(mut s, mut w, 0xffe5a8, 0.0,0.0,0.077, 0.589,0.035)
+    edHoop(mut s, mut w, 0xffaf33, 0.0,0.0,0.097, 0.646,0.646)
+    for i in 0..8u64 {
+        let a = (i.to_f32() - 3.5) * 0.481
+        let (sn,cs) = std.f32.sin_cos(a)
+        edSlant(mut s, mut w, if i > 4 { 0xd20913 } else { 0x123251 }, sn * 0.216,cs * 0.216,0.105, 0.034,0.082,0.022,-a)
+    }
+    let _ = s.group(mut w, 0.0,-0.044,0.133)
+    s.tilt(mut w, s.parent, 0.0,0.0,-0.928)
+    s.animate(w, s.parent, 5, 0.361, 5.518, x)
+    let _ = s.box(mut w, 0xb60a25, 0.0,0.088,0.0, 0.033,0.289,0.026)
+    edDisc(mut s, mut w, 0x231a28, 0.0,0.0,0.012, 0.083,0.049)
+    s.parent = old
+}
+
+priv fn edVat(mut s: Stage, mut w: bxr.World, d: f32) {
+    let old = s.group(mut w, 2.287 * d,0.0,-4.854)
+    s.tilt(mut w, s.parent, 0.0,-d * 0.379,0.0)
+    let _ = s.can(mut w, 0x35182a, 0.0,0.246,0.0, 2.112,0.491,2.112)
+    let _ = s.can(mut w, 0xa2491a, 0.0,1.424,0.0, 1.992,2.049,1.992)
+    let _ = s.ball(mut w, 0xb35923, 0.0,2.424,0.0, 1.991,0.9,1.991)
+    for y in [0.481f32,1.242,2.354] {
+        let _ = s.can(mut w, 0x5c281e, 0.0,y,0.0, 2.041,0.145,2.042)
+        let _ = s.can(mut w, 0xe58a2c, 0.0,y + 0.018,0.0, 2.061,0.083,2.061)
+        for j in 0..7u64 {
+            let (sn,cs) = std.f32.sin_cos((j.to_f32() - 3.0) * 0.442)
+            let _ = s.ball(mut w, 0xffc655, sn * 1.031,y + 0.016,cs * 1.031, 0.068,0.069,0.063)
+        }
+    }
+    let _ = s.can(mut w, 0x783221, 0.0,2.825,0.0, 0.819,0.195,0.818)
+    let lid = s.group(mut w, 0.0,2.952,0.0)
+    s.animate(w, s.parent, 5, 0.139, 5.394, d)
+    let _ = s.can(mut w, 0xe89136, 0.0,0.0,0.0, 1.011,0.096,1.013)
+    let _ = s.ball(mut w, 0xc01425, 0.0,0.099,0.0, 0.219,0.236,0.219)
+    s.parent = lid
+    edGauge(mut s, mut w, 0.0,1.847,1.014)
+    for j in [-1.0f32,1.0] {
+        edRod(mut s, mut w, 0xab6431, v(j * 0.787,1.574,0.577),v(j * 0.787,1.574,0.969),0.159)
+        edValve(mut s, mut w, j * 0.787,1.574,0.98,0.686)
+    }
+    edRod(mut s, mut w, 0x45253a, v(0.0,0.917,0.893),v(0.0,0.917,1.434),0.319)
+    let _ = s.can(mut w, 0xffad29, 0.0,0.884,1.407, 0.289,0.338,0.29)
+    let _ = s.can(mut w, 0x802e1d, 0.0,0.718,1.407, 0.372,0.082,0.371)
+    let _ = s.can(mut w, 0xed850c, 0.0,0.416,1.407, 0.23,0.572,0.23)
+    for j in 0..7u64 {
+        let a = j.to_f32()
+        let bubble = s.ball(mut w, 0xffedaf, 0.092 * std.f32.sin(a * 2.033),0.237 + 0.068 * a,1.536, 0.181,0.182,0.128)
+        s.animate(w, bubble, 0, 0.033, 3.997, a)
+    }
+    s.parent = old
+}
+
+priv fn edBarrel(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, roll: f32) {
+    let old = s.group(mut w, x,y,z)
+    s.tilt(mut w, s.parent, 0.0,0.0,roll)
+    if roll != 0.0 { s.animate(w, s.parent, 5, 0.111, 1.681, x) }
+    let _ = s.can(mut w, 0x773219, 0.0,0.0,0.0, 0.617,0.781,0.612)
+    for d in [-1.0f32,1.0] {
+        let _ = s.can(mut w, 0x2a2336, 0.0,d * 0.274,0.0, 0.657,0.085,0.659)
+        let _ = s.can(mut w, 0xb86929, 0.0,d * 0.378,0.0, 0.571,0.067,0.571)
+    }
+    let _ = s.sign(mut w, "OT", 0xffda86, 0.0,0.0,0.327, 0.169)
+    s.parent = old
+}
+
+priv fn edBrewHall(mut s: Stage, mut w: bxr.World) {
+    edRoom(mut s, mut w, 5.252,7.128,4.816,0x25273a,0x1b3045,0x122139)
+    for d in [-1.0f32,1.0] {
+        for j in 0..3u64 {
+            let x = (1.671 + j.to_f32() * 0.412) * d
+            let height = 3.882 - j.to_f32() * 0.316
+            let pipe: u32 = if j == 1 { 0x9e532b } else { 0x58748a }
+            edRod(mut s, mut w, pipe, v(x,0.0,-6.417),v(x,height,-6.417),0.198)
+            edRod(mut s, mut w, pipe, v(x,height,-6.417),v(d * 4.711,height,-6.417),0.198)
+            let _ = s.ball(mut w, pipe, x,height,-6.417, 0.237,0.239,0.236)
+            let _ = s.can(mut w, 0xe8982b, x,height - 0.269,-6.417, 0.257,0.124,0.257)
+            edRod(mut s, mut w, pipe, v(d * 4.711,height,-6.417),v(d * 4.711,height,3.4),0.198)
+        }
+        for k in 0..4u64 {
+            let z = k.to_f32() * 2.459 - 5.829
+            let _ = s.box(mut w, 0x12233d, d * 4.886,2.248,z, 0.334,4.546,0.328)
+            let _ = s.lamp(mut w, 0xff991b, d * 4.713,1.996,z, 0.126,0.826,0.235)
+            edBarrel(mut s, mut w, d * 4.396,0.421,z + 0.461,0.0)
+            edBarrel(mut s, mut w, d * 4.396,1.238,z + 0.461,0.0)
+        }
+        let _ = s.box(mut w, 0x693122, d * 0.761,1.242,-6.318, 0.137,2.49,0.357)
+        let _ = s.can(mut w, 0x773227, d * 0.777,2.082,-5.998, 0.124,1.877,0.124)
+        let _ = s.can(mut w, 0xffc23f, d * 0.777,2.446,-5.998, 0.151,0.118,0.151)
+        edVat(mut s, mut w, d)
+    }
+    let _ = s.box(mut w, 0xdb7c20, 0.0,3.059,-6.008, 3.217,0.942,0.179)
+    let _ = s.box(mut w, 0x411228, 0.0,3.059,-5.899, 3.087,0.825,0.087)
+    let _ = s.sign(mut w, "OVERTIME", 0xffcb65, 0.0,3.187,-5.839, 0.283)
+    let _ = s.sign(mut w, "BREWING CO", 0xff663b, 0.0,2.841,-5.839, 0.166)
+    let _ = s.box(mut w, 0x182039, 0.0,1.772,-6.142, 1.503,1.452,0.163)
+    edValve(mut s, mut w, 0.0,1.66,-6.004,1.428)
+    let _ = s.box(mut w, 0x7b1527, 0.0,2.236,-5.955, 1.224,0.329,0.105)
+    let _ = s.sign(mut w, "STOP", 0xffe6ae, 0.0,2.226,-5.877, 0.207)
+}
+
+fn edBrewery(mut s: Stage, mut w: bxr.World) {
+    s.sky(mut w, 0x3a455e,0x8c5941,0x392035)
+    edBrewHall(mut s, mut w)
+    edBottling(mut s, mut w)
+    let finish = edLightFinish(mut w)
+    edHalo(mut s, mut w, finish,0xfc1a0d, 0.0,2.224,-5.798, 1.842,0.663,0.702)
+    for d in [-1.0f32,1.0] {
+        let alarm = s.bulb(mut w, 0xee1005, d * 0.928,2.246,-5.886, 0.212,0.217,0.211)
+        s.animate(w, alarm, 13, 1.0, 3.322, d * 1.571)
+        edHalo(mut s, mut w, finish,0xec0a06, d * 0.928,2.246,-5.834, 0.689,0.612,0.672)
+    }
+    // The flood stops at a drainage grate well behind the player's table.
+    let _ = s.box(mut w, 0x984519, 0.0,0.054,-4.283, 9.258,0.107,5.417)
+    let _ = s.box(mut w, 0x121429, 0.0,0.017,-1.472, 9.377,0.033,0.217)
+    for i in 0..37u64 {
+        let _ = s.box(mut w, 0x475163, (i.to_f32() - 18.0) * 0.249,0.041,-1.474, 0.112,0.021,0.226)
+    }
+    for i in 0..43u64 {
+        let f = i.to_f32()
+        let x = (f - 21.0) * 0.209
+        let z = -2.034 - ((i * 7) % 13).to_f32() * 0.155
+        let diameter = 0.416 + (i % 4).to_f32() * 0.099
+        let ball = s.ball(mut w, if i % 3 == 0 { 0xffd076 } else { 0xffe5ab }, x,0.168,z, diameter,diameter * 0.871,diameter)
+        s.animate(w, ball, 0, 0.049, 1.516, f * 0.78)
+    }
+    for i in 0..18u64 {
+        let x = (i.to_f32() - 8.5) * 0.363
+        let _ = s.ball(mut w, 0xffefbe, x,0.148,-1.896, 0.483,0.357,0.509)
+    }
+    edBarrel(mut s, mut w, 0.212,0.418,-2.765,-1.098)
+    edBarrel(mut s, mut w, -2.929,0.522,-3.461,0.623)
+    let old = s.group(mut w, 1.104,1.543,-2.861)
+    s.tilt(mut w, s.parent, 0.0,0.0,-0.202)
+    s.animate(w, s.parent, 5, 0.093, 1.737, 1.402)
+    edBarrel(mut s, mut w, 0.0,-0.772,0.0,0.0)
+    let _ = s.can(mut w, 0xffc22b, 0.0,-0.367,0.0, 0.789,0.061,0.792)
+    for i in 0..9u64 {
+        let f = i.to_f32()
+        let (sn,cs) = std.f32.sin_cos(f * 0.69813)
+        let _ = s.ball(mut w, 0xffecbc, 0.242 * sn,-0.217,0.242 * cs, 0.287,0.326,0.289)
+    }
+    // The burst of foam carries the lid up and sets it down again.
+    let _ = s.group(mut w, 0.0,0.143,0.0)
+    s.animate(w, s.parent, 0, 0.204, 2.373, 1.263)
+    let _ = s.can(mut w, 0xffda85, 0.0,-0.304,0.0, 0.304,0.822,0.305)
+    for j in 0..15u64 {
+        let f = j.to_f32()
+        let size = 0.211 + (j % 3).to_f32() * 0.044
+        let _ = s.ball(mut w, if j % 2 == 0 { 0xffedaa } else { 0xfff2ce }, std.f32.sin(f * 2.587) * 0.154,0.153 - f * 0.044,std.f32.cos(f * 2.587) * 0.154, size,size,size)
+    }
+    let top = s.can(mut w, 0x914320, 0.0,0.371,0.0, 0.646,0.078,0.642)
+    s.tilt(mut w, top, -0.311,0.0,-0.134)
+    s.parent = old
+    for i in 0..14u64 {
+        let f = i.to_f32()
+        let x = 1.208 + 0.804 * std.f32.sin(f * 2.361)
+        let b = s.group(mut w, x,1.169,-2.82 + 0.331 * std.f32.cos(f))
+        s.animate(w, s.parent, 11, 0.993, -1.314 - (i % 3).to_f32() * 0.331, f * 0.539)
+        let size = 0.049 + (i % 4).to_f32() * 0.027
+        edHoop(mut s, mut w, 0xffbc35, 0.0,0.0,0.0, size,size)
+        let _ = s.bulb(mut w, 0xffebab, -size * 0.284,size * 0.316,0.0, 0.027,0.024,0.023)
+        s.parent = b
+    }
+    edActor(mut s, mut w, -1.167,1.477,-2.746,0.396,EdGuest {
+        style: .Handlebar, face: .Gasp, dress: .Bartender, size: 1.063, lean: -0.117
+        hair: 0x311828, skin: 0xffb77a, nose: 0xed653b, shirt: 0x4e1a36, trim: 0xe31127
+        left: v(-0.509,0.094,0.312), right: v(0.497,0.073,0.274), lprop: .Toast, gaze: 0.017
+    })
+    for i in 0..5u64 {
+        let x = (i.to_f32() - 2.0) * 0.11
+        let _ = s.ball(mut w, 0xfff2bd, -1.164 + x,1.782 - x.abs() * 0.317,-2.746, 0.175,0.156,0.189)
+    }
+}
+
+priv fn edBottling(mut s: Stage, mut w: bxr.World) {
+    let old = edBehind(mut s, mut w, 3.461)
+    let _ = s.box(mut w, 0x56202a, 0.0,2.487,0.096, 3.027,0.701,0.134)
+    let _ = s.sign(mut w, "BOTTLING", 0xffc239, 0.0,2.507,0.19, 0.253)
+    let _ = s.box(mut w, 0x3e7182, 0.0,0.589,0.529, 7.337,1.135,0.908)
+    let _ = s.box(mut w, 0x1b1a2b, 0.0,1.162,0.552, 7.421,0.144,1.026)
+    let _ = s.lamp(mut w, 0xff8015, 0.0,1.057,1.049, 7.438,0.051,0.051)
+    for d in [-1.0f32,1.0] {
+        let _ = s.box(mut w, 0x234357, d * 2.901,1.61,0.418, 1.281,3.215,1.059)
+        let _ = s.box(mut w, 0x091a34, d * 2.901,1.615,0.978, 1.092,0.93,0.095)
+        edGauge(mut s, mut w, d * 2.901,2.509,1.022)
+    }
+    for i in 0..9u64 {
+        let pos = s.group(mut w, 0.0,1.239,0.817)
+        s.animate(w, s.parent, 9, 2.781, 0.923, i.to_f32() * 0.69813)
+        edBottle(mut s, mut w, 0x2e7252,if i % 2 == 0 { 0xffb719 } else { 0xdb2130 },0.0,0.0,0.0,0.522)
+        s.parent = pos
+    }
+    s.parent = old
+}

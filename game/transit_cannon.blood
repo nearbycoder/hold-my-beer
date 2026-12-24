@@ -1,0 +1,200 @@
+/// A big top, a very short fuse and a performer having second thoughts.
+namespace beer
+
+priv fn tr_stuntman(mut s: Stage, mut w: bxr.World) {
+    let muzzle = s.group(mut w, 0.0, 1.498, 0.0)
+    s.animate(w, s.parent, 0, 0.112, 2.169, 0.427)
+    let _ = s.can(mut w, 0xffecd4, 0.0, 0.098, 0.0, 0.601, 0.611, 0.577)
+    let _ = s.can(mut w, 0xe91b39, 0.0, 0.269, 0.0, 0.61, 0.081, 0.586)
+    let helmet = s.group(mut w, 0.0, 0.537, 0.0)
+    // Face the audience even when the gunner changes elevation.
+    w.set_rot(s.parent, math.Quat.from_rotation_x(-1.166).mul(math.Quat.from_rotation_y(-1.012)))
+    let _ = s.ball(mut w, 0xfdf2d2, 0.0, 0.0, 0.0, 0.692, 0.716, 0.673)
+    let _ = s.ball(mut w, 0xea253d, 0.0, 0.0, 0.0, 0.233, 0.737, 0.698)
+    let _ = s.ball(mut w, 0x242243, 0.0, -0.014, 0.198, 0.644, 0.561, 0.432)
+    let _ = s.ball(mut w, 0xf0975f, 0.0, -0.022, 0.243, 0.563, 0.484, 0.391)
+    let _ = s.ball(mut w, 0x63233d, 0.0, -0.142, 0.413, 0.167, 0.135, 0.048)
+    let _ = s.ball(mut w, 0xe07343, 0.0, -0.043, 0.432, 0.112, 0.081, 0.085)
+    for d in [-1.0f32, 1.0] {
+        let _ = s.ball(mut w, 0x25518a, d * 0.319, 0.0, 0.057, 0.111, 0.256, 0.24)
+        let _ = s.ball(mut w, 0xfff2dd, d * 0.115, 0.055, 0.409, 0.203, 0.208, 0.108)
+        let _ = s.ball(mut w, 0x1a1631, d * 0.088, 0.049, 0.459, 0.073, 0.087, 0.046)
+        tr_rim(mut s, mut w, 0xdca12f, 0.116 * d, 0.058, 0.439, 0.223, 0.344, 0.222)
+        let brow = s.box(mut w, 0x51242b, 0.115 * d, 0.164, 0.396, 0.152, 0.035, 0.042)
+        s.tilt(mut w, brow, 0.0, 0.0, -0.213 * d)
+    }
+    let _ = s.ball(mut w, 0x1b4384, 0.0, 0.319, -0.064, 0.134, 0.164, 0.538)
+    tr_star(mut s, mut w, 0xffb825, 0.0, 0.269, 0.259, 0.096)
+    let elbow = s.group(mut w, 0.0, -0.205, 0.0)
+    s.animate(w, s.parent, 5, 0.174, 4.145, 0.08)
+    tr_rod(mut s, mut w, 0xe52e36, v(0.0, 0.0, 0.0), v(0.345, -0.224, 0.179), 0.152)
+    tr_rod(mut s, mut w, 0xf9e6b4, v(0.345, -0.224, 0.179), v(0.502, 0.066, 0.209), 0.128)
+    let _ = s.ball(mut w, 0xd62335, 0.539, 0.124, 0.229, 0.181, 0.191, 0.157)
+    let _ = s.ball(mut w, 0xd62335, 0.494, 0.232, 0.235, 0.074, 0.177, 0.079)
+    s.parent = elbow
+    s.parent = helmet
+    s.parent = muzzle
+}
+
+priv fn tr_launcher(mut s: Stage, mut w: bxr.World) {
+    let centre = s.group(mut w, -0.141, 1.031, -4.546)
+    s.tilt(mut w, s.parent, 1.166, 1.012, 0.0)
+    s.animate(w, s.parent, 3, 0.072, 1.135, 0.728)
+    let barrel = tr_mesh(mut w, "beer.transit.cannon", || {
+        bxr.geo.lathe([math.Vec2.new(0.0, -1.097), math.Vec2.new(0.364, -1.025),
+            math.Vec2.new(0.533, -0.869), math.Vec2.new(0.614, -0.593), math.Vec2.new(0.565, -0.216),
+            math.Vec2.new(0.485, 0.967), math.Vec2.new(0.598, 1.284), math.Vec2.new(0.598, 1.48),
+            math.Vec2.new(0.41, 1.48), math.Vec2.new(0.41, 0.568), math.Vec2.new(0.0, 0.568)], 32)
+    })
+    let _ = s.part(mut w, barrel, s.paint, 0x233d83, math.Vec3.ZERO, math.Vec3.ONE)
+    let _ = s.can(mut w, 0xf13a34, 0.0, -0.604, 0.0, 1.248, 0.211, 1.248)
+    let _ = s.can(mut w, 0xf5ab2b, 0.0, -0.417, 0.0, 1.225, 0.111, 1.225)
+    let _ = s.can(mut w, 0xf2dcb5, 0.0, 0.135, 0.0, 1.113, 0.218, 1.113)
+    let _ = s.can(mut w, 0xef2938, 0.0, 0.151, 0.0, 1.124, 0.118, 1.124)
+    let _ = s.ring(mut w, 0xffae1e, 0.0, 0.996, 0.0, 1.117, 1.228, 1.117)
+    let _ = s.ring(mut w, 0xe1293e, 0.0, 1.354, 0.0, 1.308, 2.739, 1.308)
+    let _ = s.ring(mut w, 0xffbd26, 0.0, 1.473, 0.0, 1.291, 1.664, 1.291)
+    let _ = s.can(mut w, 0x1c1733, 0.0, 1.178, 0.0, 0.821, 0.062, 0.821)
+    for i in 0..7u64 {
+        let a = i.to_f32() * std.f32.TAU / 7.0 - 1.004
+        let (sn, cs) = std.f32.sin_cos(a)
+        let badge = s.group(mut w, 0.519 * sn, 0.612, 0.519 * cs)
+        s.tilt(mut w, s.parent, 0.0, a, 0.0)
+        tr_star(mut s, mut w, 0xffd246, 0.0, 0.0, 0.0, 0.214)
+        s.parent = badge
+        let _ = s.ball(mut w, 0xffc543, 0.633 * sn, -0.609, 0.633 * cs, 0.063, 0.073, 0.063)
+    }
+    tr_stuntman(mut s, mut w)
+    s.parent = centre
+    let _ = tr_soft(s, mut w, 0x792539, -0.186, 0.409, -4.607, 1.976, 0.308, 1.016)
+    for d in [-1.0f32, 1.0] {
+        let x = -0.152 - 0.45 * d
+        let z = -4.556 + 0.627 * d
+        let wheel = s.group(mut w, x, 0.637, z)
+        s.tilt(mut w, s.parent, 0.0, -0.559, 0.0)
+        tr_rim(mut s, mut w, 0xae1e32, 0.0, 0.0, 0.0, 1.274, 2.275, 1.274)
+        tr_rim(mut s, mut w, 0xffb22c, 0.0, 0.0, d * 0.092, 1.141, 0.591, 1.141)
+        for k in 0..6u64 {
+            let spoke = s.box(mut w, 0xda3934, 0.0, 0.0, 0.0, 0.084, 1.128, 0.105)
+            s.tilt(mut w, spoke, 0.0, 0.0, k.to_f32() * std.f32.PI / 6.0)
+        }
+        tr_disk(mut s, mut w, 0xffb829, 0.0, 0.0, 0.0, 0.352, 0.293, 0.352)
+        tr_disk(mut s, mut w, 0x2b4583, 0.0, 0.0, 0.156, 0.199, 0.052, 0.199)
+        s.parent = wheel
+    }
+}
+
+priv fn tr_ringmaster(mut s: Stage, mut w: bxr.World) {
+    let ring = s.group(mut w, -2.015, 0.0, -3.932)
+    s.tilt(mut w, s.parent, 0.0, 0.535, 0.0)
+    for d in [-1.0f32, 1.0] {
+        tr_rod(mut s, mut w, 0x1e2241, v(0.117 * d, 0.751, 0.0), v(0.155 * d, 0.11, 0.0), 0.194)
+        let _ = s.ball(mut w, 0x181a33, d * 0.149, 0.099, 0.061, 0.226, 0.195, 0.389)
+    }
+    let _ = s.ball(mut w, 0xd01f37, 0.0, 1.026, 0.0, 0.643, 0.923, 0.459)
+    tr_spike(mut s, mut w, 0xfff0cb, v(0.0, 1.339, 0.152), v(0.0, 0.836, 0.241), 0.272)
+    let _ = s.can(mut w, 0x271935, 0.0, 0.839, 0.0, 0.623, 0.077, 0.426)
+    let _ = s.ball(mut w, 0xd5834b, 0.0, 1.571, 0.0, 0.522, 0.547, 0.498)
+    let _ = s.ball(mut w, 0xf6a15d, 0.0, 1.548, 0.246, 0.122, 0.122, 0.121)
+    for d in [-1.0f32, 1.0] {
+        let _ = s.ball(mut w, 0xffbf29, d * 0.264, 1.241, 0.0, 0.232, 0.098, 0.327)
+        let _ = s.ball(mut w, 0x182039, d * 0.103, 1.627, 0.227, 0.047, 0.079, 0.044)
+        let stache = s.ball(mut w, 0x361b2c, 0.127 * d, 1.489, 0.247, 0.287, 0.111, 0.084)
+        s.tilt(mut w, stache, 0.0, 0.0, d * 0.261)
+        let _ = s.ball(mut w, 0x261a35, d * 0.067, 1.318, 0.217, 0.131, 0.096, 0.043)
+        for i in 0..3u64 {
+            let _ = s.ball(mut w, 0xffbe28, d * 0.147, 0.951 + i.to_f32() * 0.097, 0.201, 0.048, 0.046, 0.046)
+        }
+    }
+    let _ = s.can(mut w, 0x10203c, 0.0, 1.801, 0.0, 0.763, 0.054, 0.676)
+    let _ = s.can(mut w, 0x1e203d, 0.0, 1.963, 0.0, 0.486, 0.298, 0.459)
+    let _ = s.can(mut w, 0xd52a41, 0.0, 1.883, 0.0, 0.497, 0.097, 0.469)
+    let _ = s.box(mut w, 0xffb31c, 0.0, 1.882, 0.232, 0.108, 0.109, 0.04)
+    let arm = s.group(mut w, -0.23, 1.188, 0.0)
+    s.animate(w, s.parent, 5, 0.202, 2.138, 0.0)
+    tr_rod(mut s, mut w, 0xde2937, v(0.0, 0.0, 0.0), v(-0.271, 0.311, 0.042), 0.163)
+    let _ = s.ball(mut w, 0xffefcb, -0.288, 0.324, 0.064, 0.164, 0.187, 0.196)
+    tr_rod(mut s, mut w, 0x291d3d, v(-0.26, 0.277, 0.074), v(-0.481, 0.849, 0.061), 0.039)
+    let _ = s.ball(mut w, 0xffc137, -0.481, 0.849, 0.061, 0.095, 0.095, 0.096)
+    s.parent = arm
+    tr_rod(mut s, mut w, 0xe33037, v(0.212, 1.171, 0.0), v(0.368, 0.886, 0.341), 0.139)
+    let _ = tr_soft(s, mut w, 0xae2035, 0.379, 0.339, 0.424, 0.585, 0.678, 0.469)
+    let _ = s.box(mut w, 0xf9b126, 0.379, 0.365, 0.663, 0.522, 0.184, 0.062)
+    let _ = s.sign(mut w, "PLAN B", 0x451c2d, 0.379, 0.371, 0.701, 0.072)
+    let push = s.group(mut w, 0.381, 0.883, 0.464)
+    s.animate(w, s.parent, 0, 0.053, 2.161, 0.437)
+    let _ = s.can(mut w, 0x7c8090, 0.0, -0.136, 0.0, 0.069, 0.331, 0.069)
+    let _ = s.box(mut w, 0x3e2632, 0.0, 0.0, 0.0, 0.465, 0.069, 0.077)
+    let _ = s.ball(mut w, 0xffe7cb, 0.0, 0.066, 0.0, 0.192, 0.169, 0.198)
+    s.parent = push
+    s.parent = ring
+}
+
+priv fn tr_big_top(mut s: Stage, mut w: bxr.World) {
+    let roof = tr_mesh(mut w, "beer.transit.canopy", || {
+        bxr.geo.extrude([math.Vec2.new(-1.169, 0.0), math.Vec2.new(1.169, 0.0), math.Vec2.new(0.0, 9.415)], 0.058)
+    })
+    let _ = s.can(mut w, 0x7b3028, 0.0, -0.14, -1.148, 18.01, 0.246, 18.01)
+    let _ = s.can(mut w, 0xe38536, 0.0, -0.009, -4.524, 8.216, 0.024, 6.278)
+    let _ = s.ring(mut w, 0xd9273e, 0.0, 0.016, -4.524, 8.227, 0.328, 6.28)
+    let _ = s.ring(mut w, 0xffbc36, 0.0, 0.023, -4.524, 7.286, 0.327, 5.546)
+    for i in 0..24u64 {
+        let sector = s.group(mut w, 0.0, 0.0, -1.148)
+        s.tilt(mut w, s.parent, 0.0, i.to_f32() * std.f32.TAU / 24.0, 0.0)
+        let shade = if i % 2 == 0 { 0xcf173au32 } else { 0xf8c77b }
+        let canopy = s.part(mut w, roof, s.paint, shade, v(0.0, 4.281, -8.776), math.Vec3.ONE)
+        s.tilt(mut w, canopy, 1.205, 0.0, 0.0)
+        let _ = s.box(mut w, if i % 2 == 0 { 0x511838 } else { 0x8c1d38 }, 0.0, 2.145, -8.789, 2.337, 4.293, 0.124)
+        let _ = s.ball(mut w, shade, 0.0, 4.049, -8.67, 2.485, 1.265, 0.443)
+        let _ = s.can(mut w, 0xd4983b, -1.155, 2.146, -8.668, 0.11, 4.323, 0.11)
+        let _ = s.bulb(mut w, 0xffc94f, -1.151, 3.672, -8.557, 0.171, 0.184, 0.171)
+        s.parent = sector
+    }
+    for d in [-1.0f32, 1.0] {
+        let bank = s.group(mut w, 4.313 * d, 0.0, -7.113)
+        s.tilt(mut w, s.parent, 0.0, -d * 0.591, 0.0)
+        tr_gallery(mut s, mut w, 0.0, 1.008, 0.0, 9, false)
+        tr_gallery(mut s, mut w, 0.0, 1.681, -0.629, 8, false)
+        s.parent = bank
+    }
+    let _ = tr_soft(s, mut w, 0xf5a722, 0.0, 3.524, -9.189, 6.339, 1.154, 0.351)
+    let _ = tr_soft(s, mut w, 0x243368, 0.0, 3.524, -8.981, 6.132, 0.986, 0.173)
+    let _ = s.sign(mut w, "THE HUMAN FIZZ", 0xffdf85, 0.0, 3.535, -8.884, 0.321)
+    for d in [-1.0f32, 1.0] {
+        tr_star(mut s, mut w, 0xffc439, d * 2.657, 3.516, -8.795, 0.319)
+        for i in 0..17u64 {
+            let _ = s.bulb(mut w, if i % 2 == 0 { 0xffce3e } else { 0xff4647 }, -2.419 + i.to_f32() * 0.303, 3.517 + 0.422 * d, -8.879, 0.087, 0.087, 0.074)
+        }
+    }
+}
+
+fn tr_cannon(mut s: Stage, mut w: bxr.World) {
+    s.sky(mut w, 0x24205a, 0x7f2137, 0x7f3527)
+    tr_big_top(mut s, mut w)
+    tr_launcher(mut s, mut w)
+    tr_ringmaster(mut s, mut w)
+    tr_rod(mut s, mut w, 0x2c1726, v(-1.447, 0.327, -3.837), v(-1.276, 0.114, -4.486), 0.056)
+    tr_rod(mut s, mut w, 0x2c1726, v(-1.276, 0.114, -4.486), v(-0.935, 0.672, -5.023), 0.056)
+    let spark = s.bulb(mut w, 0xff9827, -1.23, 0.189, -4.56, 0.122, 0.112, 0.121)
+    s.animate(w, spark, 13, 1.0, 7.65, 0.1)
+    let _ = s.can(mut w, 0x292041, 3.451, 0.452, -5.612, 0.136, 0.91, 0.136)
+    let _ = s.can(mut w, 0x8d1737, 3.451, 0.062, -5.612, 1.204, 0.127, 1.204)
+    tr_rim(mut s, mut w, 0xff7b1d, 3.451, 1.85, -5.612, 2.387, 2.52, 2.387)
+    for i in 0..18u64 {
+        let a = i.to_f32() * std.f32.TAU / 18.0
+        let (sn, cs) = std.f32.sin_cos(a)
+        let joint = s.group(mut w, 3.451 + sn * 1.086, 1.85 + cs * 1.086, -5.612)
+        s.animate(w, s.parent, 5, 0.257, 4.876, a * 4.321)
+        let _ = s.cone(mut w, 0xf33629, 0.0, 0.164, 0.0, 0.191, 0.48 + 0.107 * std.f32.sin(a * 4.0), 0.189)
+        let _ = s.bulb(mut w, 0xffb322, 0.0, 0.078, 0.094, 0.142, 0.254, 0.14)
+        s.parent = joint
+    }
+    let colors = [0x17bfdcu32, 0xffc42b, 0xff4646, 0x58d881, 0xffdfc6]
+    for i in 0..34u64 {
+        let k = i.to_f32()
+        let x = 4.186 * std.f32.sin(k * 4.292)
+        let scrap = s.box(mut w, colors[i % 5], x, 2.483, -4.496 + 1.744 * std.f32.cos(k * 1.155), 0.084, 0.133, 0.018)
+        s.tilt(mut w, scrap, k * 0.597, 0.411, k * 1.191)
+        s.animate(w, scrap, 11, 2.421, 0.982 + 0.156 * std.f32.cos(k), k * 2.13)
+    }
+}

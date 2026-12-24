@@ -1,0 +1,97 @@
+/// Moulds for foreground pieces. Worlds retain their named meshes when a
+/// level is cleared, so a second throw uses the same geometry as the first.
+namespace beer
+
+fn prMesh(mut w: bxr.World, name: str, build: || -> bxr.geo.Mesh) -> bxr.MeshId {
+    if w.find_mesh(name) is .Some(id) { return id }
+    let id = w.mesh(build())
+    w.name_mesh(id, name)
+    id
+}
+
+fn prSoft(s: Stage, mut w: bxr.World, color: u32, x: f32, y: f32, z: f32, dx: f32, dy: f32, dz: f32) -> bxr.Entity {
+    let mesh = prMesh(mut w, "beer.prop.shell", || bxr.geo.rounded_box(math.Vec3.ONE, 0.19, 1))
+    s.part(mut w, mesh, s.paint, color, v(x,y,z), v(dx,dy,dz))
+}
+
+fn prPillow(s: Stage, mut w: bxr.World, color: u32, at: math.Vec3, size: math.Vec3) {
+    let mould = prMesh(mut w, "beer.prop.pillow", || bxr.geo.rounded_box(math.Vec3.ONE,0.34,2))
+    let _ = s.part(mut w, mould, s.paint, color, at,size)
+}
+
+// Tiny details share a lighter sphere. Keep the denser stage mesh for the
+// outer silhouettes and the round surfaces held up close.
+fn prBead(s: Stage, mut w: bxr.World, color: u32, at: math.Vec3, size: math.Vec3, lit: bool = false) -> bxr.Entity {
+    let mesh = prMesh(mut w, "beer.prop.bead", || bxr.geo.sphere(0.5,8,6))
+    let mat = if lit { s.neon } else { s.paint }
+    s.part(mut w, mesh, mat, color, at,size)
+}
+
+fn prStar(s: Stage, mut w: bxr.World, color: u32, at: math.Vec3, width: f32) -> bxr.Entity {
+    let mesh = prMesh(mut w, "beer.prop.star", || {
+        let points: Vec<math.Vec2> = []
+        for i in 0..10u64 {
+            let (sn, cs) = std.f32.sin_cos(i.to_f32() * std.f32.PI * 0.2)
+            let r: f32 = if i % 2 == 0 { 0.5 } else { 0.239 }
+            points.push(math.Vec2.new(sn * r, cs * r))
+        }
+        bxr.geo.extrude(points, 0.12)
+    })
+    s.part(mut w, mesh, s.paint, color, at, math.Vec3.splat(width))
+}
+
+fn prDisc(s: Stage, mut w: bxr.World, color: u32, x: f32, y: f32, z: f32, diameter: f32, depth: f32) {
+    let disc = s.can(mut w, color, x,y,z, diameter,depth,diameter)
+    s.tilt(mut w, disc, std.f32.HALF_PI,0.0,0.0)
+}
+
+fn prRod(s: Stage, mut w: bxr.World, color: u32, a: math.Vec3, b: math.Vec3, diameter: f32) {
+    let d = b.sub(a)
+    let rod = s.part(mut w, s.drum, s.paint, color, a.lerp(b, 0.5), v(diameter,d.length(),diameter))
+    w.set_rot(rod, math.Quat.from_rotation_arc(math.Vec3.Y, d.normalize_or_zero()))
+}
+
+fn prOval(s: Stage, mut w: bxr.World, color: u32, x: f32, y: f32, z: f32, dx: f32, dy: f32, dz: f32, roll: f32) {
+    let oval = s.ball(mut w, color, x,y,z, dx,dy,dz)
+    s.tilt(mut w, oval, 0.0,0.0,roll)
+}
+
+fn prEye(s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, size: f32) {
+    let _ = prBead(s, mut w, 0x24162c, v(x,y,z), v(size,size * 1.22,size * 0.73))
+    let _ = prBead(s, mut w, 0xfffdf2, v(x - size * 0.14,y + size * 0.19,z + size * 0.31), v(size * 0.32,size * 0.32,size * 0.21),true)
+}
+
+/// One rigid obstacle. Its origin is also the centre of its flight path.
+fn make_prop(mut s: Stage, mut w: bxr.World, kind: u32) -> bxr.Entity {
+    let old = s.group(mut w, 0.0,0.0,0.0)
+    let root = s.parent
+    match kind {
+        0 => prPretzel(s, mut w)
+        1 => prDuck(s, mut w)
+        2 => prTomato(s, mut w)
+        3 => prChicken(s, mut w)
+        4 => prCase(s, mut w)
+        5 => prBouquet(s, mut w)
+        6 => prCake(s, mut w)
+        7 => prToaster(s, mut w)
+        8 => prBowling(s, mut w)
+        9 => prBoot(s, mut w)
+        10 => prWrench(s, mut w)
+        11 => prSaucer(s, mut w)
+        12 => prChair(s, mut w)
+        13 => prFish(s, mut w)
+        14 => prSkull(s, mut w)
+        15 => prAsteroid(s, mut w)
+        16 => prDino(s, mut w)
+        17 => prMeteor(s, mut w)
+        18 => prIce(s, mut w)
+        19 => prParcel(s, mut w)
+        20 => prBeachBall(mut s, mut w)
+        21 => prBee(s, mut w)
+        22 => prCone(s, mut w)
+        23 => prClock(s, mut w)
+        _ => prPretzel(s, mut w)
+    }
+    s.parent = old
+    root
+}

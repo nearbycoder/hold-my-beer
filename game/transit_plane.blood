@@ -1,0 +1,243 @@
+/// A row of real openings in a curved cabin wall. The turbine and the
+/// cloud banks can be seen through different windows as the player turns.
+namespace beer
+
+priv fn tr_window(mut s: Stage, mut w: bxr.World, x: f32) {
+    // Leave an ellipse in the wall. Narrow strips at the corners sit behind
+    // the two reveals, keeping the actual view open all the way through.
+    for i in 0..14u64 {
+        let a = (i.to_f32() - 6.5) / 7.0
+        let h = 0.684 * std.f32.sqrt(1.0 - a * a)
+        for d in [-1.0f32, 1.0] {
+            let _ = s.box(mut w, 0xefd9be, x + 0.602 * a, 1.56 + d * (0.411 + h * 0.5), -4.474,
+                0.086, 0.822 - h, 0.102)
+        }
+    }
+    tr_rim(mut s, mut w, 0xffffff, x, 1.56, -4.397, 1.4, 1.52, 1.606)
+    tr_rim(mut s, mut w, 0x62718c, x, 1.56, -4.43, 1.232, 1.24, 1.414)
+    let _ = s.box(mut w, 0xb2bfd3, x, 2.219, -4.298, 0.445, 0.102, 0.074)
+    let _ = s.box(mut w, 0x647086, x, 2.226, -4.251, 0.232, 0.038, 0.027)
+}
+
+priv fn tr_flight(mut s: Stage, mut w: bxr.World) {
+    let _ = s.bulb(mut w, 0xffcb72, 5.77, 3.66, -19.2, 3.61, 3.61, 0.87)
+    for i in 0..13u64 {
+        let k = i.to_f32()
+        let bank = s.group(mut w, 0.0, -1.56 + 2.41 * std.f32.sin(k * 4.55), -9.8 - 2.24 * (i % 4).to_f32())
+        tr_cloud(mut s, mut w, 0.0, 0.0, 0.0, 1.86 + std.f32.cos(k * 1.7) * 0.64, 0x97c8e6, 0xfff0e2)
+        s.animate(w, s.parent, 9, 19.0, 0.211 + 0.07 * (i % 3).to_f32(), k * 2.141)
+        s.parent = bank
+    }
+    // Foreshortened port wing. The tip flexes independently of the cabin.
+    let flex = s.group(mut w, -1.916, 0.844, -5.374)
+    s.animate(w, s.parent, 5, 0.058, 2.7, 0.2)
+    let panel = s.box(mut w, 0xc9d7e4, 2.175, 0.524, -1.88, 6.76, 0.174, 1.376)
+    s.tilt(mut w, panel, 0.0, 0.702, 0.165)
+    tr_rod(mut s, mut w, 0x6a87a7, v(-0.27, -0.023, -0.15), v(5.129, 1.072, -3.566), 0.122)
+    tr_beam(mut s, mut w, 0xe22837, v(4.864, 1.06, -3.834), v(5.465, 2.267, -4.133), 0.41)
+    tr_beam(mut s, mut w, 0xffc438, v(5.352, 1.993, -4.085), v(5.47, 2.253, -4.141), 0.416)
+    let tip = s.bulb(mut w, 0xf12d24, 5.451, 2.359, -4.14, 0.19, 0.184, 0.184)
+    s.animate(w, tip, 13, 1.0, 3.6, 0.0)
+    let _ = s.box(mut w, 0x8ca4c7, 1.86, 0.376, -1.586, 0.31, 0.658, 0.628)
+    let engine = s.group(mut w, 1.86, 0.188, -1.29)
+    s.tilt(mut w, s.parent, -0.075, 0.22, 0.0)
+    tr_disk(mut s, mut w, 0xd32336, 0.0, 0.0, -0.173, 1.162, 1.59, 1.162)
+    tr_disk(mut s, mut w, 0xfb9c35, 0.0, 0.0, 0.414, 1.176, 0.082, 1.176)
+    tr_disk(mut s, mut w, 0x182a4c, 0.0, 0.0, 0.622, 1.109, 0.113, 1.109)
+    tr_rim(mut s, mut w, 0xcbd6e2, 0.0, 0.0, 0.692, 1.213, 1.89, 1.213)
+    let rotor = s.group(mut w, 0.0, 0.0, 0.69)
+    s.animate(w, s.parent, 8, 1.0, -3.262, 0.0)
+    for i in 0..12u64 {
+        let a = i.to_f32() * std.f32.TAU / 12.0
+        let (sn, cs) = std.f32.sin_cos(a)
+        let blade = s.box(mut w, 0x637d98, 0.298 * sn, 0.298 * cs, 0.012, 0.094, 0.385, 0.048)
+        s.tilt(mut w, blade, 0.0, 0.0, -a - 0.244)
+    }
+    let _ = s.ball(mut w, 0xe7e7da, 0.0, 0.0, 0.064, 0.322, 0.322, 0.41)
+    s.parent = rotor
+    s.parent = engine
+    s.parent = flex
+}
+
+priv fn tr_cabin(mut s: Stage, mut w: bxr.World) {
+    let _ = s.box(mut w, 0x1e335a, 0.0, -0.07, -0.43, 9.66, 0.14, 8.52)
+    let _ = s.box(mut w, 0x506594, 0.0, 0.007, -0.604, 1.54, 0.012, 7.55)
+    let _ = s.box(mut w, 0x8e9ab1, 0.0, 0.369, -4.46, 9.713, 0.74, 0.2)
+    let _ = s.box(mut w, 0xf3dbc3, 0.0, 2.566, -4.451, 9.713, 0.389, 0.2)
+    let _ = s.box(mut w, 0x254780, 0.0, 0.663, -4.362, 9.713, 0.152, 0.15)
+    let _ = s.box(mut w, 0xd9bdac, 0.0, 0.786, -4.313, 9.713, 0.083, 0.246)
+    for i in 0..5u64 { tr_window(mut s, mut w, (i.to_f32() - 2.0) * 1.73) }
+    for i in 0..6u64 {
+        let x = (i.to_f32() - 2.5) * 1.73
+        let _ = s.box(mut w, 0xefd9be, x, 1.56, -4.474, 0.526, 1.644, 0.102)
+        let _ = s.box(mut w, 0xc6a999, x, 1.565, -4.41, 0.015, 1.54, 0.029)
+        let _ = s.box(mut w, 0x293d66, x, 2.252, -4.395, 0.264, 0.164, 0.04)
+        let _ = s.sign(mut w, if i % 2 == 0 { "12" } else { "13" }, 0xffdd83, x, 2.256, -4.369, 0.093)
+    }
+    let _ = s.box(mut w, 0xf5ddcc, 0.0, 2.93, -0.219, 9.734, 0.17, 7.225)
+    let _ = s.box(mut w, 0xd4c0b1, 0.0, 1.408, 3.459, 9.71, 2.826, 0.178)
+    for d in [-1.0f32, 1.0] {
+        let _ = s.box(mut w, 0xefe2cf, 4.694 * d, 1.38, -0.499, 0.23, 2.82, 7.96)
+        let _ = s.lamp(mut w, 0xffb942, 0.745 * d, 0.022, -0.698, 0.039, 0.015, 7.448)
+        let _ = s.box(mut w, 0x275580, 4.556 * d, 1.851, -0.496, 0.056, 0.31, 7.73)
+        let _ = s.box(mut w, 0x193a62, 4.47 * d, 1.136, 0.013, 0.133, 2.271, 1.331)
+        let _ = s.lamp(mut w, 0xc0eeff, 4.402 * d, 2.233, 0.012, 0.024, 0.077, 1.097)
+    }
+    // Separate locker doors, latch pulls and underslung strip lights.
+    let _ = s.box(mut w, 0x5b6284, 0.0, 2.691, -3.638, 9.36, 0.511, 1.596)
+    let _ = s.lamp(mut w, 0xffde9c, 0.0, 2.409, -4.219, 9.14, 0.061, 0.121)
+    for i in 0..7u64 {
+        let x = (i.to_f32() - 3.0) * 1.312
+        let door = tr_soft(s, mut w, 0xf4e6d2, x, 2.67, -2.855, 1.294, 0.509, 0.177)
+        s.tilt(mut w, door, -0.226, 0.0, 0.0)
+        let _ = s.box(mut w, 0x607597, x, 2.564, -2.716, 0.314, 0.085, 0.054)
+        let _ = s.box(mut w, 0xb6c5d3, x, 2.572, -2.676, 0.255, 0.031, 0.027)
+    }
+}
+
+priv fn tr_seat(mut s: Stage, mut w: bxr.World, x: f32, z: f32, yaw: f32, occupied: bool) {
+    let owner = s.group(mut w, x, 0.0, z)
+    s.tilt(mut w, s.parent, 0.0, yaw, 0.0)
+    let _ = s.box(mut w, 0x132c53, 0.0, 0.252, -0.03, 0.641, 0.5, 0.617)
+    let _ = tr_soft(s, mut w, 0x214e8e, 0.0, 0.51, 0.016, 0.841, 0.2, 0.782)
+    let _ = s.ball(mut w, 0x3d709f, 0.0, 0.587, 0.047, 0.864, 0.112, 0.842)
+    let back = tr_soft(s, mut w, 0x214e8e, 0.0, 1.047, -0.328, 0.824, 1.188, 0.208)
+    s.tilt(mut w, back, -0.112, 0.0, 0.0)
+    let _ = s.ball(mut w, 0x163672, 0.0, 1.562, -0.327, 0.902, 0.565, 0.313)
+    let _ = s.box(mut w, 0xeee5cb, 0.0, 1.671, -0.193, 0.506, 0.246, 0.056)
+    let _ = s.box(mut w, 0xe3323a, 0.0, 1.604, -0.159, 0.505, 0.03, 0.015)
+    for d in [-1.0f32, 1.0] {
+        let _ = s.box(mut w, 0xb1bcca, d * 0.42, 0.656, 0.036, 0.098, 0.39, 0.534)
+        let _ = s.box(mut w, 0x233454, d * 0.42, 0.846, 0.053, 0.142, 0.085, 0.674)
+        let _ = s.lamp(mut w, 0xff9328, d * 0.423, 0.857, 0.395, 0.065, 0.033, 0.012)
+    }
+    if occupied {
+        let _ = s.ball(mut w, 0xec753a, 0.0, 0.998, -0.01, 0.686, 0.88, 0.491)
+        let _ = s.ball(mut w, 0x182849, 0.0, 0.718, 0.101, 0.647, 0.237, 0.429)
+        for d in [-1.0f32, 1.0] {
+            let _ = s.ball(mut w, 0x273b67, d * 0.166, 0.697, 0.266, 0.273, 0.273, 0.593)
+            tr_rod(mut s, mut w, 0x273b67, v(d * 0.177, 0.69, 0.465), v(d * 0.158, 0.182, 0.393), 0.211)
+            let _ = s.ball(mut w, 0xebeff2, d * 0.162, 0.113, 0.482, 0.259, 0.197, 0.433)
+            tr_rod(mut s, mut w, 0xffcb46, v(d * 0.124, 1.343, 0.041), v(d * 0.16, 0.956, 0.188), 0.213)
+            tr_rod(mut s, mut w, 0xee7036, v(d * 0.263, 1.235, 0.012), v(d * 0.352, 0.936, 0.162), 0.17)
+            tr_rod(mut s, mut w, 0xe6956a, v(d * 0.352, 0.936, 0.162), v(d * 0.423, 0.94, 0.345), 0.118)
+            let _ = s.ball(mut w, 0xffbd82, d * 0.424, 0.902, 0.336, 0.181, 0.154, 0.172)
+            for i in 0..3u64 {
+                let _ = s.ball(mut w, 0xf0a56d, d * (0.379 + i.to_f32() * 0.044), 0.869, 0.402, 0.046, 0.114, 0.056)
+            }
+        }
+        let _ = s.box(mut w, 0x282036, 0.0, 0.899, 0.261, 0.589, 0.09, 0.063)
+        let _ = s.box(mut w, 0xcbd0d9, 0.0, 0.899, 0.299, 0.138, 0.121, 0.064)
+        let shake = s.group(mut w, 0.0, 1.298, 0.058)
+        s.animate(w, s.parent, 5, 0.108, 5.75, 0.0)
+        let _ = s.ball(mut w, 0xffb17a, 0.0, 0.229, 0.0, 0.537, 0.589, 0.487)
+        let _ = s.ball(mut w, 0x562539, 0.0, 0.121, 0.227, 0.162, 0.154, 0.048)
+        let _ = s.ball(mut w, 0xff6a63, 0.0, 0.081, 0.246, 0.092, 0.053, 0.023)
+        let _ = s.ball(mut w, 0xee965c, 0.0, 0.205, 0.244, 0.082, 0.076, 0.065)
+        for d in [-1.0f32, 1.0] {
+            let _ = s.ball(mut w, 0xfff5d7, d * 0.102, 0.286, 0.203, 0.172, 0.189, 0.107)
+            let _ = s.ball(mut w, 0x1f243b, d * 0.081, 0.306, 0.254, 0.065, 0.095, 0.039)
+            let brow = s.box(mut w, 0x732b24, d * 0.124, 0.403, 0.199, 0.165, 0.036, 0.047)
+            s.tilt(mut w, brow, 0.0, 0.0, -d * 0.339)
+            let _ = s.ball(mut w, 0x84301e, d * 0.237, 0.307, -0.035, 0.133, 0.277, 0.29)
+        }
+        for i in 0..4u64 {
+            let k = i.to_f32()
+            tr_spike(mut s, mut w, 0x803221, v(0.066 * k - 0.114, 0.457, -0.01), v(0.093 * k - 0.168, 0.651 + 0.041 * std.f32.sin(k * 2.4), -0.022), 0.102)
+        }
+        s.parent = shake
+    }
+    s.parent = owner
+}
+
+priv fn tr_service(mut s: Stage, mut w: bxr.World) {
+    let crew = s.group(mut w, -1.386, 0.0, -3.222)
+    s.tilt(mut w, s.parent, 0.0, 0.24, 0.0)
+    let _ = s.ball(mut w, 0xd12647, 0.0, 0.837, 0.0, 0.56, 0.633, 0.434)
+    let _ = s.ball(mut w, 0xbe1736, 0.0, 1.203, 0.0, 0.551, 0.736, 0.422)
+    let _ = s.can(mut w, 0x3a1c3b, 0.0, 1.021, 0.0, 0.544, 0.079, 0.415)
+    let _ = s.ball(mut w, 0xaa5b3e, 0.0, 1.667, 0.0, 0.467, 0.524, 0.429)
+    let _ = s.ball(mut w, 0x311d33, 0.0, 1.723, -0.061, 0.526, 0.541, 0.395)
+    let _ = s.ball(mut w, 0x311d33, -0.229, 1.754, -0.113, 0.243, 0.25, 0.221)
+    let _ = s.ball(mut w, 0x4a2431, -0.124, 1.831, 0.101, 0.279, 0.133, 0.166)
+    for d in [-1.0f32, 1.0] {
+        let _ = s.ball(mut w, 0x261e38, d * 0.094, 1.687, 0.196, 0.047, 0.071, 0.031)
+        let _ = s.ball(mut w, 0xffc442, 0.221 * d, 1.57, 0.037, 0.063, 0.083, 0.072)
+        let brow = s.box(mut w, 0x342031, d * 0.103, 1.757, 0.179, 0.092, 0.022, 0.025)
+        s.tilt(mut w, brow, 0.0, 0.0, d * 0.14)
+    }
+    let _ = s.ball(mut w, 0xffe6c3, 0.0, 1.588, 0.199, 0.122, 0.047, 0.021)
+    let cap = s.group(mut w, 0.081, 1.946, 0.027)
+    s.tilt(mut w, s.parent, 0.0, 0.0, -0.248)
+    let _ = s.can(mut w, 0xd92442, 0.0, 0.0, 0.0, 0.397, 0.164, 0.384)
+    let _ = s.can(mut w, 0xffaf30, 0.0, -0.048, 0.0, 0.402, 0.025, 0.389)
+    tr_star(mut s, mut w, 0xffbe41, 0.0, 0.01, 0.195, 0.063)
+    s.parent = cap
+    let _ = s.ball(mut w, 0xffca32, 0.0, 1.449, 0.042, 0.432, 0.123, 0.32)
+    tr_spike(mut s, mut w, 0xffc52e, v(0.004, 1.426, 0.204), v(0.139, 1.213, 0.215), 0.115)
+    let _ = s.box(mut w, 0xffe8b3, -0.151, 1.326, 0.175, 0.139, 0.072, 0.045)
+    tr_rod(mut s, mut w, 0xbf1633, v(-0.192, 1.33, 0.0), v(-0.329, 1.086, 0.176), 0.142)
+    tr_rod(mut s, mut w, 0xaa5b3e, v(-0.329, 1.086, 0.176), v(-0.246, 1.054, 0.436), 0.104)
+    let _ = s.ball(mut w, 0xb7704a, -0.242, 1.047, 0.459, 0.154, 0.133, 0.146)
+    tr_rod(mut s, mut w, 0xbd1e3f, v(0.19, 1.337, 0.0), v(0.425, 1.227, 0.131), 0.155)
+    tr_rod(mut s, mut w, 0xb96b46, v(0.425, 1.227, 0.131), v(0.592, 1.447, 0.161), 0.11)
+    let _ = s.ball(mut w, 0xb96b46, 0.629, 1.458, 0.161, 0.188, 0.092, 0.113)
+    let _ = s.can(mut w, 0xa5b1c4, 0.67, 1.517, 0.156, 0.547, 0.036, 0.453)
+    // The meal is in two minds about staying with the tray.
+    for i in 0..4u64 {
+        let fillings = [0xe69532u32, 0x51a452, 0x983827, 0xf8ad45]
+        let food = s.ball(mut w, fillings[i], 0.688 + 0.038 * std.f32.sin(i.to_f32() * 2.0), 1.617 + 0.071 * i.to_f32(), 0.18, 0.256, if i == 3 { 0.122 } else { 0.05 }, 0.242)
+        s.tilt(mut w, food, 0.0, 0.0, -0.17 + i.to_f32() * 0.144)
+        s.animate(w, food, 0, 0.041 + 0.043 * i.to_f32(), 3.2, 0.7)
+    }
+    s.parent = crew
+    let cart = s.group(mut w, -1.16, 0.0, -2.48)
+    s.tilt(mut w, s.parent, 0.0, 0.265, 0.0)
+    let _ = tr_soft(s, mut w, 0xafc3d1, 0.0, 0.573, 0.0, 0.729, 0.845, 0.616)
+    let _ = s.box(mut w, 0x194581, 0.0, 0.578, 0.307, 0.63, 0.74, 0.032)
+    let _ = s.box(mut w, 0xb61937, 0.0, 0.648, 0.335, 0.611, 0.328, 0.029)
+    let _ = s.sign(mut w, "AIR", 0xfff3e2, 0.0, 0.691, 0.356, 0.114)
+    let _ = s.sign(mut w, "SNACKS", 0xffcb52, 0.0, 0.551, 0.356, 0.067)
+    let _ = s.box(mut w, 0x445978, 0.0, 1.01, 0.0, 0.792, 0.059, 0.689)
+    for d in [-1.0f32, 1.0] {
+        tr_disk(mut s, mut w, 0x1c2341, d * 0.258, 0.102, 0.184, 0.202, 0.117, 0.202)
+        let _ = s.box(mut w, 0x748698, d * 0.337, 1.077, 0.0, 0.039, 0.076, 0.593)
+    }
+    let _ = s.can(mut w, 0x2c3353, -0.138, 1.214, 0.072, 0.176, 0.339, 0.176)
+    let _ = s.can(mut w, 0xe43543, -0.138, 1.199, 0.072, 0.186, 0.063, 0.186)
+    let _ = s.ball(mut w, 0xb2c6d2, -0.138, 1.38, 0.072, 0.181, 0.083, 0.181)
+    tr_rim(mut s, mut w, 0x1c263d, -0.232, 1.251, 0.074, 0.135, 0.235, 0.179)
+    for i in 0..3u64 {
+        let _ = s.can(mut w, 0xf5e8db, 0.148, 1.123 + 0.041 * i.to_f32(), 0.119, 0.125, 0.162, 0.125)
+        let _ = s.ring(mut w, 0x467cc7, 0.148, 1.197 + 0.041 * i.to_f32(), 0.119, 0.14, 0.149, 0.139)
+    }
+    s.parent = cart
+}
+
+fn tr_plane(mut s: Stage, mut w: bxr.World) {
+    s.sky(mut w, 0x1969b8, 0x70d4f1, 0xa6d3f0)
+    tr_flight(mut s, mut w)
+    tr_cabin(mut s, mut w)
+    tr_seat(mut s, mut w, 1.41, -2.929, -0.292, true)
+    tr_seat(mut s, mut w, 2.378, -2.638, -0.292, false)
+    tr_seat(mut s, mut w, -2.526, -2.88, 0.364, false)
+    for d in [-1.0f32, 1.0] {
+        tr_seat(mut s, mut w, d * 3.397, 1.65, -d * 1.504, false)
+    }
+    tr_service(mut s, mut w)
+    // Emergency masks on flexible tethers swing out of phase.
+    for d in [-1.0f32, 1.0] {
+        let _ = s.box(mut w, 0x364869, 0.778 * d, 2.413, -3.087, 0.363, 0.067, 0.359)
+        let hinge = s.group(mut w, 0.777 * d, 2.406, -3.147)
+        s.animate(w, s.parent, 5, 0.351, 2.425, d * 1.33)
+        let _ = s.can(mut w, 0xf9f4da, 0.0, -0.172, 0.0, 0.029, 0.354, 0.029)
+        let _ = s.ball(mut w, 0xffa432, 0.0, -0.386, 0.0, 0.183, 0.186, 0.192)
+        tr_disk(mut s, mut w, 0xffda4d, 0.0, -0.404, 0.07, 0.209, 0.098, 0.188)
+        tr_disk(mut s, mut w, 0xb55b24, 0.0, -0.404, 0.131, 0.136, 0.037, 0.125)
+        tr_rim(mut s, mut w, 0xebdbc7, 0.0, -0.479, 0.002, 0.228, 0.184, 0.309)
+        s.parent = hinge
+    }
+    let _ = tr_soft(s, mut w, 0x22355b, 1.943, 2.303, -3.305, 1.213, 0.305, 0.192)
+    let _ = s.sign(mut w, "MILD BUMPS", 0xffb42c, 1.943, 2.309, -3.2, 0.102)
+    let _ = s.lamp(mut w, 0xff6646, 1.943, 2.186, -3.198, 1.13, 0.023, 0.018)
+}

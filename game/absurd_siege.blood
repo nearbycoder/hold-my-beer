@@ -1,0 +1,164 @@
+/// The king has sent the entire contents of the great hall over the wall.
+namespace beer
+
+priv fn siegeChair(mut s: Stage, mut w: bxr.World, cloth: u32, king: bool) {
+    let wood: u32 = if king { 0xc98a25 } else { 0x733c21 }
+    s.box(mut w,wood,0.0,0.016,0.0,1.073,0.145,0.751)
+    s.box(mut w,cloth,0.0,0.116,0.0,1.009,0.161,0.778)
+    s.ball(mut w,cloth,0.0,0.17,0.0,1.08,0.225,0.874)
+    s.box(mut w,wood,0.0,0.556,-0.369,1.035,0.965,0.169)
+    s.ball(mut w,wood,0.0,0.981,-0.365,1.123,0.517,0.219)
+    s.box(mut w,cloth,0.0,0.572,-0.27,0.934,0.837,0.149)
+    s.ball(mut w,cloth,0.0,0.958,-0.271,0.922,0.429,0.165)
+    for d in [-1.0f32,1.0] {
+        let x = d*0.48
+        s.abRod(mut w,wood,v(x,0.03,-0.341),v(x,1.027,-0.341),0.104)
+        s.ball(mut w,0xffc849,x,1.076,-0.341,0.154,0.16,0.161)
+        s.abRod(mut w,wood,v(x,0.067,0.304),v(x,0.415,0.304),0.09)
+        s.abRod(mut w,wood,v(x,0.372,0.357),v(x,0.435,-0.312),0.146)
+        s.abOval(mut w,cloth,v(x,0.423,0.39),v(x,0.506,-0.342),0.185,0.145)
+        for end in [-1.0f32,1.0] {
+            s.abRod(mut w,wood,v(x,0.0,end*0.292),v(x*1.155,-0.382,end*0.379),0.095)
+            s.ball(mut w,0xe6b54a,x*1.155,-0.383,end*0.379,0.145,0.155,0.144)
+        }
+    }
+    if !king { return }
+    s.ball(mut w,0x5f132a,0.0,0.457,-0.192,0.368,0.31,0.107)
+    s.ball(mut w,0xe5525e,0.0,0.395,-0.153,0.252,0.113,0.07)
+    for d in [-1.0f32,1.0] {
+        s.ball(mut w,0xffebcb,0.177*d,0.817,-0.164,0.276,0.288,0.139)
+        s.ball(mut w,0x29162c,0.14*d,0.793,-0.101,0.117,0.181,0.065)
+        s.abOval(mut w,0x421e29,v(0.048*d,0.957,-0.113),v(0.336*d,1.037,-0.154),0.086,0.09)
+        s.abOval(mut w,0xffba33,v(0.0,0.636,-0.128),v(d*0.299,0.551,-0.096),0.125,0.151)
+        s.abTip(mut w,0xf99c32,v(0.207*d,0.574,-0.106),v(d*0.378,0.671,-0.075),0.102)
+    }
+    s.ball(mut w,0xff9e42,0.0,0.679,-0.038,0.161,0.177,0.129)
+    let crown = s.group(mut w,-0.046,1.207,-0.333)
+    s.animate(w,s.parent,0,0.081,3.271,0.099)
+    s.tilt(mut w,s.parent,0.0,0.0,0.148)
+    s.can(mut w,0xffb324,0.0,0.0,0.0,0.625,0.19,0.597)
+    for i in 0..6u64 {
+        let (a,b) = std.f32.sin_cos(i.to_f32()*1.047)
+        s.abTip(mut w,0xffc52b,v(0.217*a,0.062,0.217*b),v(0.276*a,0.324,0.276*b),0.189)
+        s.ball(mut w,0xff7229,0.276*a,0.324,0.276*b,0.061,0.063,0.061)
+    }
+    s.bulb(mut w,0x24ffcb,0.0,0.009,0.307,0.133,0.147,0.084)
+    s.parent = crown
+}
+
+priv fn siegeEngine(mut s: Stage, mut w: bxr.World) {
+    let path = s.group(mut w,-1.104,0.0,-4.35)
+    s.tilt(mut w,s.parent,0.0,-0.233,0.0)
+    s.box(mut w,0x773321,0.0,0.408,0.0,1.999,0.326,0.916)
+    for d in [-1.0f32,1.0] {
+        let z = 0.506*d
+        for end in [-1.0f32,1.0] {
+            let x = end*0.694
+            s.abBar(mut w,0xab5625,v(x,0.496,z),v(0.0,1.354,z),0.151,0.124)
+            s.abDisc(mut w,0x442433,x,0.38,z,0.81,0.797,0.202)
+            s.abLoop(mut w,0xeaa746,x,0.38,z+d*0.11,0.724,0.724,0.45)
+            for i in 0..4u64 {
+                let (a,b) = std.f32.sin_cos(i.to_f32()*0.7854)
+                s.abBar(mut w,0xb46a29,v(x+a*0.301,0.38+b*0.301,z+d*0.116),
+                    v(x-a*0.301,0.38-b*0.301,z+d*0.116),0.063,0.044)
+            }
+            s.abDisc(mut w,0xf5b644,x,0.38,z+d*0.14,0.165,0.165,0.108)
+        }
+    }
+    s.abDisc(mut w,0x443145,0.0,1.319,0.0,0.231,0.242,1.314)
+    s.abDisc(mut w,0xffb244,0.0,1.319,0.671,0.146,0.146,0.043)
+    let arm = s.group(mut w,0.0,1.32,0.0)
+    s.tilt(mut w,s.parent,0.0,0.0,0.561)
+    s.animate(w,s.parent,5,0.525,1.763,0.716)
+    s.box(mut w,0x592624,0.0,0.218,0.0,0.172,2.019,0.239)
+    s.box(mut w,0x493a4c,0.0,-0.597,0.0,0.419,0.489,0.526)
+    for y in [-0.757f32,-0.425] { s.box(mut w,0xb3a392,0.0,y,0.0,0.452,0.07,0.549) }
+    s.ball(mut w,0xab5221,0.0,1.138,0.0,0.87,0.324,0.753)
+    s.can(mut w,0x683023,0.0,1.226,0.0,0.866,0.092,0.724)
+    // A stuffed bar stool in the sling, all four feet pointing into the sky.
+    s.can(mut w,0x139ba0,0.0,1.391,0.0,0.642,0.218,0.608)
+    for i in 0..4u64 {
+        let (a,b) = std.f32.sin_cos(i.to_f32()*1.571+0.412)
+        s.abRod(mut w,0xad5527,v(0.222*a,1.44,0.222*b),v(0.351*a,1.983,0.351*b),0.075)
+    }
+    s.parent = arm
+    s.parent = path
+}
+
+fn absSiege(mut s: Stage, mut w: bxr.World) {
+    s.sky(mut w,0x413588,0xff825c,0x583151)
+    w.env.lamp = bxr.Lamp { pos: v(-1.953,1.619,-6.892), reach: 3.98, color: v(5.364,1.986,0.437) }
+    s.box(mut w,0x30677d,0.0,-0.169,0.0,32.0,0.206,32.0)
+    s.bulb(mut w,0xffbf7a,-5.467,4.881,-14.679,4.063,4.063,4.063)
+    s.box(mut w,0x4c3048,0.0,1.337,-8.68,23.0,2.823,1.085)
+    for i in 0..25u64 {
+        let x = i.to_f32()*0.878-10.54
+        s.box(mut w,0x695168,x,2.938,-8.64,0.545,0.613,1.078)
+        if x.abs()>1.637 { s.box(mut w,0x937181,x,2.277,-8.06,0.855,0.259,0.198) }
+    }
+    s.abDisc(mut w,0x210f29,0.0,1.15,-8.088,3.116,3.015,0.223)
+    s.box(mut w,0x210f29,0.0,0.57,-8.088,3.11,1.204,0.219)
+    for i in 0..13u64 {
+        let angle = (i.to_f32()-6.0)*0.233
+        let (a,b) = std.f32.sin_cos(angle)
+        let stone = s.box(mut w,if i%2==0 { 0xad7970 } else { 0x916574 },a*1.714,1.13+1.68*b,-7.948,0.373,0.449,0.519)
+        s.tilt(mut w,stone,0.0,0.0,-angle)
+        s.box(mut w,0x795449,a*1.442,1.638+b*0.477,-7.924,0.055,0.986,0.106)
+        s.abTip(mut w,0xb3a48c,v(a*1.442,1.151+b*0.477,-7.924),v(a*1.442,0.914+b*0.477,-7.924),0.13)
+    }
+    s.box(mut w,0x95572d,0.0,1.81,-7.908,2.991,0.133,0.154)
+    for i in 0..22u64 {
+        s.box(mut w,if i%2==0 { 0xa55631 } else { 0x8f442b },0.0,-0.062,2.211-i.to_f32()*0.463,4.3,0.143,0.447)
+    }
+    for side in [-1.0f32,1.0] {
+        for i in 0..9u64 {
+            let z = 2.54-i.to_f32()*1.223
+            s.can(mut w,0x663125,side*2.09,0.25,z,0.19,0.874,0.19)
+            s.can(mut w,0xb77b35,side*2.09,0.591,z,0.196,0.102,0.196)
+            s.abRod(mut w,0xdb963a,v(side*2.09,0.37,z),v(side*2.09,0.37,z-1.23),0.063)
+            s.ball(mut w,0x56a395,side*(2.589+0.618*std.f32.cos(1.395*z)), -0.067,z,1.191,0.058,0.47)
+        }
+        for i in 0..2u64 {
+            let x = side*(3.324+i.to_f32()*3.131)
+            let y = 3.491-i.to_f32()*0.774
+            let z = -7.462+i.to_f32()*1.061
+            s.can(mut w,0x69526f,x,y*0.44,z,2.219,y*1.12,2.219)
+            s.can(mut w,0x977283,x,y-0.191,z,2.374,0.214,2.374)
+            s.cone(mut w,0x792442,x,y+0.817,z,2.434,1.839,2.434)
+            s.cone(mut w,0xe33b42,x,y+1.282,z,1.251,0.992,1.251)
+            s.ball(mut w,0xffad42,x,y+1.821,z,0.224,0.221,0.224)
+            for j in 0..4u64 {
+                let (a,b) = std.f32.sin_cos(j.to_f32()*0.694-1.04)
+                s.box(mut w,0x341f38,x+a*1.111,y-0.812,z+b*1.103,0.178,0.699,0.18)
+                s.lamp(mut w,0xff9823,x+a*1.126,y-0.75,z+b*1.136,0.168,0.518,0.18)
+            }
+            s.box(mut w,0xbb133a,x,1.092,z+1.119,0.709,1.58,0.102)
+            s.abGlint(mut w,0xffb224,x,1.26,z+1.187,0.325)
+        }
+        s.abRod(mut w,0x543331,v(2.016*side,0.824,-7.867),v(2.016*side,1.483,-7.387),0.145)
+        let fire = s.bulb(mut w,0xff4515,side*2.016,1.624,-7.387,0.389,0.743,0.419)
+        s.animate(w,fire,0,0.086,5.584,side)
+        s.abHaze(mut w,0xff6411,side*2.016,1.591,-7.271,2.128)
+        s.bulb(mut w,0xffbe38,side*2.016,1.542,-7.262,0.307,0.434,0.295)
+        let chair = s.group(mut w,side*2.63,1.768+side*0.477,-5.792)
+        w.set_scale(s.parent,math.Vec3.splat(0.697))
+        s.animate(w,s.parent,8,1.0,1.189*side,2.323*side)
+        s.animate(w,s.parent,0,0.432,1.763,1.571*side)
+        siegeChair(mut s,mut w,if side<0.0 { 0x00aa86 } else { 0xd6582a },false)
+        s.parent = chair
+    }
+    siegeEngine(mut s,mut w)
+    let throne = s.group(mut w,0.798,1.107,-4.071)
+    s.tilt(mut w,s.parent,-0.067,-0.314,-0.192)
+    s.animate(w,s.parent,5,0.29,1.763,0.284)
+    s.animate(w,s.parent,0,0.299,1.763,1.07)
+    siegeChair(mut s,mut w,0xc21944,true)
+    s.parent = throne
+    for i in 0..19u64 {
+        let f = i.to_f32()
+        let shard = s.box(mut w,if i%2==0 { 0xffc277 } else { 0x93473d },
+            0.695+1.084*std.f32.sin(f*2.336),0.637+0.333*std.f32.cos(f*1.29),-3.491-f*0.116,0.042,0.222,0.065)
+        s.animate(w,shard,0,0.271,1.763,f)
+        s.animate(w,shard,8,1.0,2.332,f)
+    }
+}

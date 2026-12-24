@@ -1,0 +1,260 @@
+/// Full experience state. Head motion always comes from the headset.
+namespace beer
+
+struct Game {
+    rules: Rules
+    tracker: bxr.input.Tracker
+    run: Run
+    pilot: Pilot
+    stage: Stage
+    bar: Bar
+    signs: Signboard
+    mist: Mist
+    film: Film
+    pad: Pad = Pad {}
+    phase: u32 = 0
+    before: u32 = 0
+    request: u32 = 0
+    mode: u32 = 0
+    count: f32 = 0.0
+    fraction: f32 = 0.0
+    idle: f32 = 0.0
+    tail: f32 = 0.0
+    lost_tracking: f32 = 0.0
+    buttons: u32 = 0
+    placed: bool = false
+    locked: bool = false
+    round: u32 = 0
+    last: f32 = 0.0
+    sound: u32 = 0
+    rumble: f32 = 0.0
+    scene_lamp: bxr.Lamp = bxr.Lamp {}
+}
+
+fn setup(mut w: bxr.World,r: Rules) -> Game {
+    let s = Stage.new(mut w)
+    if !r.preview {
+        if r.level < 13 { everyday(mut s,mut w,r.level) }
+        else if r.level < 26 { transit(mut s,mut w,r.level) }
+        else if r.level < 39 { disaster(mut s,mut w,r.level) }
+        else { absurd(mut s,mut w,r.level) }
+    }
+    s.parent = s.root
+    let bar = Bar.new(mut w,mut s,r)
+    let signs = Signboard.new(mut w,s)
+    let film = Film.new()
+    let run = Run.new(r)
+    Game { rules:r,tracker:bxr.input.Tracker.new(),run,pilot: Pilot {selected:r.hand},stage:s,
+        bar,signs,mist:Mist {},film,scene_lamp:w.env.lamp }
+}
+
+fn Game.reset(mut g: Game,skip: bool) {
+    g.run = Run.new(g.rules)
+    g.fraction = 0.0
+    g.film.reset()
+    g.mist = Mist {}
+    g.request = 0
+    g.pilot.selected = g.rules.hand
+    g.phase = if skip { LIVE } else { COUNT }
+    g.tail = 0.0
+    g.count = if skip { 0.0 } else { 2.55 }
+    g.round += 1
+    g.lost_tracking = 0.0
+    g.sound |= S_POUR
+    g.pad.hit = 0
+}
+
+/// Only a fresh session, explicit recenter, or confirmed tabletop placement
+/// changes origin. There is no automatic camera or locomotion in XR.
+fn Game.align(mut g: Game, mut w: bxr.World,f: bxr.input.Frame) {
+    let changed = f.mode != g.mode
+    let center = g.pad.pressed(CENTER)
+    if !changed && !center && !g.pad.place { return }
+    if changed {
+        g.mode = f.mode
+        g.placed = false
+        g.buttons = 0
+        if f.mode != bxr.abi.MODE_FLAT {
+            if g.phase == LIVE || g.phase == COUNT { g.before = g.phase; g.phase = PAUSED }
+            g.locked = false
+        }
+    }
+    if f.mode == bxr.abi.MODE_FLAT { w.rig = bxr.input.Rig {}; return }
+    let forward = f.head.forward()
+    let yaw = std.f32.atan2(forward.x,-forward.z)
+    let q = math.Quat.from_rotation_y(yaw)
+    if f.mode == bxr.abi.MODE_AR && g.pad.place && g.pad.anchored {
+        w.rig = bxr.input.Rig { yaw,pos:v(0.0,TABLE,-0.51).sub(q.mul_vec3(g.pad.anchor)) }
+        g.placed = true
+    } else if !g.placed || center {
+        let height = if g.rules.standing { 1.61f32 } else { 1.55f32 }
+        w.rig = bxr.input.Rig { yaw,pos:v(0.0,height,0.0).sub(q.mul_vec3(f.head.pos)) }
+        if center { g.placed = false }
+    }
+}
+
+fn Game.controller(mut g: Game,f: bxr.input.Frame) {
+    if !g.pilot.xr { return }
+    let right = g.tracker.hands[1]
+    let left = g.tracker.hands[0]
+    let pressed = right.select.down || left.select.down
+    let grip = right.grab.down || left.grab.down
+    let buttons = f.hands[1].buttons | (f.hands[0].buttons << 8)
+    let edge = buttons & (~g.buttons)
+    g.buttons = buttons
+    let a = (edge & bxr.abi.BTN_PRIMARY) != 0
+    let b = (edge & bxr.abi.BTN_SECONDARY) != 0
+    let x = (edge & (bxr.abi.BTN_PRIMARY<<8)) != 0
+    let y = (edge & (bxr.abi.BTN_SECONDARY<<8)) != 0
+    if g.pilot.ar && !g.placed { return }
+    if g.phase == READY {
+        if pressed || grip || a { g.pad.hit |= PLAY }
+    } else if g.phase == PAUSED {
+        if grip { g.pad.hit |= AGAIN }
+        else if pressed || a || b { g.pad.hit |= PAUSE }
+    } else if g.phase == RESULT {
+        if x { g.pad.hit |= REPLAY }
+        else if grip || b { g.pad.hit |= AGAIN }
+        else if pressed || a { g.pad.hit |= if g.run.tally.success { NEXT } else { AGAIN } }
+    } else if g.phase == CINEMA {
+        if pressed || grip || b { g.pad.hit |= REPLAY }
+    } else {
+        if a { g.pad.hit |= TOSS }
+        if x { g.pad.hit |= PASS }
+        if y { g.pad.hit |= LEND }
+        if b || left.menu.down || right.menu.down { g.pad.hit |= PAUSE }
+    }
+    let who = g.run.cups[0].last.to_u64()
+    let missing = !g.pilot.palms[who].tracked || (g.rules.pair() && !g.pilot.palms[1-who].tracked)
+    if missing && (g.phase == LIVE || g.phase == COUNT) {
+        g.lost_tracking += f.dt
+        if g.lost_tracking > 0.32 {
+            g.before = g.phase
+            g.phase = PAUSED
+            g.lost_tracking = 0.0
+        }
+    } else { g.lost_tracking = 0.0 }
+}
+
+fn Game.commands(mut g: Game) {
+    let pad = g.pad
+    if pad.pressed(QUIT) { g.request = QUIT; return }
+    if pad.pressed(NEXT) && g.phase == RESULT { g.request = NEXT; return }
+    if (g.phase == READY && pad.pressed(PLAY)) || pad.pressed(AGAIN) {
+        g.reset(pad.camera == 9)
+        return
+    }
+    if pad.pressed(PAUSE) {
+        if g.phase == PAUSED { g.phase = g.before }
+        else if g.phase == LIVE || g.phase == COUNT { g.before = g.phase; g.phase = PAUSED }
+        g.pad.hit = 0
+    }
+    if pad.pressed(REPLAY) {
+        if g.phase == CINEMA { g.phase = RESULT }
+        else if g.phase == RESULT && g.film.saved > 1 {
+            g.phase = CINEMA
+            g.film.pos = 0.0
+            g.tail = 0.0
+        }
+        g.pad.hit = 0
+    }
+}
+
+fn Game.waiting(mut g: Game,dt: f32) {
+    let pad = g.pad
+    g.pilot.actions(mut pad,g.rules,g.rules.hand,false)
+    let cups = if g.rules.pair() { 2u64 } else { 1u64 }
+    for i in 0..cups {
+        let h = g.run.cups[i].owner.to_u64()
+        if h >= 2 { continue }
+        let palm = g.pilot.palms[h]
+        if palm.tracked {
+            g.run.cups[i].at = palm.at
+            g.run.cups[i].rot = palm.rot
+        }
+    }
+    if g.phase == COUNT {
+        g.count = std.f32.max(0.0,g.count-dt)
+        if g.count <= 0.0 {
+            g.phase = LIVE
+            g.sound |= S_DING
+            g.fraction = 0.0
+        }
+    }
+    g.pad.hit = 0
+}
+
+fn Game.tick(mut g: Game,dt: f32) {
+    if g.phase == READY || g.phase == COUNT { g.waiting(dt); return }
+    if g.phase == PAUSED { g.pad.hit = 0; return }
+    if g.phase == CINEMA {
+        if g.film.play(dt,g.pad.replay) { g.phase = RESULT }
+        return
+    }
+    if g.phase == RESULT {
+        if g.tail > 0.0 {
+            g.tail -= dt
+            g.run.cups[0].loss = 0.0
+            g.run.cups[1].loss = 0.0
+            g.mist.step(mut g.run,g.rules,dt*0.45)
+        }
+        return
+    }
+    g.fraction += dt
+    g.run.sound = 0
+    g.run.pulse = 0.0
+    while g.fraction+0.0000001 >= TICK {
+        g.fraction -= TICK
+        g.run.step(g.rules,mut g.pilot,g.pad,TICK)
+        g.mist.step(mut g.run,g.rules,TICK)
+        g.pad.hit = 0
+        for i in 0..2u64 {
+            g.pilot.palms[i].down = false
+            g.pilot.palms[i].select = false
+            g.pilot.palms[i].up = false
+        }
+        let done = g.run.tally.reason != END_NONE
+        if !g.rules.preview { g.film.capture(g.run,g.pilot,g.mist,done) }
+        if done {
+            g.phase = RESULT
+            g.tail = 1.1
+            break
+        }
+    }
+    g.sound |= g.run.sound
+    g.rumble = g.run.pulse
+}
+
+fn Game.paint(mut g: Game,mut w: bxr.World,run: Run,p: Pilot,m: Mist) {
+    let a = run
+    if g.phase == READY || g.phase == COUNT { a.time = g.idle }
+    g.stage.frame(mut w,g.rules,a,p)
+    if w.env.lamp.reach == 0.0 { w.env.lamp = g.scene_lamp }
+    g.bar.frame(mut w,g.rules,a,p,m,g.rules.cheap || g.pad.quality < 0.6)
+    g.signs.draw(mut w,run,g.rules,p,g.phase,g.count,g.placed)
+}
+
+fn update(mut g: Game,mut w: bxr.World,f: bxr.input.Frame) {
+    let dt = std.f32.clamp(f.dt,0.0,0.1)
+    g.idle += dt
+    g.rumble = 0.0
+    g.sound = 0
+    g.tracker.update(f)
+    g.pilot.track(g.tracker,g.rules,f,g.pad.pressed(CENTER) || g.phase == READY)
+    g.controller(f)
+    g.commands()
+    g.tick(dt)
+    if g.phase == CINEMA && g.film.saved > 0 {
+        let frame = g.film.read()
+        let p = frame.pilot
+        p.xr = g.pilot.xr
+        p.ar = g.pilot.ar
+        g.paint(mut w,frame.run,p,frame.mist)
+    } else {
+        let run = g.run
+        let pilot = g.pilot
+        let mist = g.mist
+        g.paint(mut w,run,pilot,mist)
+    }
+}
+

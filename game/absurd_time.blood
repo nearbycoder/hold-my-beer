@@ -1,0 +1,185 @@
+/// A mechanical alarm clock escapes from between two eras.
+namespace beer
+
+priv fn fugitiveClock(mut s: Stage, mut w: bxr.World) {
+    let road = s.group(mut w,-0.124,1.087,-3.89)
+    s.tilt(mut w,s.parent,-0.132,0.116,0.076)
+    s.animate(w,s.parent,0,0.091,6.554,0.311)
+    s.animate(w,s.parent,5,0.112,3.277,1.388)
+    s.abDisc(mut w,0xb11926,0.0,0.0,0.0,1.267,1.267,0.444)
+    s.abDisc(mut w,0xffedb9,0.0,0.0,0.203,1.129,1.129,0.054)
+    s.abLoop(mut w,0xffa826,0.0,0.0,0.237,1.218,1.218,1.072)
+    s.abLoop(mut w,0xf8c845,0.0,0.603,0.0,0.521,0.376,0.691)
+    s.abRod(mut w,0xffb338,v(0.0,0.574,0.0),v(0.0,0.802,0.0),0.046)
+    let hammer = s.ball(mut w,0xffb323,0.0,0.779,0.0,0.376,0.122,0.145)
+    s.animate(w,hammer,5,0.398,7.515,0.0)
+    for i in 0..12u64 {
+        let angle = i.to_f32()*0.523599
+        let (a,b) = std.f32.sin_cos(angle)
+        let mark = s.box(mut w,0x291c36,0.449*a,0.449*b,0.244,0.034,if i%3==0 { 0.121 } else { 0.067 },0.034)
+        s.tilt(mut w,mark,0.0,0.0,-angle)
+    }
+    for d in [-1.0f32,1.0] {
+        s.abRod(mut w,0xffad33,v(d*0.31,0.475,0.0),v(d*0.437,0.669,0.0),0.064)
+        let bell = s.ball(mut w,0xe12832,d*0.449,0.657,0.0,0.515,0.263,0.455)
+        s.tilt(mut w,bell,0.0,0.0,-d*0.484)
+        s.animate(w,bell,5,0.137,7.515,d*1.57)
+        s.ball(mut w,0xffaf2d,d*0.525,0.798,0.0,0.103,0.105,0.108)
+        s.ball(mut w,0xffffff,d*0.164,0.106,0.271,0.234,0.296,0.108)
+        s.ball(mut w,0x231528,d*0.153,0.122,0.322,0.108,0.179,0.066)
+        s.abOval(mut w,0x2c1730,v(d*0.052,0.324,0.289),v(d*0.293,0.211,0.299),0.061,0.075)
+        let leg = s.group(mut w,d*0.197,-0.436,0.0)
+        s.animate(w,s.parent,3,0.943,3.277,1.571*d)
+        s.abRod(mut w,0x28243e,v(0.0,0.0,0.0),v(d*0.139,-0.421,0.0),0.107)
+        s.ball(mut w,0xd81c2c,d*0.131,-0.494,0.063,0.379,0.223,0.572)
+        s.ball(mut w,0xffe8b2,d*0.131,-0.577,0.072,0.393,0.128,0.584)
+        s.parent = leg
+        let arm = s.group(mut w,d*0.541,-0.067,0.0)
+        s.animate(w,s.parent,3,0.976,3.277,-1.571*d)
+        s.abRod(mut w,0x25243f,v(0.0,0.0,0.0),v(d*0.294,-0.201,-0.143),0.099)
+        s.abRod(mut w,0x25243f,v(d*0.294,-0.201,-0.143),v(d*0.388,-0.124,0.243),0.096)
+        s.ball(mut w,0xfff2ce,d*0.377,-0.117,0.252,0.253,0.269,0.285)
+        s.ball(mut w,0xffecb6,d*0.319,0.004,0.261,0.122,0.15,0.175)
+        s.parent = arm
+    }
+    s.ball(mut w,0x461733,0.0,-0.194,0.254,0.392,0.234,0.079)
+    s.ball(mut w,0xe74755,0.0,-0.256,0.286,0.231,0.067,0.052)
+    // Minute and hour hands rotate in front of the dial.
+    for d in [-1.0f32,1.0] {
+        let hand = s.group(mut w,0.0,0.0,0.397+d*0.024)
+        s.animate(w,s.parent,8,1.0,if d<0.0 { -0.738 } else { -2.763 },d*1.31)
+        let len: f32 = if d<0.0 { 0.279 } else { 0.428 }
+        s.box(mut w,0x431e3b,0.0,len*0.5,0.0,0.033,len,0.033)
+        s.parent = hand
+    }
+    s.ball(mut w,0xe7222b,0.0,0.0,0.456,0.113,0.111,0.08)
+    s.parent = road
+}
+
+priv fn timeGate(mut s: Stage, mut w: bxr.World) {
+    s.abDisc(mut w,0x24124e,0.0,1.552,-6.231,3.188,3.186,0.238)
+    s.abLoop(mut w,0xb7621e,0.0,1.557,-5.873,3.591,3.591,4.346)
+    s.abLoop(mut w,0xffad3c,0.0,1.557,-5.726,3.318,3.318,1.181)
+    s.abLoop(mut w,0x22f9ff,0.0,1.557,-5.563,2.939,2.939,1.624,true)
+    let gear = s.group(mut w,0.0,1.557,-5.758)
+    s.animate(w,s.parent,8,1.0,0.172,0.169)
+    for j in 0..36u64 {
+        let ang = j.to_f32()*0.1745329
+        let (a,b) = std.f32.sin_cos(ang)
+        let tooth = s.box(mut w,if j%3==0 { 0xffac2b } else { 0x874534 },1.773*a,1.773*b,0.0,0.165,0.421,0.351)
+        s.tilt(mut w,tooth,0.0,0.0,-ang)
+        if j%3==0 { s.bulb(mut w,0xffe689,1.692*a,1.692*b,0.227,0.101,0.101,0.12) }
+    }
+    s.parent = gear
+    // Two Archimedean arms of light wind away from the rim.
+    let turn = s.group(mut w,0.0,1.557,-5.691)
+    s.animate(w,s.parent,8,1.0,-0.562,0.137)
+    for d in [-1.0f32,1.0] {
+        for j in 0..46u64 {
+            let f = j.to_f32()
+            let (a,b) = std.f32.sin_cos(f*0.226)
+            let (c,h) = std.f32.sin_cos((f+1.058)*0.226)
+            let r = 1.424-0.031*f
+            let col: u32 = if d<0.0 { 0x6139e4 } else { 0x1ea7ef }
+            let z = -0.008*f
+            s.abBar(mut w,col,v(a*r*d,b*r*d,z),v(c*(r-0.031)*d,h*(r-0.031)*d,z-0.008),0.096,0.083,true)
+            if j%6==0 { s.bulb(mut w,0xef9bfb,a*r*d,b*r*d,z+0.071,0.147,0.147,0.129) }
+        }
+    }
+    s.parent = turn
+}
+
+priv fn timeSphinx(mut s: Stage, mut w: bxr.World) {
+    let sand = s.group(mut w,-2.916,0.0,-5.47)
+    s.tilt(mut w,s.parent,0.0,0.433,0.0)
+    s.box(mut w,0xc57533,0.0,0.089,0.0,2.386,0.194,2.914)
+    s.box(mut w,0xf3b35a,0.0,0.266,0.0,2.117,0.181,2.767)
+    s.ball(mut w,0xc77c31,0.0,0.821,-0.296,1.994,1.487,2.571)
+    s.ball(mut w,0xe8a740,0.0,1.267,0.211,1.426,1.708,1.423)
+    s.ball(mut w,0xfac150,0.0,1.912,0.358,1.128,1.367,1.011)
+    s.can(mut w,0x254880,0.0,2.324,0.28,1.363,0.482,1.078)
+    s.can(mut w,0xffc059,0.0,2.405,0.28,1.405,0.11,1.112)
+    s.abDisc(mut w,0xef7427,0.0,2.39,0.844,0.309,0.305,0.104)
+    for d in [-1.0f32,1.0] {
+        s.ball(mut w,0xffc359,0.598*d,0.511,0.694,0.573,0.616,1.812)
+        for j in [-1.0f32,0.0,1.0] {
+            s.ball(mut w,0xffb755,0.598*d+j*0.145,0.481,1.428,0.16,0.29,0.351)
+        }
+        s.abBar(mut w,0xeb9c36,v(d*0.474,2.317,0.4),v(d*0.818,1.012,0.519),0.381,0.491)
+        for j in 0..6u64 {
+            let f = j.to_f32()
+            s.box(mut w,0x164672,d*(0.497+0.052*f),2.139-0.191*f,0.521+0.015*f,0.398,0.111,0.493)
+        }
+        s.abOval(mut w,0x241b30,v(d*0.067,1.971,0.839),v(d*0.454,2.064,0.709),0.091,0.086)
+        s.ball(mut w,0x2f2733,d*0.198,1.908,0.834,0.175,0.097,0.06)
+    }
+    s.ball(mut w,0xcb772f,0.0,1.778,0.869,0.194,0.288,0.224)
+    s.ball(mut w,0x974023,0.0,1.564,0.85,0.322,0.072,0.039)
+    s.box(mut w,0x1c4464,0.0,1.279,0.922,0.196,0.388,0.205)
+    s.parent = sand
+}
+
+fn absClock(mut s: Stage, mut w: bxr.World) {
+    s.sky(mut w,0x483287,0xffb34e,0x653654)
+    w.env.lamp = bxr.Lamp { pos: v(0.0,1.511,-5.073), reach: 4.129, color: v(0.448,2.567,6.224) }
+    s.abHaze(mut w,0x18abff,0.0,1.513,-6.224,3.472)
+    s.box(mut w,0xdf9349,-9.0,-0.09,0.0,18.0,0.166,32.0)
+    s.box(mut w,0x191c44,9.0,-0.09,0.0,18.0,0.166,32.0)
+    s.bulb(mut w,0xffc955,-9.541,4.499,-17.452,4.816,4.816,4.816)
+    for i in 0..4u64 {
+        let f = i.to_f32()
+        let x = -2.755-f*3.555
+        let h = 4.484-(i%2).to_f32()*1.683
+        for j in 0..10u64 {
+            let u = j.to_f32()
+            let base = (1.0-u*0.095)*h*1.262
+            s.box(mut w,if j==9 { 0xffc334 } else { 0xc57938 },x,h*(u+0.5)*0.1,-12.595+f*2.474,base,h*0.105,base)
+        }
+    }
+    timeSphinx(mut s,mut w)
+    for j in 0..12u64 {
+        let f = j.to_f32()
+        let x = 1.632+f*0.961
+        let z = -9.832+f*0.42
+        let h = 2.435+((j*5)%7).to_f32()*0.493
+        let c: u32 = if j%2==0 { 0xff228f } else { 0x1a99ef }
+        s.box(mut w,0x211d53,x,h*0.49,z,1.11,h,1.182)
+        s.lamp(mut w,c,x-0.474,h*0.632,z+0.607,0.058,h*0.834,0.04)
+        s.box(mut w,0x16223e,x,h,z,0.465,0.723,0.72)
+        for i in 0..6u64 {
+            s.lamp(mut w,c,x,h*(0.33+i.to_f32()*0.118),z+0.608,0.847,0.058,0.041)
+        }
+        s.lamp(mut w,0x2b61aa,f*0.804+0.027,0.008,-2.412,0.023,0.021,15.077)
+        s.lamp(mut w,0x2b61aa,4.985,0.004,-8.736+f*0.873,9.97,0.02,0.023)
+    }
+    for i in 0..2u64 {
+        let f = i.to_f32()
+        let sky = s.group(mut w,3.814,1.461+f*0.693,-4.618-f*1.211)
+        s.animate(w,s.parent,1,1.524,0.832+f*0.34,4.06+f*1.491)
+        let hover = s.group(mut w,0.0,0.0,0.0)
+        s.animate(w,s.parent,0,0.239,1.876,1.571*f)
+        s.ball(mut w,0xcf2c9d,0.0,0.0,0.0,1.411,0.311,0.705)
+        s.ball(mut w,0x252855,0.0,0.108,0.0,0.791,0.272,0.576)
+        s.lamp(mut w,0x4dfff3,0.0,-0.013,0.323,0.943,0.041,0.076)
+        for d in [-1.0f32,1.0] {
+            s.abTip(mut w,0x3ae3ff,v(0.52*d,-0.019,0.0),v(0.462*d,-0.35,0.0),0.159,true)
+        }
+        s.parent = hover
+        s.parent = sky
+    }
+    // One road gets two different kinds of mile marker.
+    for i in 0..7u64 {
+        let z = -1.899-i.to_f32()*0.659
+        s.box(mut w,0xbc7138,-1.391,0.004,z,0.752,0.039,0.599)
+        s.box(mut w,0xf4b354,-1.391,0.021,z,0.645,0.026,0.514)
+        for d in [-1.0f32,1.0] {
+            let glyph = s.box(mut w,0x386470,-1.391+d*0.109,0.04,z,0.062,0.019,0.329)
+            s.tilt(mut w,glyph,0.0,d*0.671,0.0)
+            let light = s.lamp(mut w,0x19c9e9,1.391+d*0.109,0.031,z,0.062,0.019,0.329)
+            s.tilt(mut w,light,0.0,d*0.671,0.0)
+        }
+        s.ball(mut w,0xb96e3e,-0.621+0.244*std.f32.sin(z*5.218),0.0,z,0.231,0.063,0.102)
+    }
+    timeGate(mut s,mut w)
+    fugitiveClock(mut s,mut w)
+}
