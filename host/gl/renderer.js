@@ -245,7 +245,7 @@ export class GLRenderer {
       | (flags & abi.MATF_ROUND ? KEY_ROUND : 0)
       | (shade === abi.SHADE_LIT && flags & abi.MATF_CUT ? KEY_CUT : 0);
     if (letters) this.textures.loadFont();
-    if (isSurface(abi, shade)) this.textures.needNoise();
+    if (isSurface(abi, shade) || shade === abi.SHADE_LIT) this.textures.needNoise();
   }
 
   /** Makes what any world may turn out to need, at a moment when no frame waits for it. */
