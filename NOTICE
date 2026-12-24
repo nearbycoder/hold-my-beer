@@ -1,0 +1,21 @@
+Hold My Beer
+Copyright 2026 Hold My Beer contributors. MIT license, see LICENSE.
+
+Blood XR, Copyright 2026 Josh Hamilton. The engine and browser host include
+code from https://github.com/nearbycoder/blood-xr at commit
+d506d07a329da6260f1853dfb70d683c4990aae4, distributed under the MIT
+license in engine/LICENSE (host/LICENSE in the web distribution). Local
+changes add configured boot, drink rendering and grouped in-world text.
+The Blood installer is adapted from the same project.
+
+B612 and its texture atlas, Anybody, DM Sans, Anton and Barlow Condensed
+are distributed under the SIL Open Font License 1.1. See the copyright
+notices and license files alongside the fonts in assets/font.
+
+The scene models, characters, vector illustrations and lettering were made
+for this project. Sound effects and trailer music were generated for this
+project using OpenAI Sound. Project media is included under the project
+license to the extent the contributors hold rights in it.
+
+Platform and product names are used for compatibility information.
+This project is independent of the headset manufacturers.

@@ -1,0 +1,100 @@
+import {icon} from './icons.js'
+import {S,MODE,PHASE} from './protocol.js'
+import {events} from './campaign.js'
+import {props} from './catalog.js'
+import {$,task,hint,clock,percentage} from './ui.js'
+
+const notes=['','Blocked!','Ouch!','Nice dodge!','Caught it! Press Action to throw.','Bullseye!','Switched hands','Buddy’s got it','Catch it!','Thanks, Buddy!','Saved!','Rest your arm','Heads up!','Gate switched','Fixed it!','Wrong fuse','Nice steering','Move your hands closer','Reach for the switch','Served!']
+const tool=(act,label,key,i='')=>'<button data-act="'+act+'" class="hotkey">'+(i?icon(i):'')+'<span>'+label+'</span><kbd>'+key+'</kbd></button>'
+function text(el,v){if(el.textContent!==v)el.textContent=v}
+const percent=n=>Math.round(n)+'%'
+export class HUD {
+  constructor(node){this.node=node}
+  show(cfg){
+    this.cfg=cfg
+    const pair=cfg.mode===MODE.double,solo=pair||cfg.mask&512
+    const noTask=cfg.mode===MODE.chill
+    const tools=[tool('move','Move','WASD','hands')]
+    if(!solo)tools.push(tool('guard','Guard','Space','shield'),tool('brace','Rail','Shift'))
+    if(!solo)tools.push(tool('use','Action','E'),tool('pass','Pass','Q'))
+    if(!pair)tools.push(tool('toss','Toss','T'),tool('lend','Buddy','F'))
+    if(noTask)tools.push('<button class="hotkey" data-cmd="restart">'+icon('restart')+' Refill</button>')
+    const bar=i=>'<div class="liquid-readout" data-cup="'+i+'"><div>'+icon('cup')+'<b>100%</b></div><div class="meter"><i></i></div></div>'
+    this.node.innerHTML='<div class="readouts">'+bar(0)+(pair?bar(1):'')+'<div class="health">'+icon('shield')+'<span>100%</span></div></div>'+
+      '<div class="timer">'+icon('clock')+'<b></b></div>'+
+      '<div class="objective" '+(noTask?'hidden':'')+'><div><em>'+(cfg.mode===MODE.delivery?'Goal':'Bonus')+'</em> '+task(cfg)+' <b></b></div><span></span></div>'+
+      '<div class="callout" role="status"></div><div class="action-note"></div><div class="combo"></div>'+
+      '<div class="reticle" aria-hidden="true"><i></i><b></b></div>'+
+      '<div class="hotbar">'+tools.join('')+'</div><div class="countdown"></div>'
+    this.pair=pair
+    this.solo=solo
+    this.cups=[...this.node.querySelectorAll('.liquid-readout')].map(el=>({el,n:$('b',el),bar:$('i',el)}))
+    this.health=$('.health span',this.node)
+    this.timer=$('.timer b',this.node)
+    this.goal=$('.objective b',this.node)
+    this.tip=$('.objective span',this.node)
+    this.warning=$('.callout',this.node)
+    this.note=$('.action-note',this.node)
+    this.combo=$('.combo',this.node)
+    this.count=$('.countdown',this.node)
+    this.toss=$('[data-act="toss"] span',this.node)
+    this.guard=$('[data-act="guard"]',this.node)
+    this.hold=$('[data-act="brace"]',this.node)
+    this.cross=$('.reticle',this.node)
+    this.cue=$('.reticle i',this.node)
+    this.hand=$('.reticle b',this.node)
+    this.tip.hidden=!cfg.showHints
+    this.node.hidden=false
+    this.next=0
+  }
+  update(now,s,pad){
+    if(this.node.hidden||now<this.next)return
+    this.next=now+33
+    const c=this.cfg
+    for(let i=0;i<this.cups.length;i++){
+      const v=s[i?S.second:S.percent],cup=this.cups[i]
+      text(cup.n,percentage(v))
+      cup.bar.style.width=percent(v)
+      cup.el.classList.toggle('at-risk',v<c.target||v<24)
+    }
+    text(this.health,percent(s[S.health]))
+    this.health.parentNode.classList.toggle('at-risk',s[S.health]<35)
+    text(this.timer,clock(s[S.timer]))
+    const waiting=s[S.phase]===PHASE.count
+    text(this.count,waiting?String(Math.max(1,Math.ceil(s[S.count]))):'')
+    this.node.classList.toggle('waiting',waiting)
+    if(waiting)return
+    const met=s[S.progress]>=s[S.quota]
+    text(this.goal,met?'✓':Math.round(s[S.progress])+'/'+s[S.quota])
+    this.goal.classList.toggle('done',met)
+    text(this.tip,met?'':hint(c,s[S.switchSide]))
+    const catching=s[S.holder]===2||s[S.holder]===4||s[S.catchTime]>.05
+    if(this.toss)text(this.toss,catching?'Catch':'Toss')
+    if(this.guard){
+      this.guard.style.setProperty('--energy',percent(s[S.grab]))
+      this.guard.classList.toggle('spent',s[S.assist]>0)
+      this.guard.classList.toggle('held',!!(pad[0]&1))
+      this.hold.classList.toggle('held',!!(pad[0]&32))
+    }
+    const danger=s[S.streak]<.8&&s[S.kind]>=0
+    const warning=events[s[S.warning]]
+    let cue=''
+    if(catching)cue=s[S.holder]===4?'Pick up your glass!':s[S.catchTime]>.89?'Get ready to catch':'Catch now!'
+    else if(s[S.palm]<12)cue='Action to throw!'
+    else if(danger)cue=props[s[S.kind]]+' · '+(this.solo||s[S.assist]>0?(s[S.near]>0?'Dodge left!':'Dodge right!'):'Guard!')
+    else if(warning)cue=warning.warning
+    else if(s[S.assist]>0)cue='Let your arm rest'
+    else if(s[S.time]<2.3&&c.showHints)cue=this.pair?'Drag each side to tilt':'Drag gently to tilt'
+    text(this.warning,cue)
+    this.warning.classList.toggle('alert',danger||catching)
+    text(this.note,s[S.noticeTime]>0&&!catching?notes[s[S.notice]]||'':'')
+    text(this.combo,s[S.combo]>=3?'×'+s[S.combo]+' streak':'')
+    this.cross.hidden=!c.showHints||c.mode===MODE.chill
+    if(!this.cross.hidden){
+      const g=Math.max(4,s[S.gravity]*9.81)
+      const px=(n)=>Math.max(-17,Math.min(17,n*35)).toFixed(1)+'px'
+      this.cue.style.transform='translate('+px(s[S.cueX]/g)+','+px(s[S.cueY]/g)+')'
+      this.hand.style.transform='translate('+px(s[S.tiltX])+','+px(s[S.tiltY])+')'
+    }
+  }
+}

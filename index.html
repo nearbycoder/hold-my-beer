@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#171318">
+  <meta name="description" content="The world can end. Just don’t spill the beer. A free open-source physics party game for WebXR, desktop and mobile. Survive 52 disasters with your drink intact.">
+  <meta property="og:title" content="Hold My Beer — The XR party game">
+  <meta property="og:description" content="52 disasters. One drink. The worst job in the universe.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://nearbycoder.github.io/hold-my-beer/assets/art/poster.jpg">
+  <title>Hold My Beer — The XR party game</title>
+  <link rel="icon" type="image/svg+xml" href="assets/art/mark.svg">
+  <link rel="apple-touch-icon" href="assets/art/icon192.png">
+  <link rel="manifest" href="app.webmanifest">
+  <link rel="preload" href="assets/font/anton.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="site/style.css">
+  <link rel="stylesheet" href="site/player.css">
+  <script type="module" src="site/main.js"></script>
+</head>
+<body>
+<div id="home">
+  <a class="skip" href="#main">Skip to game</a>
+  <header class="mast" id="top">
+    <div class="wrap nav-bar">
+      <a class="brand" href="#top" aria-label="Hold My Beer home"><img src="assets/art/mark.svg" alt="" width="48" height="44"><span>Hold My <b>Beer</b></span></a>
+      <nav id="nav" aria-label="Main">
+        <a href="#challenges">Challenges</a><button data-open="modes">Game modes</button><a href="#tap">Tap list</a><a href="#scores">Leaderboards</a>
+      </nav>
+      <div class="nav-tools">
+        <button class="circle sound" aria-label="Mute effects" title="Mute effects" data-sound><i data-i="sound"></i></button>
+        <a class="source" href="https://github.com/nearbycoder/hold-my-beer" target="_blank" rel="noopener"><i data-i="github"></i>GitHub <i data-i="up"></i></a>
+        <button aria-label="Menu" aria-expanded="false" aria-controls="nav" id="menu" class="circle"><i data-i="menu"></i></button>
+      </div>
+    </div>
+  </header>
+  <main id="main">
+    <section class="hero texture" aria-label="Hold My Beer">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <div class="kicker"><span class="slashes" aria-hidden="true"></span> An XR physics party game</div>
+          <h1><img src="assets/art/wordmark.svg" alt="Hold My Beer" width="680" height="376" fetchpriority="high"></h1>
+          <p class="tagline">The world can end. Just don’t spill the beer.</p>
+          <div class="actions">
+            <button class="btn primary hero-play" id="play-now" aria-label="Hold My Beer Play Now"><i data-i="play"></i>Play now</button>
+            <button class="btn outline" data-video="trailer"><i data-i="trailer"></i>Watch trailer</button>
+          </div>
+          <ul class="platforms" aria-label="Play on">
+            <li><i data-i="vr"></i>WebXR</li><li><i data-i="desktop"></i>Desktop</li><li><i data-i="mobile"></i>Mobile</li>
+          </ul>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <img class="kaboom" src="assets/art/burst.svg" alt="" fetchpriority="high">
+          <img class="pint" src="assets/art/mascot.svg" alt="" fetchpriority="high">
+        </div>
+      </div>
+    </section>
+    <div class="ticker" aria-hidden="true"><div id="strip"></div></div>
+    <section class="paper" id="challenges">
+      <div class="wrap">
+        <div class="section-top">
+          <div><div class="eyebrow">The disaster tour</div><h2>Pick your chaos</h2></div>
+          <div class="cluster"><button class="text-btn" data-open="levels">All 52 challenges <i data-i="up"></i></button>
+            <button class="circle" id="prev-stages" aria-label="Previous challenges"><i data-i="back"></i></button><button class="circle" id="next-stages" aria-label="Next challenges"><i data-i="arrow"></i></button></div>
+        </div>
+        <div class="cards" id="featured" aria-live="polite"></div>
+        <div class="below-cards"><button class="text-btn" data-open="levels">See all 52 challenges <i data-i="arrow"></i></button></div>
+      </div>
+    </section>
+    <section class="tap texture" id="tap">
+      <div class="wrap tap-row">
+        <div class="showcase">
+          <div class="swirl"></div>
+          <div id="glass-demo" role="group" aria-label="Interactive glass. Drag to tilt or focus and use the arrow keys."></div>
+          <button id="refill" class="pill"><i data-i="restart"></i> Refill <output id="demo-pct">100%</output></button>
+          <span class="try"><i data-i="tilt"></i> Drag to tilt</span>
+        </div>
+        <div class="tap-select">
+          <div class="eyebrow">24 drinks &amp; 24 vessels</div>
+          <h2>What’s on tap?</h2>
+          <div id="selection"></div>
+          <div class="actions">
+            <button id="use-drink" class="btn primary">Play this pour</button>
+            <button class="text-btn" data-open="loadout">Full tap list <i data-i="arrow"></i></button>
+          </div>
+          <label class="switch-row"><input type="checkbox" id="zero">Only show alcohol-free drinks</label>
+        </div>
+      </div>
+    </section>
+    <section id="scores" class="paper">
+      <div class="wrap score-layout">
+        <div>
+          <div class="eyebrow" id="utc-date">Today’s challenge</div>
+          <h2>Daily Spill</h2>
+          <div id="daily"></div>
+          <button id="play-daily" class="btn primary"><i data-i="play"></i>Play daily spill</button>
+        </div>
+        <div class="leaderboard">
+          <div class="section-top"><h3>Leaderboards</h3><button class="text-btn" data-open="records">My stats <i data-i="up"></i></button></div>
+          <div id="tabs" class="tabs" role="group" aria-label="Leaderboard"></div>
+          <div id="board" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+    <section id="movie" class="movie texture">
+      <div class="wrap"><div><div class="eyebrow">Evidence from the scene</div><h2>The spill reel</h2></div>
+        <button class="video-tile" data-video="spill"><img loading="lazy" width="960" height="540" src="assets/stills/spill.webp" alt=""><span><i data-i="trailer"></i>Watch the replay</span></button>
+      </div>
+    </section>
+  </main>
+  <footer><div class="wrap">
+    <div><a class="brand" href="#top"><img loading="lazy" src="assets/art/mark.svg" width="44" height="44" alt="">Hold My <b>Beer</b></a><p>Virtual drinks only. Please spill responsibly.</p></div>
+    <div><a href="https://github.com/nearbycoder/hold-my-beer" target="_blank" rel="noopener"><i data-i="github"></i> Source code</a><button data-open="controls">How to play</button><button data-open="settings">Settings</button><button data-open="info">Credits &amp; privacy</button></div>
+    <small>Built in <a href="https://blood-lang.org/" target="_blank" rel="noopener">Blood</a> &amp; <a href="https://github.com/nearbycoder/blood-xr" target="_blank" rel="noopener">Blood XR</a>. Open source under the MIT license.</small>
+  </div></footer>
+  <noscript>Enable JavaScript to run Hold My Beer. You’ll also need WebGL 2 and WebAssembly.</noscript>
+</div>
+<section id="playfield" aria-label="Hold My Beer game" hidden>
+  <div id="game-view"></div><div class="iris"></div>
+  <div id="hud" hidden></div><div id="curtain" hidden></div>
+  <div id="session-bar"><button class="circle" data-cmd="home" aria-label="Back to home"><i data-i="back"></i></button><button class="circle" data-sound aria-label="Mute effects"><i data-i="sound"></i></button><button class="circle" data-cmd="full" aria-label="Toggle full screen"><i data-i="closeup"></i></button><button class="circle" data-cmd="pause" aria-label="Pause" hidden><i data-i="pause"></i></button></div>
+</section>
+<dialog id="sheet" aria-labelledby="sheet-title"><div id="sheet-body"></div></dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>
