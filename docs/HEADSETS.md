@@ -35,12 +35,13 @@ Then open the address that `npm start` printed. Use that port number if it diffe
 What to look for:
 
 1. Does the glass sit naturally in the hand, in both hands and with hand tracking?
-2. Does a still hand keep a full pint still?
+2. Does a still hand keep a full pint still? Does a spill feel like your fault?
 3. Do the buttons, the rail and Buddy reach comfortably while seated? Does FIT ME help?
 4. Does walking feel right, and is the drink steady while you walk and turn?
-5. Do you feel each touch in the hand that did it?
-6. Does the frame rate hold at 90 in Last Call, Party Animal and Human Cannonball? Those have the most triangles.
-7. Does taking the headset off pause the game?
+5. Can you duck, lift, freeze and swap hands in time, seated and standing? (Sir Spills-a-Lot, Beach Please, Jurassic Pour and Lava You Later.)
+6. Do you feel each touch in the hand that did it?
+7. Does the frame rate hold at 90 in Last Call, Party Animal and Human Cannonball? Those have the most triangles.
+8. Does taking the headset off pause the game?
 
 ## Comfort rules
 

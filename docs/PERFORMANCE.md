@@ -6,13 +6,15 @@ The target is 90 frames a second on Quest 3, which leaves 11.1 ms for everything
 
 | | Limit | Worst set today |
 |---|---|---|
-| Draw calls | 80 | 50 (Lava You Later) |
-| Triangles | 110,000 | 87,854 (the pub) |
-| Simulation, mean per 90 Hz frame, desktop | 0.5 ms | 0.05 ms |
+| Draw calls | 80 | 46 (Beach Please, Tank You Very Much) |
+| Triangles | 110,000 | about 88,300 (the pub) |
+| Simulation, mean per 90 Hz frame, desktop | 0.5 ms | 0.06 to 0.16 ms |
 
 The table is for one eye, or for both at once with multiview, which Quest has. The pub and the training are checked from three spots in six directions by `npm run test:browser`.
 
 Draws and triangles are the same on every machine. The time was measured on a desktop computer, and a headset is several times slower. **The frame rate has not been measured on a headset yet.** See [HEADSETS.md](HEADSETS.md).
+
+The richer beer, foam and surface shading costs 1 to 10% more GPU time than the version before it, measured per eye at 2064 × 2208 on a desktop graphics card. That says how the two compare, not what a headset takes.
 
 When a headset falls behind, the game first lowers the render scale, then thins out effects. **Reduced graphics** in Settings does the same by hand.
 
@@ -29,9 +31,9 @@ What keeps it cheap:
 
 | Chapter | Novice | Regular | Veteran |
 |---|---|---|---|
-| Everyday Disasters | 77% | 97% | 100% |
-| Extreme Transportation | 40% | 86% | 99% |
-| Environmental Chaos | 13% | 74% | 96% |
-| Complete Absurdity | 10% | 62% | 92% |
+| Everyday Disasters | 82% | 95% | 100% |
+| Extreme Transportation | 47% | 87% | 100% |
+| Environmental Chaos | 20% | 70% | 95% |
+| Complete Absurdity | 12% | 79% | 94% |
 
 Aim for that slope when adding a stop. Doing nothing must lose from the fourth stop on. In the first three the glass cracks but only a real drop breaks it. After three losses in a row the game offers to skip the stop, so nobody gets stuck.

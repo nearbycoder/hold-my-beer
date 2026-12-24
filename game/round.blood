@@ -181,6 +181,10 @@ struct Run {
     signal: u32 = 99
     signal_time: f32 = 10.0
     impact_at: math.Vec3 = math.Vec3.ZERO
+    /// Counts what deserves a comic-book star, with the last one's kind and place.
+    bangs: u32 = 0
+    bang: u32 = 0
+    bang_at: math.Vec3 = math.Vec3.ZERO
     contact: f32 = 0.0
     dry: f32 = 0.0
     body: u32 = 0

@@ -83,7 +83,12 @@ layout(location=8) in vec4 b_normal;
 
 flat out mediump vec4 v_color;
 #if SHADE == LIT
-out highp vec3 v_to_lamp;
+out highp vec4 v_to_lamp;      // and how high on its own part a point sits, from -1 to 1
+#ifndef MORPH
+out highp vec2 v_face;         // where on a box's side it is, along the longer edge second
+flat out mediump vec3 v_side;  // how big that side is in metres, and 1 if this is a box at all
+flat out mediump float v_board;
+#endif
 #endif
 #ifdef NEEDS_VIEW
 out highp vec3 v_view;
@@ -156,7 +161,22 @@ void main() {
   gl_Position = VIEW.viewproj * vec4(world, 1.0);
   v_color = m_color * i_tint;
 #if SHADE == LIT
-  v_to_lamp = e_lamp.xyz - world;
+  highp vec3 off = world - i_pos;
+  v_to_lamp = vec4(e_lamp.xyz - world, off.y / max(length(off), 1e-3));
+#ifndef MORPH
+  // Only a unit cuboid has every corner exactly half a metre out.
+  v_side = vec3(0.0);
+  v_face = vec2(0.0);
+  v_board = fract(dot(i_tint.rgb, vec3(3.1, 5.7, 7.3)) + dot(i_scale.xyz, vec3(1.7, 2.3, 3.9)));
+  if (abs(a_pos.x) == 0.5 && abs(a_pos.y) == 0.5 && abs(a_pos.z) == 0.5) {
+    vec3 f = abs(a_normal.xyz);
+    vec3 s = abs(i_scale.xyz);
+    highp vec4 q = f.y > 0.5 ? vec4(a_pos.xz, s.xz) : f.x > 0.5 ? vec4(a_pos.zy, s.zy) : vec4(a_pos.xy, s.xy);
+    if (q.z > q.w) q = q.yxwz;
+    v_face = q.xy;
+    v_side = vec3(q.zw, 1.0);
+  }
+#endif
 #endif
 #if SHADE == WET
   v_skin = a_pos * i_scale.xyz * m_params.y;
@@ -234,7 +254,13 @@ vec3 encode(vec3 c) {
 const FRAGMENT = `
 flat in mediump vec4 v_color;
 #if SHADE == LIT
-in highp vec3 v_to_lamp;
+in highp vec4 v_to_lamp;
+#ifndef MORPH
+in highp vec2 v_face;
+flat in mediump vec3 v_side;
+flat in mediump float v_board;
+uniform mediump sampler2D u_noise;
+#endif
 #endif
 #ifdef NEEDS_VIEW
 in highp vec3 v_view;
@@ -325,7 +351,8 @@ vec3 lit(vec3 base, vec3 n, vec3 v) {
 
   vec3 l = e_sun.xyz;
   vec3 h = normalize(l + v);
-  float nl = max(dot(n, l), 0.0);
+  float facing = dot(n, l);
+  float nl = max(facing, 0.0);
   float nh = max(dot(n, h), 0.0);
   float lh = max(dot(l, h), 0.0);
   vec3 nxh = cross(n, h);
@@ -342,9 +369,12 @@ vec3 lit(vec3 base, vec3 n, vec3 v) {
   vec3 c = (diffuse + f0*spec) * e_sun_color.rgb * (nl*0.74);
   c += diffuse * fill * mix(0.57,1.06,n.y*0.5+0.5);
 #if SHADE == LIT
-  highp float range2 = dot(v_to_lamp,v_to_lamp);
+  // Where light turns to shadow a little goes through the surface and comes out in its own colour.
+  float turning = smoothstep(-0.42,0.10,facing)*(1.0-smoothstep(0.0,0.62,facing));
+  c += diffuse*(diffuse+0.05)*e_sun_color.rgb*turning*0.20;
+  highp float range2 = dot(v_to_lamp.xyz,v_to_lamp.xyz);
   float attenuation = 1.0-clamp(range2*e_lamp.w,0.0,1.0);
-  vec3 toLamp = v_to_lamp*inversesqrt(0.0001+range2);
+  vec3 toLamp = v_to_lamp.xyz*inversesqrt(0.0001+range2);
   c += diffuse*e_lamp_color.rgb*(attenuation*attenuation*max(dot(toLamp,n),0.0)*0.48);
   // A cool narrow edge separates curved props from the warm backgrounds.
   float edge = 1.0-smoothstep(0.09,0.34,nv);
@@ -668,7 +698,28 @@ void main() {
   alpha = mix(alpha, 1.0, rim * rim * rim * 0.85);
 #endif
 #elif SHADE == LIT
-  c = lit(c, n, v) + m_emissive.rgb;
+#ifndef MORPH
+  if (v_side.z > 0.0) {
+    // Boxes are most of any room. A brushed coat gives the eyes something to hold on to, and the edges
+    // catch the light as if they had been sanded round.
+    highp vec2 at = v_face * v_side.xy;
+    // Boards have a grain. A beach has not.
+    float huge = smoothstep(1.6, 3.4, v_side.x);
+    float brush = texture(u_noise, at * mix(vec2(1.9, 0.21), vec2(0.9, 0.7), huge) + v_board * vec2(1.0, 0.37)).g;
+    float broad = texture(u_noise, at.yx * 0.17 + v_board).g;
+    c *= 1.0 + (brush - 0.5) * 0.30 + (broad - 0.5) * 0.24;
+    highp vec2 in_ = (0.5 - abs(v_face)) * v_side.xy;
+    highp vec2 px = fwidth(at) + 1e-5;
+    float wide = min(0.006, 0.12 * v_side.x);
+    vec2 line = (1.0 - smoothstep(vec2(wide * 0.45), vec2(wide) + vec2(px), vec2(in_))) * min(vec2(wide / px), vec2(1.0));
+    c *= 1.0 + 0.42 * max(line.x, line.y) * (0.65 + 0.35 * n.y);
+  }
+#endif
+  // Parts shade themselves towards their undersides, and whatever stands on the floor darkens there.
+  float shelter = mix(0.76, 1.05, smoothstep(-1.0, 0.45, float(v_to_lamp.w)));
+  float height = float(max(e_lamp.y - v_to_lamp.y, 0.0));
+  shelter *= 1.0 - 0.30 * exp2(-7.0 * height) * (1.0 - abs(n.y));
+  c = lit(c * shelter, n, v) + m_emissive.rgb;
 #elif SHADE == WET
   highp vec3 across = fwidth(v_skin);
   // Bumps smaller than a pixel would only sparkle, so they flatten out first.

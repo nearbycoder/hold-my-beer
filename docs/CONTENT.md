@@ -63,8 +63,9 @@ Then give it a set:
 
 1. Write `fn my_place(mut s: Stage, mut w: bxr.World)` in a new file in `game/`. [SCENES.md](SCENES.md) lists the building functions.
 2. Send your level number to it in the dispatch near the top of `game/game.blood`.
-3. Render its postcard with `node tools/stills.mjs`.
-4. Check it with `node tools/players.mjs` and `npm run profile`.
+3. Give it a house rule: how the place moves a glass, in `feel_of` in `game/twists.blood`, and one line about it in Buddy’s words in `twists` in `site/campaign.js`. It should be a pattern a player can learn in one round. `UNDER`, `OVER`, `FREEZE` and `HOT` are cues that order the player to duck, lift, hold still or swap hands.
+4. Render its picture with `node tools/film.mjs cards`.
+5. Check it with `node tools/players.mjs` and `npm run profile`.
 
 `tests/content.test.mjs` expects 52 stops in four chapters. Change that number in the same pull request. A new chapter also needs a name in `chapters`.
 
@@ -75,7 +76,7 @@ Then give it a set:
 3. If it throws things, add a branch to `Run.launch_props` in `game/obstacles.blood`.
 4. Give it a short headset warning in `warning` in `game/hud.blood`.
 
-Endless mode picks from the first 18 events. Raise that number in `choose_extra` to include yours.
+Orders have a big word in `game/hud.blood` and must be possible with one hand, seated. Endless mode picks from the first 18 events. Raise that number in `choose_extra` to include yours.
 
 Never move the player’s camera. Push on the drink or the scenery.
 

@@ -46,6 +46,8 @@ struct Stage {
     pen: bxr.ui.Pen
     motions: Vec<Motion> = []
     fans: Vec<Fan> = []
+    /// Counts faces, so that both eyes of one blink together.
+    face: u32 = 0
     /// Water, which is there to be looked at. Nobody walks on it.
     wet: Vec<bxr.Entity> = []
     /// Everything spawned before this many might be a floor or a wall.

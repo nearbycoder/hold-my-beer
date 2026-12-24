@@ -33,8 +33,8 @@ vec3 tapFinish(vec3 base, vec3 n, vec3 v, inout float alpha) {
     bead *= 1.0-smoothstep(0.15,0.27,softness);
     float dotLight = 1.0-smoothstep(0.02,0.10,length(p-vec2(-0.045,0.045)));
     float shine = frame*0.68 + fres*0.85 + 0.2*trim;
-    alpha = clamp(alpha+shine*0.46+bead*0.32+0.06*length(reflection),0.04,0.89);
-    return base*0.46+reflection*0.47+vec3(1.6,1.85,2.2)*(shine+bead*dotLight*2.4);
+    alpha = clamp(alpha*0.55+shine*0.46+bead*0.32+0.035*length(reflection),0.03,0.89);
+    return mix(base,vec3(1.0),0.5)*1.15+reflection*0.55+vec3(1.6,1.85,2.2)*(shine+bead*dotLight*2.4);
   }
   if (kind < 2.5) {
     // Graduated absorption, a bright caustic foot and backlit rim.
@@ -45,6 +45,17 @@ vec3 tapFinish(vec3 base, vec3 n, vec3 v, inout float alpha) {
     light *= mix(vec3(1.0),vec3(1.9,0.4+0.56*h,0.23),smoothstep(0.22,0.48,base.r-base.g));
     vec3 amber = mix(light,light*light/(vec3(0.57)+light),0.52-0.25*h);
     alpha = mix(alpha,0.99,edge*0.72);
+    // Threads of fizz climb the wall, each on its own track.
+    highp vec2 up = vec2(v_uv.x*30.0,v_uv.y*12.0);
+    highp float track = floor(up.x);
+    highp vec3 tr = tapHash(vec2(track,7.0));
+    up.y = up.y*(0.8+0.5*tr.y)-e_lamp_color.w*(0.9+0.9*tr.z)+tr.x*9.0;
+    highp vec3 one = tapHash(vec2(track,floor(up.y)));
+    vec2 fp = vec2(fract(up.x)-0.5-(one.x-0.5)*0.34,(fract(up.y)-0.5)*2.1);
+    float fizz = 0.10+0.05*h+0.08*one.z;
+    float near = 1.0-smoothstep(0.10,0.42,max(fwidth(up.x),fwidth(up.y)));
+    float bubble = (1.0-smoothstep(fizz*0.7,fizz*1.25,length(fp)))*step(0.55,tr.x)*step(0.30,one.y)*near*(1.0-smoothstep(0.55,0.95,edge));
+    amber += light*(0.9*bubble)+vec3(2.2,1.8,1.0)*bubble*(1.0-smoothstep(0.0,fizz*0.55,length(fp-vec2(-0.02,0.03))));
     return amber*1.08+lit(base*0.3,n,v)*0.49+reflection*(0.04+fres*0.55)+m_emissive.rgb;
   }
   if (kind < 3.5) {
@@ -77,7 +88,24 @@ vec3 tapFinish(vec3 base, vec3 n, vec3 v, inout float alpha) {
     vec2 dp = fract(p)-0.5-(rnd.xy-0.5)*0.33;
     float hole = (1.0-smoothstep(0.07,0.3,length(dp)))*rnd.z;
     hole *= 1.0-smoothstep(0.15,1.05,length(fwidth(p)));
-    return (base*2.85 + lit(base*0.45,n,v))*(1.0-0.52*hole)+reflection*0.05;
+    // Froth is lumpy: soft heaps with shade between them, and a few big bubbles that sit on top.
+    highp vec2 heap = v_from.xz*vec2(150.0,150.0)+v_from.y*90.0;
+    float lump = 0.5+0.25*(sin(heap.x+1.7*sin(heap.y*0.7))+sin(heap.y*1.13+1.9*sin(heap.x*0.61)));
+    highp vec2 b = vec2(v_from.x+v_from.y*0.4,v_from.z-v_from.y*0.7)*92.0;
+    highp vec3 br = tapHash(floor(b)+5.0);
+    vec2 bp = fract(b)-0.5-(br.xy-0.5)*0.4;
+    float size = 0.16+0.22*br.z;
+    float seen = (1.0-smoothstep(0.2,0.8,length(fwidth(b))))*step(0.52,br.x);
+    float ring = smoothstep(size*0.55,size*0.92,length(bp))*(1.0-smoothstep(size*0.92,size*1.12,length(bp)))*seen;
+    float wink = (1.0-smoothstep(0.02,0.09,length(bp-vec2(-0.06,0.07))))*seen;
+    float side = 1.0-smoothstep(0.35,0.85,n.y);
+    // The beer under it shines up through the thin lower edge.
+    vec3 gold = vec3(1.0,0.62,0.20);
+    vec3 cream = mix(base,vec3(dot(base,vec3(0.34))),-0.35);
+    cream *= vec3(1.16,1.0,0.76);
+    vec3 warm = mix(cream,cream*gold,side*(1.0-v_uv.x)*0.75);
+    float shade = (0.86+0.20*lump)*(1.0-0.46*hole)*(1.0-0.16*ring);
+    return (warm*7.6+lit(warm*0.7,n,v))*shade+vec3(2.2)*wink+reflection*0.05;
   }
   if (kind > 5.5) {
     // A falling thread or drop. Light goes straight through the middle and bends round the edge.

@@ -30,12 +30,13 @@ struct Fan {
     /// Which way its own right hand points in the room.
     right: f32 = 1.0
     phase: f32 = 0.0
+    face: u32 = 0
     /// Something else moves it too, so its rest is wherever that put it.
     slides: bool = false
     turns: bool = false
 }
 
-fn Stage.fan(mut s: Stage,e: bxr.Entity,kind: u32,amount: f32 = 1.0) { s.fans.push(Fan { entity: e,kind,amount }) }
+fn Stage.fan(mut s: Stage,e: bxr.Entity,kind: u32,amount: f32 = 1.0) { s.fans.push(Fan { entity: e,kind,amount,face: s.face }) }
 
 /// Once everything stands where it belongs.
 fn Stage.seat_fans(mut s: Stage,w: bxr.World) {
@@ -55,6 +56,15 @@ fn Stage.seat_fans(mut s: Stage,w: bxr.World) {
     }
 }
 
+/// How open an eye is. Every few seconds it shuts for a tenth of one, and now and then twice.
+fn lid(t: f32,face: u32) -> f32 {
+    let n = fract(face.to_f32()*0.618034)
+    let every = 2.9+2.3*n
+    let u = fract(t/every+n)*every
+    let shut = if u < 0.15 { u/0.15 } else if n > 0.55 && u > 0.27 && u < 0.42 { (u-0.27)/0.15 } else { return 1.0 }
+    std.f32.max(0.07,(2.0*shut-1.0).abs())
+}
+
 /// `cheer` and `gasp` run down to 0. `glass` is what all of them came to see.
 fn Stage.react(s: Stage,mut w: bxr.World,t: f32,motion: f32,cheer: f32,gasp: f32,talk: f32,glass: math.Vec3) {
     let move_ = 0.25+0.75*sat(motion)
@@ -65,6 +75,7 @@ fn Stage.react(s: Stage,mut w: bxr.World,t: f32,motion: f32,cheer: f32,gasp: f32
         let at = if f.slides { w.pos(f.entity) } else { f.at }
         let rot = if f.turns { w.rot(f.entity) } else { f.rot }
         let beat = t*8.6+f.phase*6.3
+        let open = lid(t,f.face)
         match f.kind {
             FAN_BODY => {
                 w.set_pos(f.entity,at.add(v(0.0,0.13*f.amount*c*move_*std.f32.sin(beat).abs(),-0.05*f.amount*g)))
@@ -82,8 +93,9 @@ fn Stage.react(s: Stage,mut w: bxr.World,t: f32,motion: f32,cheer: f32,gasp: f32
                 let x = std.f32.clamp((glass.x-f.home.x)*f.right*0.9,-1.0,1.0)
                 let y = std.f32.clamp((glass.y-f.home.y)*0.9,-1.0,1.0)
                 w.set_pos(f.entity,at.add(v(x*f.amount,y*f.amount*0.6,0.0)))
+                w.set_scale(f.entity,v(f.size.x,f.size.y*open,f.size.z))
             }
-            FAN_WHITE => { w.set_scale(f.entity,f.size.scale(1.0+0.15*g)) }
+            FAN_WHITE => { let k = 1.0+0.15*g; w.set_scale(f.entity,v(f.size.x*k,f.size.y*k*open,f.size.z*k)) }
             FAN_CALM => { w.set_scale(f.entity,if c < 0.12 && g < 0.12 && talk <= 0.0 { f.size } else { GONE }) }
             FAN_LAUGH => {
                 let on = c >= 0.12 || (talk > 0.0 && g < 0.12)
@@ -134,6 +146,17 @@ fn Party.draw(mut party: Party,mut w: bxr.World,t: f32) {
         w.set_pos(e,v(s*(0.72-(0.1+1.9*a)*slow)+(if rest { 0.0 } else { sway }),std.f32.max(0.012,y),-0.86-(0.1+1.7*c)*slow))
         w.set_rot(e,if rest { math.Quat.from_rotation_y(n) } else { ang(u*(4.0+5.0*a)+n,u*2.0+n,u*(3.0+4.0*b)) })
     }
+}
+
+test "eyes blink in pairs, briefly, and not all at once" {
+    let shut = 0u32
+    let together = 0u32
+    for i in 0..3000u64 {
+        let t = i.to_f32()*0.01
+        if lid(t,3) < 0.5 { shut += 1; if lid(t,4) < 0.5 { together += 1 } }
+        assert lid(t,3) > 0.0 && lid(t,3) <= 1.0
+    }
+    assert shut > 20 && shut < 300 && together < shut
 }
 
 test "faces sign up, react and come back to rest" {

@@ -148,6 +148,7 @@ fn Run.orders(mut a: Run,r: Rules,dt: f32) {
                 a.buzz(k.owner,0.95)
                 a.contact = 0.31
                 a.impact_at = k.at
+                a.bang_here(BANG_BAD,v(k.at.x,a.bar.y,k.at.z))
                 a.sound |= S_HIT
                 a.note(2,0.9)
                 a.upset(1.0)
@@ -228,6 +229,7 @@ fn Run.feel(mut a: Run,r: Rules,dt: f32) {
             a.save_cd = 2.6
             a.tally.saves += 1
             a.please(45,25,0.8)
+            a.bang_here(BANG_SAVE,c.at.add(c.rot.mul_vec3(v(0.0,c.glass.height-c.glass.hold()+0.05,0.0))))
         }
         a.brink = 0.0
     }

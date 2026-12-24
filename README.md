@@ -10,6 +10,9 @@ You have one job. Keep the drink in the glass while pretzels, volcanoes, zombies
 
 It is made for VR first. Reach out and take the glass. Swat, catch and throw with your other hand, grab the brass rail when the floor shakes, and hand the glass to a robot you shouldn’t trust. Between rounds you stand in a pub you can walk around, with a jukebox to slap and balls to throw. There are no floating menus: everything you choose is a thing you push or pick up. Buddy, the robot, shows you how on your first visit.
 
+- **Beer that behaves like beer.** It sloshes two ways, foams, clings to the glass and pours over the low side. A spill is always your fault
+- **A house rule at every stop.** Each one moves the drink in its own way, and some give orders: duck, lift, freeze, or swap hands before it burns
+- **An audience.** The crowd gasps, winces and cheers, and Buddy has notes. Lose the glass and a fresh one is one press away
 - **52 places to spill a drink**, from a crowded pub to the end of the universe, in four chapters
 - **13 modes**, including Endless Chaos, Perfect Pint, Double Fisting, co-op, pass-the-device party games, a no-pressure sandbox and a Daily Spill shared by everyone
 - **24 drinks and 24 vessels** that slosh differently. A flute is not a bucket
@@ -21,7 +24,11 @@ It is made for VR first. Reach out and take the glass. Swat, catch and throw wit
 
 All drinks and props are virtual. Never hold a real drink while wearing a headset.
 
-![The trailer's title card](assets/art/poster.jpg)
+![Swatting trouble out of the air on a pirate ship, pint in hand](assets/art/cover.jpg)
+
+| | |
+|---|---|
+| ![A pint tips in front of a furious mechanical bull](assets/stills/feel.webp) | ![A striped pole to duck at a joust](assets/stills/rules.webp) |
 
 ## Controls in ten seconds
 
@@ -52,6 +59,7 @@ WebXR needs HTTPS everywhere except localhost.
 npm test               # Blood tests, build, then rules, content and simulation tests
 npm run test:browser   # plays the built game in Chrome, and by hand in an emulated Quest 3
 npm run profile        # draws, triangles and simulation cost of all 52 sets
+node tools/film.mjs trailer # renders the trailer from real rounds. Also: spill, cards, scenes, art
 node tools/players.mjs # win rates of clumsy, regular and skilled bots (add 0 to 3 for one chapter)
 ```
 

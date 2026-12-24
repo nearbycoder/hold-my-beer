@@ -6,7 +6,7 @@ One simulation, written in Blood and compiled to WebAssembly, runs everywhere: i
 hands, touch, mouse, keys, gamepad
           |  site/input.js, host/xr
           v
-   pad: 32 numbers ---> game/*.blood at 120 steps a second ---> telemetry: 106 numbers
+   pad: 32 numbers ---> game/*.blood at 120 steps a second ---> telemetry: 118 numbers
                               |                                     |
                               v                                     v
                       instanced scene data                    HUD, sound, haptics, report
@@ -21,7 +21,7 @@ hands, touch, mouse, keys, gamepad
 |---|---|---|
 | Config | 160 floats and text | Once, before a run. Rules, three vessels, one recipe, up to 16 cues, a custom course, then the words for the signs |
 | Pad | 32 floats | Every frame. Held and pressed buttons, tilt, position, aim, MR anchor, and where the seat was in the last room |
-| Telemetry | 106 floats | After every frame. Phase, time, liquid, warnings, tallies, haptics for each hand, where sounds come from |
+| Telemetry | 118 floats | After every frame. Phase, time, liquid, warnings, tallies, haptics for each hand, where sounds come from |
 
 A run goes through `ready`, `count`, `live`, `result`, and optionally `cinema` (the replay) and `paused`. After a glass empties, breaks or falls, the scene keeps moving for just under a second so the replay has an ending. The score can’t change in that time.
 
@@ -46,7 +46,7 @@ Rounds, the training and the pub are separate runs. The page starts the next one
 `game/liquid.blood` is a low-order free-surface model, not particles. It is cheap enough for a standalone headset and it conserves volume.
 
 1. **The vessel** is two stacked frusta: bottom to belly, belly to rim. Its volume below any height has a closed form.
-2. **The slosh** is a damped spring that drives the slope of the surface toward apparent “up”. Its frequency is that of the first sideways mode in a cylinder, `sqrt(g·k·tanh(k·depth))` with `k = 1.841/radius`. A narrow flute shivers and a bucket rolls. Viscosity and ice add damping. Heavy fizz adds agitation.
+2. **The slosh** is a damped spring that drives the slope of the surface toward apparent “up”. A second, quicker mode adds the wobble after a knock. The main frequency is that of the first sideways mode in a cylinder, `sqrt(g·k·tanh(k·depth))` with `k = 1.841/radius`. A narrow flute shivers and a bucket rolls. Viscosity and ice add damping. Heavy fizz adds agitation.
 3. **The surface height** is solved so that the volume under the sloping plane equals the volume left.
 4. **The spill** is weir flow over the lowest part of the rim, so it depends on how far over the liquid is and for how long. An upside-down glass empties, and in orbit sudden movement throws blobs instead.
 
@@ -57,6 +57,8 @@ The rendered liquid, foam, ice, stream, stains and droplets read from this state
 ## Chaos
 
 `game/director.blood` plays the cues of a stop, warns 1.45 seconds ahead, throws props and turns events into acceleration and gravity. It adapts. If you are losing liquid it leaves more time between throws, within a bounded range. Daily, Competitive and Perfect Pint don’t adapt, so everyone gets the same run.
+
+`game/twists.blood` gives every stop its own steady motion on top of that, and the four orders: a pole to duck or lift over, a freeze and a hot glass. All of it acts on the drink and none of it on the view.
 
 Props fly on analytic arcs. Twelve slots cover the whole game.
 
@@ -75,6 +77,10 @@ Every set is built once from a shared palette of shapes and drawn as instances. 
 | `site/player.js`, `site/xr.js` | The flat session and the headset session |
 | `game/simulation.blood` | One step of a run |
 | `game/jobs.blood` | The twelve side jobs |
+| `game/twists.blood` | How each stop moves a glass, and its orders |
+| `game/crowd.blood`, `game/chat.blood` | People who watch, wince and blink. What Buddy says |
+| `game/air.blood` | Dust that shows wind and gravity, and the comic bursts |
+| `site/foley.js` | Slosh, wind, crowd and room sound, made in code from telemetry |
 | `game/replay.blood` | Recording and slow motion |
 | `tools/offline.js` | The service worker that lets the game play without a connection |
 

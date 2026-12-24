@@ -1,5 +1,5 @@
 // Renders the trailer, spill reel and social images from the real simulation.
-// node tools/film.mjs trailer|spill|art   (needs Chrome and FFmpeg on PATH)
+// node tools/film.mjs trailer|spill|art|scenes|cards   (needs Chrome and FFmpeg on PATH)
 import {spawnSync} from 'node:child_process'
 import {copyFileSync,existsSync,mkdirSync,rmSync,writeFileSync} from 'node:fs'
 import {studio} from './browser.mjs'
@@ -45,6 +45,8 @@ await page.evaluate(async({url})=>{
 },{url})
 
 let frame=0
+// What the game's own live sounds need to hear, one entry for each filmed frame.
+await page.evaluate(()=>{window.tape=[]})
 const cues=[]
 const last=clips.map(()=>-9)
 function hear(mask){
@@ -66,6 +68,12 @@ async function prepare(opts,at,technique){
       if(technique==='idle')return
       const g=Math.max(5,s[S.gravity]*9.81)
       p[0]=s[S.streak]<.5&&technique!=='tilt'?K.guard:0
+      // It does as it's told: duck, lift, freeze or swap hands.
+      const order=s[S.event]
+      p[7]+=((order===18?.8:order===19?-.8:0)-p[7])*.13
+      if(s[S.heat]>.55&&!window.swapped){window.swapped=true;sim.request(K.pass)}
+      if(s[S.heat]===0)window.swapped=false
+      if(s[S.freeze]>0)return
       p[2]+=(Math.atan2(s[S.cueX],g)*.62-p[2])*.3
       p[3]+=(Math.atan2(s[S.cueY],g)*.62-p[3])*.3
       p[6]+=(Math.sin(s[S.time]*1.7)*.22-p[6])*.2
@@ -75,20 +83,45 @@ async function prepare(opts,at,technique){
     await paint({ticks:0,settle:true})
   },{opts,at,technique})
 }
-const advance=view=>page.evaluate(async({dt,view})=>{
+const advance=view=>page.evaluate(async({dt,view,at})=>{
   const {S}=await import('/site/protocol.js')
   steer()
   const s=studioSim.step(dt,innerWidth/innerHeight)
+  tape[at]={s:s.slice(),mask:s[S.sound],live:s[S.phase]===2||s[S.phase]===4,level:studioSim.config.level}
   await paint({ticks:0,view,pad:Array.from(studioSim.pad)})
   return {mask:s[S.sound],pct:s[S.total],phase:s[S.phase],replay:s[S.replay],reason:s[S.reason]}
-},{dt:1/FPS,view})
+},{dt:1/FPS,view,at:frame})
 const show=html=>page.evaluate(html=>overlay(html),html)
 const meter=pct=>'<div class="pct">'+Math.floor(pct)+'%<i style="width:'+pct+'%"></i></div>'
 
-function soundtrack(out,seconds,music){
+// The slosh, the wind, the bell and the crowd, played by the game's own code from what was filmed.
+async function live(seconds){
+  const wav=await page.evaluate(async({seconds,FPS})=>{
+    const {Foley}=await import('/site/foley.js')
+    const {S}=await import('/site/protocol.js')
+    const ctx=new OfflineAudioContext(1,48000*seconds,48000),foley=new Foley(ctx,ctx.destination,ctx.destination)
+    for(let i=0;i<seconds*FPS-1;i++)ctx.suspend(i/FPS).then(()=>{
+      const f=tape[i]
+      if(f){foley.follow(f.s,S,{live:f.live,level:f.level,dt:1/FPS});if(f.mask>1024)foley.play(f.mask)}else foley.quiet()
+      ctx.resume()
+    })
+    const d=(await ctx.startRendering()).getChannelData(0),out=new DataView(new ArrayBuffer(44+d.length*2))
+    const word=(at,t)=>[...t].forEach((c,i)=>out.setUint8(at+i,c.charCodeAt(0)))
+    word(0,'RIFF');out.setUint32(4,36+d.length*2,true);word(8,'WAVEfmt ');out.setUint32(16,16,true);out.setUint16(20,1,true);out.setUint16(22,1,true)
+    out.setUint32(24,48000,true);out.setUint32(28,96000,true);out.setUint16(32,2,true);out.setUint16(34,16,true);word(36,'data');out.setUint32(40,d.length*2,true)
+    for(let i=0;i<d.length;i++)out.setInt16(44+i*2,Math.max(-1,Math.min(1,d[i]))*32767,true)
+    const bytes=new Uint8Array(out.buffer);let text=''
+    for(let i=0;i<bytes.length;i+=32768)text+=String.fromCharCode(...bytes.subarray(i,i+32768))
+    return btoa(text)
+  },{seconds:Math.ceil(seconds),FPS})
+  writeFileSync(work+'/live.wav',Buffer.from(wav,'base64'))
+}
+async function soundtrack(out,seconds,music){
+  await live(seconds)
   const args=[],filters=[],mix=[]
   if(music){args.push('-i',music);filters.push('[0:a]volume=0.86[m]');mix.push('[m]')}
-  const base=music?1:0
+  args.push('-i',work+'/live.wav');filters.push('['+(music?1:0)+':a]volume='+(music?1.15:1.5)+'[l]');mix.push('[l]')
+  const base=music?2:1
   cues.forEach(([i,t],k)=>{
     args.push('-i','assets/audio/'+clips[i]+'.mp3')
     filters.push('['+(k+base)+':a]volume='+gains[i]*(music?.62:1)+',adelay='+Math.round(t*1000)+':all=1[s'+k+']')
@@ -103,12 +136,12 @@ function soundtrack(out,seconds,music){
 const BEAT=60/84,LEAD=.11
 try{
   if(job==='trailer'){
-    // level, start time, beats, drink, glass, technique, headline
+    // level, start time, beats, drink, glass, technique, words, and where they go
     const shots=[
       [0,7,4,0,0,'good','The world can end'],
-      [13,5.4,2,0,4,'good'],[15,8,2,6,0,'tilt'],[16,10,2,2,0,'good'],[20,6.6,2,4,0,'good'],
-      [27,6.8,2,0,2,'tilt'],[29,11.6,2,10,0,'good'],[37,12.8,2,0,0,'tilt'],[42,8,2,0,2,'tilt'],
-      [39,6.8,2,0,0,'good'],[44,10.8,2,11,0,'tilt'],[46,3,2,12,0,'good'],[51,6.6,2,0,0,'tilt'],
+      [13,5.4,2,0,4,'good'],[28,8,2,6,0,'good'],[40,13.45,2,0,0,'good','Duck!'],[16,10,2,2,0,'good'],
+      [33,13.45,2,0,0,'good','Lift!'],[27,6.8,2,0,2,'good'],[29,17.3,2,0,0,'good','Swap hands!'],[37,14.8,2,0,0,'good'],
+      [39,12.2,2,0,0,'good','Freeze!'],[44,10.8,2,11,0,'good'],[5,campaign[5].duration-.5,2,0,0,'good'],[51,6.6,2,0,0,'good'],
     ]
     let beat=0
     for(const [level,at,beats,drink,glass,technique,headline] of shots){
@@ -118,9 +151,10 @@ try{
       const from=frame,span=end-frame
       while(frame<end){
         const k=(frame-from)/span
-        const r=await advance([-.03+.05*k,1.565-.02*k,.05-.13*k,.015*k,1.38,-1.1,1.05-.05*k])
+        const r=await advance([-.03+.05*k,1.565-.02*k,.05-.13*k,.015*k+.03,1.38,-1.1,1.12-.04*k])
         hear(r.mask)
-        await show((headline&&k>.16?'<div class="big low">'+headline+'</div>':headline?'':'<div class="place">'+campaign[level].name+'</div>')+meter(r.pct))
+        const order=level>0&&headline
+        await show((order?'<div class="big low" style="color:#ffb61a">'+headline+'</div>':headline&&k>.16?'<div class="big low">'+headline+'</div>':'')+(headline&&!order?'':'<div class="place">'+campaign[level].name+'</div>')+meter(r.pct))
         await shoot()
       }
       console.log(campaign[level].name,frame)
@@ -131,7 +165,7 @@ try{
     while(frame<hit)await shoot()
     await show('<div class="card"><img src="/assets/art/wordmark.svg" style="position:absolute;left:66px;top:112px;width:600px;transform:rotate(-3deg)"><div style="position:absolute;left:78px;top:510px;font:700 30px DM;color:#fff1d3">Free in your browser. Headset optional.</div><div style="position:absolute;left:78px;top:561px;font:650 23px DM;color:#d3c4c0">WebXR · Desktop · Mobile · Open source</div><img src="/assets/art/burst.svg" style="position:absolute;right:-34px;top:50px;width:660px"><img src="/assets/art/mascot.svg" style="position:absolute;right:46px;top:92px;width:500px"></div>')
     while(frame<end)await shoot()
-    soundtrack('assets/media/trailer.mp4',24,'tools/audio/trailer.mp3')
+    await soundtrack('assets/media/trailer.mp4',24,'tools/audio/trailer.mp3')
   }
   if(job==='spill'){
     const K={replay:1024},breaks=[]
@@ -168,10 +202,39 @@ try{
       }
       console.log(campaign[level].name,count)
     }
-    soundtrack('assets/media/spill.mp4',frame/FPS,null)
+    await soundtrack('assets/media/spill.mp4',frame/FPS,null)
     const still=breaks.length?breaks.at(-1)+5:frame-20
     ffmpeg('-i',work+'/'+String(still).padStart(5,'0')+'.jpg','-vf','scale=960:-1','-quality','82','assets/stills/spill.webp')
     console.log('breaks',breaks)
+  }
+  // The pictures on the challenge cards.
+  if(job==='cards')for(const s of campaign){
+    await page.evaluate(async level=>{setScene({level,glass:0,drink:0},true);await paint({ticks:56,settle:true})},s.id)
+    await page.screenshot({path:work+'/card.png'})
+    ffmpeg('-i',work+'/card.png','-vf','scale=960:-1','-quality','80','assets/stills/'+s.id+'.webp')
+  }
+  // Moments out of real rounds, for the home page and the cover.
+  if(job==='scenes'){
+    const at=[-.02,1.57,.05,.02,1.33,-1.1,1.02]
+    const moments=[
+      ['feel',{level:13,assist:.1},7.4,'none',[.0,1.60,.06,.02,1.36,-.6,.74],2.6],
+      ['rules',{level:40,assist:.55},13.9,'good',at],
+      ['crowd',{level:5,assist:.55},campaign[5].duration+.75,'good',at],
+      ['bang',{level:28,assist:.55},6,'good',at],
+    ]
+    for(const [name,opts,time,technique,view,tilt] of moments){
+      await prepare(opts,time,technique==='none'?'idle':technique)
+      // Pictures wait for something to happen: a swat, or the beer at its highest.
+      await page.evaluate(async({name,view,tilt})=>{
+        const {S}=await import('/site/protocol.js'),sim=studioSim,aspect=innerWidth/innerHeight
+        if(tilt)for(let i=0;i<26;i++){sim.pad[2]=Math.sin(i*.42)*1.05;sim.step(1/60,aspect);if(sim.state[S.flow]>30&&i>12)break}
+        if(name==='bang')for(let i=0,was=sim.state[S.guard];i<900&&sim.state[S.guard]===was;i++){steer();sim.step(1/90,aspect);if(sim.state[S.guard]!==was)for(let k=0;k<5;k++)sim.step(1/60,aspect)}
+        await paint({ticks:0,view,pad:Array.from(sim.pad),settle:true})
+      },{name,view,tilt})
+      await page.screenshot({path:work+'/'+name+'.png'})
+      ffmpeg('-i',work+'/'+name+'.png','-vf','scale=1120:-1','-quality','84','assets/stills/'+name+'.webp')
+      console.log(name)
+    }
   }
   if(job==='art'){
     for(const size of [192,512]){
@@ -180,6 +243,16 @@ try{
       await page.screenshot({path:'assets/art/icon'+size+'.png'})
     }
     await page.setViewportSize({width:1200,height:630})
+    // The cover is a real round with the name on it.
+    await show('')
+    await prepare({level:28,assist:.55},6,'good')
+    await page.evaluate(async()=>{
+      const {S}=await import('/site/protocol.js'),sim=studioSim
+      for(let i=0,was=sim.state[S.guard];i<900&&sim.state[S.guard]===was;i++){steer();sim.step(1/90,1200/630);if(sim.state[S.guard]!==was)for(let k=0;k<5;k++)sim.step(1/60,1200/630)}
+      await paint({ticks:0,view:[-.16,1.56,.12,-.20,1.36,-1.1,.95],pad:Array.from(sim.pad),settle:true})
+    })
+    await show('<div style="position:absolute;inset:0;background:linear-gradient(90deg,#181419f2 0,#181419c4 34%,#18141900 62%)"></div><img src="/assets/art/wordmark.svg" style="position:absolute;left:44px;top:92px;width:500px;transform:rotate(-3deg)"><div style="position:absolute;left:54px;top:436px;width:420px;font:700 30px/1.3 DM;color:#fff1d3">The world can end.<br>Just don’t spill the beer.</div>')
+    await page.screenshot({path:'assets/art/cover.jpg',type:'jpeg',quality:90})
     await show('<div class="card"><img src="/assets/art/burst.svg" style="position:absolute;right:-60px;top:-22px;width:720px"><img src="/assets/art/mascot.svg" style="position:absolute;right:18px;top:22px;width:570px"><img src="/assets/art/wordmark.svg" style="position:absolute;left:52px;top:78px;width:580px;transform:rotate(-3deg)"><div style="position:absolute;left:62px;top:470px;width:520px;font:700 31px/1.3 DM;color:#fff1d3">The world can end.<br>Just don’t spill the beer.</div></div>')
     await page.screenshot({path:'assets/art/poster.jpg',type:'jpeg',quality:90})
   }

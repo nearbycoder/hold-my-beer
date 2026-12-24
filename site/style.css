@@ -194,6 +194,15 @@ h4{font-size:23px}
   .hero .btn{min-height:45px}
   .platforms{font-size:12px}
 }
+/* What makes it fun */
+.job{background:var(--gold);color:var(--ink);color-scheme:light}
+.job .eyebrow{color:#7d1712}
+.job .eyebrow:before{background:repeating-linear-gradient(90deg,var(--ink) 0 6px,transparent 6px 10px)}
+.perks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(28px,3.4vw,54px) clamp(20px,2.6vw,42px)}
+.perks img{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border:3px solid var(--ink);border-radius:18px;box-shadow:6px 7px 0 var(--ink)}
+.perks h3{margin:24px 0 6px}
+.perks p{max-width:46ch;font-weight:600;font-size:1.06rem;color:#3d2a14}
+
 /* Tap list */
 .tap{background:radial-gradient(ellipse at 24% 58%,#5b2226 0,transparent 52%),linear-gradient(100deg,#1d161b,#231519)}
 .tap-row{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:clamp(28px,5.6vw,92px);align-items:center}
@@ -338,6 +347,7 @@ details[open]>summary:before{content:"–"}
   footer .wrap{grid-template-columns:1fr}
 }
 @media(max-width:535px){
+  .perks{grid-template-columns:minmax(0,1fr)}
   .places{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .places span{padding:8px 9px 10px}
   .places b{font-size:15px}

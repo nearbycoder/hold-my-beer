@@ -119,6 +119,7 @@ priv fn Run.swat(mut a: Run, mut b: Hazard, i: u64, catch_it: bool, push: math.V
     b.cleared = true
     b.stun = 0.045
     a.cheer = std.f32.max(a.cheer,0.45)
+    a.bang_here(BANG_GOOD,b.at)
     a.tally.blocked += 1
     a.tally.streak(37)
     a.pulse = 0.47
@@ -151,6 +152,7 @@ priv fn Run.strike(mut a: Run,mut b: Hazard,which: u64) {
     a.blink = 0.33
     a.contact = 0.31
     a.impact_at = b.at
+    a.bang_here(BANG_BAD,b.at)
     a.damage_cd = 0.31
     a.sound |= S_HIT
     a.note(2,0.86)
@@ -183,6 +185,7 @@ fn Run.move_props(mut a: Run, r: Rules, p: Pilot, pad: Pad, dt: f32) {
             a.tally.streak(68)
             a.work.cooldown = 0.7
             a.work.target_hit = 0.46
+            a.bang_here(BANG_GOOD,a.work.aim)
             a.work.side = -a.work.side
             a.sound |= S_DING
             a.note(5)

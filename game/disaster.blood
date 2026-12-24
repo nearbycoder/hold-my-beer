@@ -71,11 +71,13 @@ fn dz_group(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, size: f32,
 // One shared pair of glassy cartoon eyes. Gaze displaces the pupils in local eye diameters.
 fn dz_eyes(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, gap: f32, d: f32,
            gaze: f32 = 0.0, up: f32 = 0.0) {
+    s.face += 1
     for side in [-1.0f32, 1.0] {
         let a = x + side * gap * 0.5
         let px = a + (gaze - side * 0.075) * d
         let py = y + up * d
-        let _ = s.ball(mut w, 0xfff9e9, a,y,z, d,d*1.17,d*0.68)
+        let white = s.ball(mut w, 0xfff9e9, a,y,z, d,d*1.17,d*0.68)
+        s.fan(white,FAN_WHITE)
         let eye = s.ball(mut w, 0x211735, px,py,z+d*0.315, d*0.50,d*0.67,d*0.22)
         let glint = s.bulb(mut w, 0xffffff, px-d*0.095,py+d*0.13,z+d*0.41, d*0.16,d*0.16,d*0.09)
         s.fan(eye,FAN_PUPIL,d*0.13)

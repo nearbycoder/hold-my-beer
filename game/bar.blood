@@ -295,7 +295,7 @@ priv fn post_of(r: Rules,a: Run,p: Pilot) -> math.Vec3 {
     if r.job == 8 { return v(flank*0.425,1.405,-0.963) }
     // Everyone's better half: across from the free hand, where the work isn't.
     if a.director.weather.kind == BOT { return v(-a.work.side.to_f32()*0.34,1.42,-0.84) }
-    v(-a.work.side.to_f32()*0.62,1.300,-0.955)
+    v(-a.work.side.to_f32()*0.74,1.270,-0.930)
 }
 
 fn Bar.hazards(mut bar: Bar,mut w: bxr.World,a: Run,r: Rules,p: Pilot) {

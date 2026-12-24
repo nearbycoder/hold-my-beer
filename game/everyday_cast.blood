@@ -39,6 +39,7 @@ struct EdGuest {
 // The dark pupils and both glints move as a single unit. The offset gives
 // each spectator something specific to watch across the table.
 priv fn edFeatures(mut s: Stage, mut w: bxr.World, g: EdGuest, phase: f32) {
+    s.face += 1
     let _ = s.ball(mut w, g.skin, 0.0,0.0,0.0, 0.559,0.599,0.494)
     let handlebar = g.style == .Handlebar
     for dir in [-1.0f32, 1.0] {

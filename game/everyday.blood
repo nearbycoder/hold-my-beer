@@ -41,12 +41,13 @@ fn edRod(mut s: Stage, mut w: bxr.World, color: u32, a: math.Vec3, b: math.Vec3,
 }
 
 fn edDisc(mut s: Stage, mut w: bxr.World, color: u32, x: f32, y: f32, z: f32, width: f32, depth: f32) {
-    let disc = s.can(mut w, color, x,y,z, width,depth,width)
+    // Large ones stay round when you walk up to them.
+    let disc = if width > 0.4 { s.coin(mut w, color, x,y,z, width,depth,width) } else { s.can(mut w, color, x,y,z, width,depth,width) }
     s.tilt(mut w, disc, 1.5708,0.0,0.0)
 }
 
 fn edHoop(mut s: Stage, mut w: bxr.World, color: u32, x: f32, y: f32, z: f32, width: f32, height: f32) {
-    let hoop = s.ring(mut w, color, x,y,z, width,width,height)
+    let hoop = s.part(mut w,if width > 0.9 { s.loop_ } else { s.hoop },s.paint,color,v(x,y,z),v(width,width,height))
     s.tilt(mut w, hoop, 1.5708,0.0,0.0)
 }
 

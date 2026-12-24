@@ -33,6 +33,7 @@ struct Game {
     after: f32 = 0.0
     chat: Chat
     party: Party
+    air: Air
     /// A clean glass has come down the bar.
     fresh: bool = false
     /// How far the lights have gone down for a freeze.
@@ -96,9 +97,10 @@ fn setup(mut w: bxr.World,r: Rules,data: [f32]) -> Game {
     let talks = !r.chill()
     let chat = Chat.new(mut w,mut s,if talks { signs.page(2) } else { "" },if talks { signs.page(3) } else { "" })
     let party = Party.new(mut w,s)
+    let air = Air.new(mut w,s)
     s.seat_fans(w)
     Game { rules:r,tracker:bxr.input.Tracker.new(),run,pilot: Pilot {selected:r.hand},stage:s,
-        bar,signs,desk,coach,legs,toys,pick:r.pick,play:r.play,shade,cursor,mist:Mist {},film,scene_lamp:w.env.lamp,chat,party,sun:w.env.sun_color }
+        bar,signs,desk,coach,legs,toys,pick:r.pick,play:r.play,shade,cursor,mist:Mist {},film,scene_lamp:w.env.lamp,chat,party,air,sun:w.env.sun_color }
 }
 
 fn Game.reset(mut g: Game,skip: bool) {
@@ -423,6 +425,8 @@ fn Game.paint(mut g: Game,mut w: bxr.World,run: Run,p: Pilot,m: Mist) {
     w.env.sun_color = g.sun.mul(math.Vec3.ONE.lerp(v(0.34,0.46,0.72),g.dim))
     g.party.draw(mut w,if g.phase == RESULT && run.tally.success { g.after } else { 0.0 })
     let locating = p.ar && !g.placed
+    let view = if p.xr { g.legs.head } else { v(0.0,1.5,0.3) }
+    g.air.draw(mut w,a,g.rules,g.idle,view,!locating && (g.phase == LIVE || g.phase == CINEMA || g.phase == RESULT),g.rules.cheap || g.pad.quality < 0.6)
     w.set_shown(g.stage.root,!locating)
     w.set_shown(g.bar.root,!locating)
     w.set_shown(g.cursor,locating && g.pad.anchored)

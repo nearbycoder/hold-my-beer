@@ -194,7 +194,9 @@ fn Chat.draw(mut c: Chat,mut w: bxr.World,buddy: math.Vec3,eye: math.Vec3,on: bo
     w.set_shown(c.root,show)
     c.text.show(mut w,show)
     if !show { return }
-    let at = buddy.add(v(0.0,0.292,0.030))
+    // Leaning towards the middle, so the end of a line isn't out of the picture.
+    let at = buddy.add(v(-0.15*std.f32.clamp(buddy.x*2.0,-1.0,1.0),0.292,0.030))
+    w.set_pos(c.tail,v(0.10*std.f32.clamp(buddy.x*2.0,-1.0,1.0),w.pos(c.tail).y,0.0))
     w.set_pos(c.root,at)
     w.set_rot(c.root,math.Quat.from_rotation_y(std.f32.atan2(eye.x-at.x,eye.z-at.z)))
     let k = sat(c.pop*7.0)

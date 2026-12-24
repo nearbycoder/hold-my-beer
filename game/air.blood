@@ -1,0 +1,203 @@
+/// The air between you and the disaster. Dust hangs in it when nothing happens, and it streams the
+/// way the world is about to pull the beer. Hits and swats leave a comic-book bang in it.
+namespace beer
+
+const MOTES: u64 = 30
+const RAYS: u64 = 10
+
+const BANG_NONE: u32 = 0
+const BANG_GOOD: u32 = 1
+const BANG_BAD: u32 = 2
+const BANG_SAVE: u32 = 3
+
+struct Air {
+    motes: Vec<bxr.Entity>
+    places: [math.Vec3; 30]
+    star: bxr.Entity
+    core: bxr.Entity
+    ring: bxr.Entity
+    rays: Vec<bxr.Entity>
+    flow: math.Vec3 = math.Vec3.ZERO
+    now: f32 = 0.0
+    seen: u32 = 0
+    kind: u32 = 0
+    at: math.Vec3 = math.Vec3.ZERO
+    age: f32 = 9.0
+}
+
+/// Flat, facing +z, half a metre to the longest point.
+priv fn star_mesh(points: u32) -> bxr.geo.Mesh {
+    let m = bxr.geo.Mesh.new()
+    let _ = m.vertex(math.Vec3.ZERO,math.Vec3.Z,0.5,0.5)
+    let n = points*2
+    for i in 0..n {
+        let a = i.to_f32()/n.to_f32()*2.0*std.f32.PI
+        let (x,y) = std.f32.sin_cos(a)
+        let r = if i%2 == 1 { 0.27f32 } else if i%4 == 0 { 0.5 } else { 0.42 }
+        let _ = m.vertex(v(x*r,y*r,0.0),math.Vec3.Z,0.5,0.5)
+    }
+    for i in 0..n { m.triangle(0,1+(i+1)%n,1+i) }
+    m
+}
+
+/// A thin flat hoop, facing +z.
+priv fn hoop_mesh() -> bxr.geo.Mesh {
+    let m = bxr.geo.Mesh.new()
+    for i in 0..41u32 {
+        let (x,y) = std.f32.sin_cos(i.to_f32()/40.0*2.0*std.f32.PI)
+        let _ = m.vertex(v(x*0.468,y*0.468,0.0),math.Vec3.Z,0.5,0.5)
+        let _ = m.vertex(v(x*0.5,y*0.5,0.0),math.Vec3.Z,0.5,0.5)
+    }
+    for i in 0..40u32 { m.triangle(i*2,i*2+2,i*2+3); m.triangle(i*2,i*2+3,i*2+1) }
+    m
+}
+
+fn Air.new(mut w: bxr.World,s: Stage) -> Air {
+    let haze = w.material(bxr.Material { shade: bxr.abi.SHADE_UNLIT,flags: bxr.abi.MATF_BLEND | bxr.abi.MATF_NO_DEPTH_WRITE,
+        color: v(3.4,3.4,3.4),layer: 1 })
+    let mesh = w.mesh(star_mesh(9))
+    let motes: Vec<bxr.Entity> = []
+    let places = [math.Vec3.ZERO; 30]
+    for i in 0..MOTES {
+        let n = i.to_f32()
+        places[i] = v(fract(n*0.6180)*3.2-1.6,0.80+1.55*fract(n*0.7549+0.31),-0.55-2.3*fract(n*0.5698+0.77))
+        let e = w.spawn(s.block,haze,places[i])
+        w.set_shown(e,false)
+        motes.push(e)
+    }
+    let rays: Vec<bxr.Entity> = []
+    for _ in 0..RAYS {
+        let e = w.spawn(s.block,s.neon,math.Vec3.ZERO)
+        w.set_shown(e,false)
+        rays.push(e)
+    }
+    let star = w.spawn(mesh,s.neon,math.Vec3.ZERO)
+    let core = w.spawn(mesh,s.neon,math.Vec3.ZERO)
+    let ring = w.spawn(w.mesh(hoop_mesh()),s.neon,math.Vec3.ZERO)
+    for e in [star,core,ring] { w.set_shown(e,false) }
+    Air { motes,places,star,core,ring,rays }
+}
+
+/// Which way loose things go: against the shove the glass gets, and with gravity.
+fn wind_of(f: Weather) -> math.Vec3 {
+    let heavy = if f.gravity > 1.15 { -1.7*(f.gravity-1.0) } else if f.gravity < 0.45 { 0.28 } else { 0.0 }
+    f.acceleration.scale(-0.52).add(v(0.0,heavy,0.0))
+}
+
+priv fn looped(x: f32,low: f32,high: f32) -> f32 { low+fract((x-low)/(high-low))*(high-low) }
+/// Nothing pops: it thins out before it leaves one side and comes back at the other.
+priv fn thinning(x: f32,low: f32,high: f32,soft: f32) -> f32 { sat((x-low)/soft)*sat((high-x)/soft) }
+
+fn Air.draw(mut air: Air,mut w: bxr.World,a: Run,r: Rules,now: f32,eye: math.Vec3,on: bool,cheap: bool) {
+    let dt = std.f32.clamp(now-air.now,0.0,0.05)
+    air.now = now
+    let f = a.director.weather
+    let still = a.freeze > 0.0
+    let live = on && !r.preview && !r.chill() && r.mode != PUB
+    let to = if still { math.Vec3.ZERO } else { wind_of(f).scale(0.35+0.65*r.motion) }
+    air.flow = if still { to } else { air.flow.lerp(to,sat(dt*7.0)) }
+    let hue = if still { 0x9fe8ffu32 } else if f.kind == RIFT { 0xc58bff } else if f.kind == SURGE { 0xffb84a } else { 0xfff3da }
+    let c = rgb(hue)
+    let speed = air.flow.length()
+    for i in 0..MOTES {
+        let e = air.motes[i]
+        let show = live && !(cheap && i%2 == 1)
+        w.set_shown(e,show)
+        if !show { continue }
+        let n = i.to_f32()
+        let own = 0.65+0.7*fract(n*0.317)
+        let lazy = if still { math.Vec3.ZERO } else { v(0.035*std.f32.sin(now*0.7+n),0.030*std.f32.sin(now*0.9+n*2.1),0.02*std.f32.cos(now*0.6+n)) }
+        let vel = air.flow.scale(own).add(lazy)
+        let at = air.places[i].add(vel.scale(dt))
+        at = v(looped(at.x,-1.6,1.6),looped(at.y,0.80,2.35),looped(at.z,-2.85,-0.55))
+        air.places[i] = at
+        let quick = vel.length()
+        let edge = thinning(at.x,-1.6,1.6,0.35)*thinning(at.y,0.80,2.35,0.25)*thinning(at.z,-2.85,-0.55,0.45)
+        let twinkle = 0.6+0.4*std.f32.sin(now*(if still { 6.0 } else { 1.7 })+n*3.7)
+        let alpha = edge*(if still { 0.85*twinkle } else { mix(0.30*twinkle,0.80,sat(speed*0.60)) })
+        w.set_pos(e,at)
+        w.set_color(e,bxr.rgba(c.x,c.y,c.z,alpha))
+        let thick = (if still { 0.0125f32 } else { mix(0.0050,0.0078,sat(speed*0.4)) })*(0.7+0.6*fract(n*0.71))
+        w.set_scale(e,v(thick,std.f32.clamp(quick*0.125,thick,0.42),thick))
+        if quick > 0.12 { w.set_rot(e,math.Quat.from_rotation_arc(math.Vec3.Y,vel.scale(1.0/quick))) }
+        else { w.set_rot(e,ang(0.6,n+now*0.4,0.7)) }
+    }
+    air.bang(mut w,a,dt,eye,live,r.motion)
+}
+
+priv fn Air.bang(mut air: Air,mut w: bxr.World,a: Run,dt: f32,eye: math.Vec3,on: bool,motion: f32) {
+    if a.bangs != air.seen {
+        air.seen = a.bangs
+        if a.bangs > 0 { air.age = 0.0; air.kind = a.bang; air.at = a.bang_at }
+    } else { air.age += dt }
+    let t = air.age/0.34
+    let show = on && t < 1.0
+    for e in [air.star,air.core,air.ring] { w.set_shown(e,show) }
+    for i in 0..RAYS { w.set_shown(air.rays[i],show) }
+    if !show { return }
+    let (outer,inner,big) = if air.kind == BANG_GOOD { (0xffc21fu32,0xfffbe0u32,0.27f32) }
+        else if air.kind == BANG_BAD { (0xff3a1eu32,0xffd84au32,0.36f32) } else { (0x64ffb0u32,0xfffbe0u32,0.17f32) }
+    let near = eye.sub(air.at).normalize_or_zero()
+    let face = math.Quat.from_rotation_y(std.f32.atan2(near.x,near.z)).mul(math.Quat.from_rotation_x(-std.f32.asin(std.f32.clamp(near.y,-1.0,1.0))))
+    let turn = air.seen.to_f32()*2.399
+    // Out in two frames, held for a beat, then gone.
+    let k = std.f32.min(1.0,0.45+t*5.0)*(1.0-std.f32.smoothstep(0.45,1.0,t))*(0.75+0.25*motion)
+    let at = air.at.add(near.scale(0.03))
+    w.set_pos(air.star,at)
+    w.set_rot(air.star,face.mul(math.Quat.from_rotation_z(turn+t*0.25)))
+    w.set_scale(air.star,math.Vec3.splat(big*k))
+    w.set_color(air.star,tint(outer))
+    w.set_pos(air.core,at.add(near.scale(0.012)))
+    w.set_rot(air.core,face.mul(math.Quat.from_rotation_z(turn+0.35-t*0.3)))
+    w.set_scale(air.core,math.Vec3.splat(big*0.58*k))
+    w.set_color(air.core,tint(inner))
+    let out = 1.0-sq(1.0-t)
+    w.set_pos(air.ring,at)
+    w.set_rot(air.ring,face)
+    let wide = big*(0.6+1.2*out)
+    w.set_scale(air.ring,v(wide,wide,1.0))
+    w.set_color(air.ring,tint(inner))
+    for i in 0..RAYS {
+        let e = air.rays[i]
+        let angle = turn+i.to_f32()*0.6283
+        let long = big*(0.30+0.25*fract(i.to_f32()*0.618))*(1.0-t)
+        let far = big*(0.45+0.95*out*(0.8+0.4*fract(i.to_f32()*0.37)))
+        let rot = face.mul(math.Quat.from_rotation_z(angle))
+        w.set_pos(e,at.add(rot.mul_vec3(v(0.0,far,0.0))))
+        w.set_rot(e,rot)
+        w.set_scale(e,v(0.011*(1.0-t)+0.001,long,0.004))
+        w.set_color(e,tint(if i%2 == 0 { outer } else { inner }))
+    }
+}
+
+/// Something worth drawing a star around.
+fn Run.bang_here(mut a: Run,kind: u32,at: math.Vec3) {
+    a.bangs += 1
+    a.bang = kind
+    a.bang_at = at
+}
+
+test "the air streams the way loose things fly and stops in a freeze" {
+    let r = Rules {}
+    let w = bxr.World.new()
+    let s = Stage.new(mut w)
+    let air = Air.new(mut w,s)
+    let a = Run.new(r)
+    // Wind from the left goes right.
+    a.director.fire(1.0,1,1.0)
+    a.director.weather.age = 1.2
+    a.director.weather.forces(r,2.2,1.0)
+    assert wind_of(a.director.weather).x > 1.0
+    for i in 0..60u64 { air.draw(mut w,a,r,i.to_f32()*0.016,v(0.0,1.6,0.0),true,false) }
+    assert air.flow.x > 1.0
+    for p in air.places { assert p.x >= -1.6 && p.x <= 1.6 && p.z <= -0.549 }
+    a.freeze = 1.0
+    let held = air.places[3]
+    air.draw(mut w,a,r,1.0,v(0.0,1.6,0.0),true,false)
+    assert air.places[3].distance(held) < 0.0001
+    a.bang_here(BANG_GOOD,v(0.2,1.3,-0.7))
+    air.draw(mut w,a,r,1.01,v(0.0,1.6,0.0),true,false)
+    assert w.shown(air.star)
+    for i in 0..60u64 { air.draw(mut w,a,r,1.02+i.to_f32()*0.016,v(0.0,1.6,0.0),true,false) }
+    assert !w.shown(air.star)
+}
