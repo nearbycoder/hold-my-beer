@@ -3,13 +3,14 @@ import {PHASE,MODE} from './protocol.js'
 import {button,textButton,iconButton,num,clock,esc,fmt,task,hint,mission} from './ui.js'
 import {icon} from './icons.js'
 import {canSkip} from './progress.js'
+import {campaign} from './campaign.js'
 import {SpillClip} from './recorder.js'
 
 const reason=['','Time’s up','Dry as a bone','Glass down!','A single drop','Below the line','Last call','Shift over']
 export function brief(g,paused=false){
   const cfg=g.sim.config,s=cfg.stage
   const drink=drinks[cfg.drink],glass=glasses[cfg.glass]
-  const hero=cfg.mode===MODE.campaign?'Stop '+num(s.id+1)+' / 52':modes[cfg.mode].name
+  const hero=cfg.mode===MODE.campaign?'Stop '+num(s.id+1)+' / '+campaign.length:modes[cfg.mode].name
   const time=cfg.mode===MODE.chill?'No timer':cfg.mode===MODE.endless?'Endless':cfg.duration+' sec'
   const coop=cfg.mode===MODE.coop
   const pair=cfg.mode===MODE.double

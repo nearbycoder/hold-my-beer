@@ -199,6 +199,7 @@ h4{font-size:23px}
 #glass-demo{position:absolute;inset:0;cursor:grab;touch-action:pan-y;outline-offset:-7px;border-radius:19px;display:grid;place-items:center;text-align:center}
 #glass-demo:active{cursor:grabbing}
 #glass-demo canvas{position:absolute;inset:0;width:100%;height:100%;outline:none}
+#glass-demo.loading canvas{opacity:0}
 #glass-demo.loading:after{content:"";width:44px;height:44px;border:5px solid #fff2d44d;border-top-color:var(--gold);border-radius:50%;animation:swirl .8s linear infinite}
 .pill{gap:8px;min-height:44px;padding:8px 17px;border-radius:99px;background:var(--ink);color:var(--paper);font-weight:760;border:2px solid #fff2d44d;white-space:nowrap}
 .pill:hover{border-color:var(--gold)}
