@@ -6,8 +6,8 @@ export const PHASE = Object.freeze({ready:0,count:1,live:2,result:3,cinema:4,pau
 export const MODE = Object.freeze({campaign:0,endless:1,perfect:2,double:3,delivery:4,orbit:5,tiny:6,party:7,coop:8,versus:9,sandbox:10,chill:11,daily:12,lesson:13,pub:14})
 // The first shift and the bar between rounds. They have no score and aren't in the mode list.
 export const isRoom=mode=>mode===MODE.lesson||mode===MODE.pub
-export const STATUS = ['phase','time','limit','percent','second','lost','score','rank','reason','event','warning','warnIn','progress','quota','guard','hit','dodge','catch','pass','pours','health','style','success','cueX','cueY','cupX','cupY','tiltX','tiltY','sound','buzz','holder','bonus','replay','peak','teammate','total','timer','job','shots','count','kind','glass','risk','dirX','dirY','ar','notice','noticeTime','round','extra','combo','maxCombo','wait','next','pause','frameCost','grab','assist','spare','targetX','targetY','catchTime','hand','ready','motion','drops','steer','gravity','tipX','tipZ','pressure','boss','switchSide','streak','palm','near','stage','pick','play','seated','yaw','seatX','seatY','seatZ','step','cheer','done','wanted','dark','lift','offer','tall','armReach','away','floor','buddyX','buddyY','buddyZ','earX','earY','earZ','look','throws','buzzLeft','buzzRight']
-export const WORDS={pad:32,state:106}
+export const STATUS = ['phase','time','limit','percent','second','lost','score','rank','reason','event','warning','warnIn','progress','quota','guard','hit','dodge','catch','pass','pours','health','style','success','cueX','cueY','cupX','cupY','tiltX','tiltY','sound','buzz','holder','bonus','replay','peak','teammate','total','timer','job','shots','count','kind','glass','risk','dirX','dirY','ar','notice','noticeTime','round','extra','combo','maxCombo','wait','next','pause','frameCost','grab','assist','spare','targetX','targetY','catchTime','hand','ready','motion','drops','steer','gravity','tipX','tipZ','pressure','boss','switchSide','streak','palm','near','stage','pick','play','seated','yaw','seatX','seatY','seatZ','step','cheer','done','wanted','dark','lift','offer','tall','armReach','away','floor','buddyX','buddyY','buddyZ','earX','earY','earZ','look','throws','buzzLeft','buzzRight','slosh','edge','flow','cueUp','freeze','heat','joy','gasp','saves','close','orders','fresh']
+export const WORDS={pad:32,state:118}
 export const S = Object.freeze(Object.fromEntries(STATUS.map((field,i)=>[field,i])))
 export const defaults = Object.freeze({mode:0,level:0,mask:0,glass:0,drink:0,glove:0,outfit:0,hand:1,reach:1,assist:.48,motion:1,mini:false,vignette:.12,comfort:.6,tall:0,travel:0,turning:0,cheap:false,standing:false,gripLock:true,intensity:1,preview:false,inputScale:1,silent:false,noAlcohol:false,players:2,volume:.64,music:1})
 export function configure(options={},date=new Date()){
@@ -50,7 +50,7 @@ export function configure(options={},date=new Date()){
   data[30]=cfg.tall
   data[31]=cfg.travel+4*cfg.turning
   if(!data.every(Number.isFinite)) throw new Error('Invalid game configuration')
-  return {...cfg,level:stage.id,glass:glass.id,drink:drink.id,seed,stage,duration,target,job,quota,mask,course,cast,data:withBook(data,cfg.mode===MODE.pub?tour:[stage.name.toUpperCase(),stage.brief])}
+  return {...cfg,level:stage.id,glass:glass.id,drink:drink.id,seed,stage,duration,target,job,quota,mask,course,cast,data:withBook(data,cfg.mode===MODE.pub?tour:[stage.name.toUpperCase(),stage.brief,stage.twist,stage.incident])}
 }
 // Everything the signs in the headset may say, after the numbers: a count, then each length and its letters.
 const plain=s=>s.normalize('NFKD').replace(/[\u2018\u2019]/g,"'").replace(/[\u201c\u201d]/g,'"').replace(/[\u2013\u2014]/g,'-').replace(/\u2026/g,'...').replace(/[^\x20-\x7e]/g,'')

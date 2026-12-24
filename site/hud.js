@@ -4,7 +4,7 @@ import {events} from './campaign.js'
 import {props} from './catalog.js'
 import {$,task,hint,clock,percentage} from './ui.js'
 
-const notes=['','Blocked!','Ouch!','Nice dodge!','Caught it! Press Action to throw.','Bullseye!','Switched hands','Buddy’s got it','Catch it!','Thanks, Buddy!','Saved!','Rest your arm','Heads up!','Gate switched','Fixed it!','Wrong fuse','Nice steering','Move your hands closer','Reach for the switch','Served!']
+const notes=['','Blocked!','Ouch!','Nice dodge!','Caught it! Press Action to throw.','Bullseye!','Switched hands','Buddy’s got it','Catch it!','Thanks, Buddy!','Saved!','Rest your arm','Heads up!','Gate switched','Fixed it!','Wrong fuse','Nice steering','Move your hands closer','Reach for the switch','Served!','Clean past!','It saw you move!','Like a statue!','Cool hands!','Too hot!','Saved it!','Close one!']
 const tool=(act,label,key,i='')=>'<button data-act="'+act+'" class="hotkey">'+(i?icon(i):'')+'<span>'+label+'</span><kbd>'+key+'</kbd></button>'
 // The first shift on a screen. Keys are the step numbers in game/lesson.blood; the ones about hands never come up here.
 const touch=matchMedia('(pointer:coarse)').matches
@@ -101,7 +101,9 @@ export class HUD {
     const danger=s[S.streak]<.8&&s[S.kind]>=0
     const warning=events[s[S.warning]]
     let cue=''
-    if(catching)cue=s[S.holder]===4?'Pick up your glass!':s[S.catchTime]>.89?'Get ready to catch':'Catch now!'
+    if(s[S.freeze]>0)cue='Freeze!'
+    else if(s[S.heat]>0)cue='Hot glass! Pass it!'
+    else if(catching)cue=s[S.holder]===4?'Pick up your glass!':s[S.catchTime]>.89?'Get ready to catch':'Catch now!'
     else if(s[S.palm]<12)cue='Action to throw!'
     else if(danger)cue=props[s[S.kind]]+' · '+(this.solo||s[S.assist]>0?(s[S.near]>0?'Dodge left!':'Dodge right!'):'Guard!')
     else if(warning)cue=warning.warning

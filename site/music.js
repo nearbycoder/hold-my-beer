@@ -32,7 +32,7 @@ export class Jukebox {
     if(ctx.state!=='running'||performance.now()-(this.fed??0)>600)return
     // After a pause, carry on from now instead of catching up all at once.
     if(this.next<ctx.currentTime-.2)this.next=ctx.currentTime+.05
-    const length=60/t.bpm/4
+    const length=60/t.bpm/4/(this.rate??1)
     while(this.next<ctx.currentTime+.32){
       const s=this.step,i=s%16,bar=Math.floor(s/16)%8
       const at=this.next+(i%2?t.swing*length:0)
