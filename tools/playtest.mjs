@@ -1,12 +1,13 @@
 // End-to-end playtest in Chrome, on desktop, phone and an emulated Quest 3.
-// Plays dist/, or a published copy with SITE_URL=https://… node tools/playtest.mjs
+// Plays dist/, or a published copy with SITE_URL=https://â€¦ node tools/playtest.mjs
 import assert from 'node:assert/strict'
-import {mkdirSync,readFileSync} from 'node:fs'
+import {mkdirSync} from 'node:fs'
+import {availableParallelism} from 'node:os'
 import {fixture} from './browser.mjs'
+import {install,embody} from './headset.mjs'
 const shots='.local/playtest'
 mkdirSync(shots,{recursive:true})
 const only=process.argv[2]
-const iwer=readFileSync(new URL('../node_modules/iwer/build/iwer.min.js',import.meta.url),'utf8')
 let failed=0
 // Below ten frames a second the game runs slower than the clock, as it should. So wait for frames
 // and game time, never for the clock, and be patient. THROTTLE=8 imitates a very slow machine.
@@ -18,8 +19,10 @@ const played=async(page,seconds)=>{
   const now=await page.evaluate(()=>window.__beer.player.sim.state[1])
   await until(page,t=>window.__beer.player.sim.state[1]>=t,seconds*4000+3000,now+seconds)
 }
-async function check(name,size,body,setup){
-  if(only&&!name.includes(only))return
+// Every check has a browser of its own, so several run at once. JOBS=1 runs them in a row.
+const checks=[]
+const check=(...args)=>{if(!only||args[0].includes(only))checks.push(args)}
+async function perform(name,size,body,setup){
   const rig=await fixture(...size)
   if(process.env.SITE_URL)rig.url=process.env.SITE_URL.replace(/\/$/,'')
   rig.page.setDefaultTimeout(30000*patience)
@@ -41,13 +44,16 @@ const saved=(page,data)=>page.addInitScript(data=>{if(!localStorage.getItem('hol
 const profile=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('hold-my-beer.v1')))
 const brief=page=>page.waitForSelector('.brief [data-cmd=start]',{timeout:45000*patience})
 
-await check('desktop round, report, replay and progress',[1280,720],async({page,url})=>{
+const enter=async(page,url)=>{
+  await saved(page,{trained:true})
   await page.goto(url)
   await page.click('#play-now')
   await brief(page)
   await page.keyboard.press('Enter')
   await page.waitForSelector('#hud:not([hidden])')
-  // Pause must stop the clock.
+}
+check('pause stops the clock, restart and home work',[1280,720],async({page,url})=>{
+  await enter(page,url)
   await page.waitForFunction(()=>document.querySelector('.countdown')?.textContent==='',null,{timeout:9000*patience})
   await page.keyboard.press('Escape')
   await page.waitForSelector('#curtain.paused')
@@ -55,20 +61,33 @@ await check('desktop round, report, replay and progress',[1280,720],async({page,
   await page.waitForTimeout(1300)
   assert.equal(await page.textContent('.timer b'),clock)
   await page.keyboard.press('Escape')
+  await until(page,t=>document.querySelector('.timer b').textContent!==t,5000,clock)
+  await page.keyboard.press('KeyR')
+  await page.waitForFunction(()=>window.__beer.player.phase===1,null,{timeout:9000*patience})
+  await page.click('#session-bar [data-cmd=home]')
+  await page.waitForSelector('#home:not([hidden])')
+  assert.equal(await page.evaluate(()=>document.body.classList.contains('playing')),false)
+})
+check('desktop round, report, replay and progress',[1280,720],async({page,url})=>{
+  await enter(page,url)
   await page.waitForSelector('.paper-slip',{timeout:45000*patience})
   const p=await profile(page)
   assert.equal(p.runs,1);assert.equal(p.records.length,1)
   await page.click('[data-cmd=replay]')
   await page.waitForSelector('#curtain.cinema')
   await page.click('[data-cmd=cut]')
+  // Seek near the end and let it run out.
+  await page.locator('#seek').evaluate(e=>{e.dispatchEvent(new Event('pointerdown'));e.value=900;e.dispatchEvent(new Event('input'))})
+  await frames(page,8)
+  await page.locator('#seek').evaluate(e=>e.dispatchEvent(new Event('change')))
   await page.waitForSelector('.paper-slip',{timeout:25000*patience})
   await page.keyboard.press('KeyR')
   await page.waitForSelector('#hud:not([hidden])')
-  await page.click('[data-cmd=home]')
+  await page.click('#session-bar [data-cmd=home]')
   await page.waitForSelector('#home:not([hidden])')
   assert.equal(await page.evaluate(()=>document.body.classList.contains('playing')),false)
 })
-await check('every mode opens from setup and starts',[1100,760],async({page,url})=>{
+check('every mode opens from setup and starts',[1100,760],async({page,url})=>{
   await saved(page,{stamps:40,prefs:{noAlcohol:true}})
   await page.goto(url)
   for(let mode=0;mode<13;mode++){
@@ -83,7 +102,7 @@ await check('every mode opens from setup and starts',[1100,760],async({page,url}
     await page.waitForSelector('#home:not([hidden])')
   }
 })
-await check('sandbox course, modifiers and party turns',[1100,760],async({page,url})=>{
+check('sandbox course, modifiers and party turns',[1100,760],async({page,url})=>{
   await saved(page,{stamps:40,prefs:{players:2}})
   await page.goto(url)
   await page.click('nav [data-open=modes]');await page.click('[data-mode="10"]')
@@ -107,7 +126,8 @@ await check('sandbox course, modifiers and party turns',[1100,760],async({page,u
   await brief(page)
   assert.match(await page.textContent('.player-label'),/bBo.*Turn 2 of 2/)
 })
-await check('phone layout has no overflow and plays by touch',[390,780],async({page,url})=>{
+check('phone layout has no overflow and plays by touch',[390,780],async({page,url})=>{
+  await saved(page,{trained:true})
   await page.goto(url)
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
   await page.click('#play-now');await brief(page)
@@ -118,7 +138,7 @@ await check('phone layout has no overflow and plays by touch',[390,780],async({p
   await page.dispatchEvent('[data-act=guard]','pointerdown',{pointerId:5,pointerType:'touch',bubbles:true}).catch(()=>{})
   await page.screenshot({path:shots+'/phone.png'})
 })
-await check('videos load and dialogs close with Escape',[1280,720],async({page,url})=>{
+check('videos load and dialogs close with Escape',[1280,720],async({page,url})=>{
   await page.goto(url)
   for(const name of ['trailer','spill']){
     await page.evaluate(n=>document.querySelector('[data-video='+n+']').click(),name)
@@ -127,7 +147,7 @@ await check('videos load and dialogs close with Escape',[1280,720],async({page,u
     assert.equal(await page.locator('dialog[open]').count(),0)
   }
 })
-await check('installed copy plays offline',[1100,720],async({page,url})=>{
+check('installed copy plays offline',[1100,720],async({page,url})=>{
   await page.goto(url)
   await page.evaluate(()=>navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready))
   await page.waitForFunction(()=>navigator.serviceWorker.controller,null,{timeout:20000*patience})
@@ -138,61 +158,216 @@ await check('installed copy plays offline',[1100,720],async({page,url})=>{
   await page.waitForSelector('#hud:not([hidden])')
   await page.context().setOffline(false)
 })
-const headset=({page})=>page.addInitScript({content:iwer+`;
-  const {buttons}=IWER.metaQuest3.controllerConfig.layout.left.gamepad
-  if(buttons.length===7)buttons.push({id:'menu',type:'binary'})
-  window.headset=new IWER.XRDevice(IWER.metaQuest3)
-  headset.installRuntime({forceInstall:true})
-  headset.position.set(0,1.6,0)`})
-const pose=page=>page.evaluate(()=>{
-  const {left,right}=headset.controllers
-  right.position.set(.06,1.42,-.45);right.quaternion.set(0,0,0,1)
-  left.position.set(-.24,1.25,-.38);left.quaternion.set(0,0,0,1)
-})
-await check('Quest 3 emulation in VR: grip, play, dropout and exit',[1280,720],async({page,url})=>{
-  await page.goto(url+'/?play&stage=13')
-  await brief(page)
-  await pose(page)
-  await page.click('[data-cmd=vr]')
-  const state=()=>page.evaluate(()=>window.__beer.player.sim.state[0])
-  await page.waitForFunction(()=>window.__beer.player.headset.xr,null,{timeout:15000*patience})
-  await frames(page,8)
-  await page.evaluate(()=>headset.controllers.right.updateButtonValue('squeeze',1))
-  await page.waitForFunction(()=>window.__beer.player.sim.state[0]===2,null,{timeout:9000*patience})
-  await played(page,.6)
-  const held=await page.evaluate(()=>{const s=window.__beer.player.sim.state;return [s[25],s[26],s[31]]})
-  assert.equal(held[2],1,'the right hand holds the glass')
-  // Tilting the wrist must spill the drink.
-  const before=await page.evaluate(()=>window.__beer.player.sim.state[36])
-  await page.evaluate(()=>headset.controllers.right.quaternion.set(0,0,.643,.766))
-  await played(page,.8)
-  const after=await page.evaluate(()=>window.__beer.player.sim.state[36])
-  assert.ok(after<before-4,'tilt spilled '+(before-after))
-  await pose(page)
-  // A lost controller pauses instead of dropping the glass.
-  if(await state()===2){
-    await page.evaluate(()=>{headset.controllers.right.connected=false})
-    await page.waitForFunction(()=>window.__beer.player.sim.state[0]===5,null,{timeout:5000*patience})
+check('first shift on a screen, by keyboard',[1280,720],async({page,url})=>{
+  await page.goto(url)
+  await page.click('#play-now')
+  await page.click('#curtain [data-cmd=start]')
+  await page.waitForSelector('#hud:not([hidden])')
+  const step=()=>page.evaluate(()=>window.__beer.player.sim.state[85])
+  const past=n=>until(page,n=>window.__beer.player.sim?.state[85]>n||window.__beer.player.sim?.config.mode===0,30000,n)
+  assert.equal(await step(),5,'starts with carrying the glass')
+  const toward=()=>page.evaluate(()=>window.__beer.player.sim.state[60]>0?'KeyD':'KeyA')
+  const served=()=>page.evaluate(()=>window.__beer.player.sim.state[87])
+  for(let i=0;i<4&&await step()===5;i++){
+    const key=await toward(),n=await served()
+    await page.keyboard.down(key)
+    await until(page,n=>{const s=window.__beer.player.sim.state;return s[87]>n||s[85]>5},8000,n)
+    await page.keyboard.up(key);await frames(page,30)
   }
-  await page.screenshot({path:shots+'/vr.png'})
-  await page.evaluate(()=>window.__beer.player.headset.end())
-  await page.waitForSelector('#curtain:not([hidden])')
-},headset)
-await check('Quest 3 emulation in tabletop MR with hand tracking',[1280,720],async({page,url})=>{
+  await past(5)
+  await page.mouse.move(640,360);await page.mouse.down();await page.mouse.move(980,360,{steps:8})
+  await past(6);await page.mouse.up()
+  while(await step()===7){
+    await until(page,()=>{const s=window.__beer.player.sim.state;return s[85]>7||s[74]<.4},20000)
+    await page.keyboard.down('Space');await frames(page,40);await page.keyboard.up('Space')
+  }
+  await past(7)
+  await page.keyboard.down('ShiftLeft');await past(8);await page.keyboard.up('ShiftLeft')
+  for(let i=0;i<12&&await step()===9;i++){
+    const key=await page.evaluate(()=>window.__beer.player.sim.state[73]>0?'KeyD':'KeyA')
+    await page.keyboard.down(key);await frames(page,40)
+    await page.keyboard.press('KeyE');await frames(page,50);await page.keyboard.up(key)
+  }
+  await past(9);await page.keyboard.press('KeyQ')
+  await past(10);await page.keyboard.press('KeyF')
+  await past(11)
+  await until(page,()=>window.__beer.player.sim?.config.mode===0,20000)
+  assert.equal((await profile(page)).trained,true)
+})
+// Everything below happens in an emulated Quest 3, and only by hand.
+async function wear({page,url},where,seated={trained:true,trainedVR:true}){
+  if(seated)await saved(page,seated)
+  await page.goto(url)
+  await page.waitForFunction(()=>document.querySelector('#play-now').textContent.includes('VR'))
+  await page.click('#play-now')
+  await until(page,()=>window.__beer.player.headset.xr&&window.__beer.player.sim,20000)
+  await embody(page)
+  if(where)await page.evaluate(async where=>{const p=window.__beer.player;await p.open(where)},where)
+  await page.evaluate(()=>me.rest(75))
+}
+const as=page=>(f,a)=>page.evaluate(f,a)
+const mode=(page,m)=>until(page,m=>!window.__beer.player.busy&&window.__beer.player.sim?.config.mode===m,20000,m)
+const lesson=async(page,from)=>{for(let i=0;i<30&&await page.evaluate(()=>me.step)<from;i++)await page.evaluate(async()=>{window.__beer.player.sim.request(2097152);await me.rest(8)})}
+const passed=async(page,k)=>{
+  const ok=await page.evaluate(k=>me.until(s=>s[me.S.step]>k,16),k)
+  assert.ok(ok,'stuck at step '+k+': '+(ok?'':await where(page)))
+  await page.evaluate(()=>me.rest(50))
+}
+const where=page=>page.evaluate(()=>{const s=me.state(),S=me.S;return JSON.stringify({phase:s[S.phase],time:s[S.time],holder:s[S.holder],cup:[s[S.cupX],s[S.cupY],s[S.tipX]],hands:me.at,ear:[s[S.earX],s[S.earY],s[S.earZ]]})})
+const vr=[1280,720]
+check('VR training: greet, fit the bar, reach, slap, grab, carry, spill',vr,async rig=>{
+  const {page}=rig,go=as(page)
+  await wear(rig,null,null)
+  assert.equal(await go(()=>window.__beer.player.sim.config.mode),13,'the first visit is the lesson')
+  assert.equal(await go(()=>[...document.querySelectorAll('#curtain,#hud')].some(e=>e.getClientRects().length)),false,'no flat menus in VR')
+  await go(async()=>{for(let i=0;i<5;i++){await me.move('right',.34,1.42,-.4,9);await me.move('right',.12,1.42,-.4,9)}});await passed(page,0)
+  await go(async()=>{await me.move('right',.28,1.12,-.24);await me.move('right',.245,1.13,-.355,14);await me.grip('right');await me.pull('right',-.05)})
+  assert.ok(Math.abs(await go(()=>me.state()[me.S.tall])-.05)<.02,'pulling the handle down raises the player')
+  await go(async()=>{await me.grip('right',false);await me.move('right',.25,1.25,-.2);await me.push(-.10,-.36,'left')});await passed(page,1)
+  await go(async()=>{me.move('left',-.17,1.38,-.63);await me.move('right',.17,1.38,-.63);await me.rest(90)});await passed(page,2)
+  await go(async()=>{await me.move('left',-.3,1.2,-.25);await me.push(0,-.40,'right')});await passed(page,3)
+  await go(()=>me.take('right'));await passed(page,4)
+  await go(async()=>{for(let i=0;i<3&&me.step===5;i++){const s=me.state(),k=s[me.S.done];await me.move('right',s[me.S.targetX]+.066,1.30,-.52,30);await me.until(s=>s[me.S.done]>k||s[me.S.step]>5,6)}});await passed(page,5)
+  await go(async()=>{await me.move('right',.12,1.35,-.45);await me.tilt('right',-1.15,40);await me.rest(20);await me.tilt('right',0)});await passed(page,6)
+  const p=await until(page,()=>window.__beer.profile.prefs.tall!==0,5000).then(()=>go(()=>window.__beer.profile.prefs.tall))
+  assert.ok(p>.02,'the height is remembered')
+},({page})=>install(page))
+check('VR training: swat, brace, throw, swap, trust Buddy, set down',vr,async rig=>{
+  const {page}=rig,go=as(page)
+  await wear(rig,{mode:13});await lesson(page,7)
+  await go(async()=>{if(me.state()[me.S.holder]===4)await me.take('right');await me.move('right',.12,1.33,-.45)})
+  await go(async()=>{for(let i=0;i<60&&me.step===7;i++){const c=await me.cup();await me.move('left',c[0]-.10,c[1]+.02,-.62,10);await me.move('left',c[0]+.03,c[1]+.04,-.64,10)}});await passed(page,7)
+  await go(async()=>{await me.move('left',-.27,1.2,-.4);await me.move('left',-.27,1.06,-.59,20);await me.grip('left')});await passed(page,8)
+  await go(()=>me.grip('left',false))
+  await go(async()=>{for(let i=0;i<5&&me.step===9;i++){
+    await me.move('left',-.44,1.2,-.3);await me.move('left',-.44,1.02,-.35,18);await me.grip('left')
+    await me.move('left',-.35,1.3,-.2,20);await me.toss('left',me.state()[me.S.targetX]);await me.rest(70)}});await passed(page,9)
+  await go(async()=>{await me.take('left');await me.grip('right',false)});await passed(page,10)
+  await go(async()=>{await me.move('right',.3,1.15,-.25);await me.move('left',.25-.066,1.235,-.565,34);await me.until(s=>s[me.S.holder]===3,6);await me.grip('left',false);await me.rest(80);await me.take('left')});await passed(page,11)
+  await go(async()=>{await me.move('left',-.12,1.06,-.42);await me.move('left',-.12,1.0,-.42,16);await me.rest(10);await me.grip('left',false)});await passed(page,12)
+},({page})=>install(page))
+check('VR training: walk, turn, come back, get hired and play a round',vr,async rig=>{
+  const {page}=rig,go=as(page)
+  await wear(rig,{mode:13},{trained:true,trainedVR:true});await lesson(page,13)
+  await go(async()=>{await me.stick('right',-1,0,8);await me.rest(20)})
+  assert.ok(Math.abs(await go(()=>me.state()[me.S.yaw]))>.4,'a flick turns')
+  assert.ok(await go(()=>me.walkTo(-1.9,-1.4)),'walked to the footprints');await passed(page,13)
+  await go(async()=>{await me.stick('right',1,0,8)});await go(()=>me.walkTo(0,0));await passed(page,14)
+  await go(()=>me.push(0,-.36,'right'));await mode(page,0)
+  await go(async()=>{await me.rest(75);await me.take('right');await me.move('right',.07,1.33,-.47)})
+  assert.ok(await go(()=>me.until(s=>s[me.S.phase]===2,8)),'taking the glass starts the round')
+  // Tipping the wrist spills. Then a controller dies, and the round waits.
+  const before=await go(()=>me.state()[me.S.total])
+  await go(async()=>{await me.tilt('right',-1,14);await me.rest(20);await me.tilt('right',0,14)})
+  assert.ok(await go(()=>me.state()[me.S.total])<before-4,'a tipped glass spills')
+  await go(()=>{headset.controllers.right.connected=false})
+  await until(page,()=>window.__beer.player.sim.state[0]===5,8000)
+  await go(async()=>{headset.controllers.right.connected=true;await me.grip('right',false);await me.rest(40);await me.take('right')})
+  assert.ok(await go(()=>me.until(s=>s[me.S.phase]===2,8)),'picking it up again carries on')
+},({page})=>install(page))
+check('VR pub: posters, drink, glass, rules, fitting, and a glass that takes you there',vr,async rig=>{
+  const {page}=rig,go=as(page)
+  await wear(rig);await mode(page,14)
+  const at=k=>go(k=>me.state()[me.S[k]],k),prefs=()=>go(()=>({...window.__beer.profile.prefs}))
+  await go(()=>me.push(.22,-.50,'right'));assert.equal(await at('pick'),1,'MORE turns the page')
+  await go(()=>me.push(-.22,-.50,'left'));assert.equal(await at('pick'),0,'BACK turns it back')
+  await go(()=>me.push(-.56,-.27,'left'));assert.equal(await at('play'),1,'RULES changes the mode')
+  const old=await prefs()
+  await go(()=>me.push(-.41,-.42,'left'));await until(page,d=>!window.__beer.player.busy&&window.__beer.profile.prefs.drink!==d,12000,old.drink)
+  await go(()=>me.rest(75));assert.equal(await at('play'),1,'and the rules stay')
+  await go(()=>me.push(-.36,-.22,'left'));await go(()=>me.rest(50))
+  await go(async()=>{await me.push(-.16,-.40,'left');await me.push(.50,-.27,'right')})
+  assert.ok(Math.abs((await prefs()).reach-old.reach-.05)<.001,'REACH + is remembered')
+  await go(async()=>{await me.rest(50);await me.take('right')});await mode(page,1)
+},({page})=>install(page))
+check('VR pub: throw balls, slap the jukebox, high five Buddy',vr,async rig=>{
+  const {page}=rig,go=as(page)
+  await wear(rig);await mode(page,14)
+  assert.ok(await go(()=>me.walkTo(1.3,1.0,.12)),'walked to the balls')
+  await go(async()=>{for(let i=0;i<7&&!me.state()[me.S.throws];i++){
+    const x=.82+(i%5-2)*.085
+    await me.move('right',x,1.2,1.32,24);await me.move('right',x,1.0,1.32,14);await me.grip('right')
+    await me.move('right',.95,1.35,1.15,18);await me.toss('right',0,1.96,3.17);await me.rest(80)}})
+  assert.ok(await go(()=>me.state()[me.S.throws])>0,'a throw scores')
+  await go(()=>me.walkTo(-3.2,.92,.14))
+  const tune=await go(()=>window.__beer.profile.prefs.music)
+  await go(async()=>{await me.move('left',-3.77,1.25,.92);await me.move('left',-3.77,1.02,.92,12);await me.rest(4);await me.move('left',-3.6,1.3,.92,12)})
+  assert.notEqual(await go(()=>window.__beer.profile.prefs.music),tune,'the jukebox changes its tune')
+  // He keeps to arm's length, so walk up to him.
+  await go(async()=>{await me.rest(150)
+    const s=()=>me.state(),S=me.S,b=()=>[s()[S.buddyX],s()[S.buddyY],s()[S.buddyZ]]
+    window.five=false
+    for(let i=0;i<8&&!window.five;i++){const p=b(),d=[p[0]-s()[S.earX],p[2]-s()[S.earZ]],n=Math.hypot(...d)
+      await me.move('right',s()[S.earX]+d[0]/n*.35,p[1],s()[S.earZ]+d[1]/n*.35,12)
+      const q=b(),watch=(async()=>{for(let k=0;k<40;k++){if(s()[S.sound]&64)window.five=true;await me.frame()}})()
+      await me.move('right',...q,14);await watch}})
+  assert.ok(await go(()=>window.five),'Buddy gives a high five')
+},({page})=>install(page))
+for(const [name,m] of [['pub',14],['training',13]])check('VR '+name+' stays inside the frame budget from every side',vr,async rig=>{
+  const {page}=rig
+  await wear(rig,m===14?null:{mode:m});await mode(page,m)
+  const worst=await page.evaluate(async()=>{
+    const {renderer:r,sim}=window.__beer.player,out={draws:0,triangles:0}
+    // Without multiview each eye is drawn, and counted, by itself.
+    const eyes=r.capabilities.multiview?1:2
+    for(const [x,z] of [[0,0],[-2,1.5],[2.5,.5]])for(let k=0;k<6;k++){
+      const a=k*Math.PI/3
+      headset.position.set(x,1.62,z);headset.quaternion.set(0,Math.sin(a/2),0,Math.cos(a/2))
+      await me.rest(10)
+      out.draws=Math.max(out.draws,r.stats.draws/eyes);out.triangles=Math.max(out.triangles,r.stats.triangles/eyes)
+    }
+    return out
+  })
+  console.log('     '+name+': '+worst.draws+' draws, '+Math.round(worst.triangles)+' triangles an eye')
+  assert.ok(worst.draws<=80&&worst.triangles<=110000,JSON.stringify(worst))
+},({page})=>install(page))
+check('VR round: win by holding on, then next stop, break and back to the pub',vr,async rig=>{
+  const {page}=rig,go=as(page)
+  await wear(rig,{mode:0,level:0})
+  await go(async()=>{await me.take('right');await me.move('right',.07,1.33,-.47)})
+  assert.ok(await go(()=>me.until(s=>s[me.S.phase]===2,8)))
+  await go(async()=>{while(me.state()[me.S.phase]===2){const c=await me.cup();await me.move('left',c[0]-.10,c[1]+.02,-.62,10);await me.move('left',c[0]+.03,c[1]+.04,-.64,10)}
+    await me.until(s=>s[me.S.phase]===3,6);await me.move('left',-.3,1.2,-.2);await me.grip('right',false);await me.move('right',.3,1.2,-.2);await me.rest(110)})
+  assert.equal(await go(()=>me.state()[me.S.success]),1,'swatting saves the first stop')
+  await go(()=>me.push(0,-.42,'right'))
+  await until(page,()=>!window.__beer.player.busy&&window.__beer.player.sim?.config.level===1,15000)
+  await go(async()=>{await me.rest(75);await me.take('right');await me.move('right',.07,1.33,-.47)})
+  assert.ok(await go(()=>me.until(s=>s[me.S.phase]===2,8)),'the second round starts '+await where(page))
+  await go(async()=>{await me.rest(60);await me.push(.60,-.15,'left')})
+  assert.ok(await go(()=>me.until(s=>s[me.S.phase]===5,4)),'BREAK pauses '+await where(page))
+  await go(async()=>{await me.grip('right',false);await me.move('right',.3,1.2,-.1);await me.rest(50);await me.push(-.47,-.33,'left')});await mode(page,14)
+  await go(()=>window.__beer.player.headset.end())
+  await page.waitForSelector('#home:not([hidden])')
+},({page})=>install(page))
+check('VR with bare hands: wave, slap, grab and walk off',vr,async rig=>{
+  const {page}=rig,go=as(page)
+  await go(()=>{headset.primaryInputMode='hand'}).catch(()=>{})
+  await wear(rig,{mode:13})
+  await go(async()=>{headset.primaryInputMode='hand';await me.rest(30);for(let i=0;i<6&&!me.step;i++){await me.move('right',.34,1.42,-.4,9);await me.move('right',.12,1.42,-.4,9)}});await passed(page,0)
+  await lesson(page,3)
+  await go(()=>me.push(0,-.40,'right'));await passed(page,3)
+  await go(()=>me.take('right'));await passed(page,4)
+},({page})=>install(page))
+check('tabletop MR with hand tracking',vr,async({page,url})=>{
   await page.goto(url+'/?play&stage=0')
   await brief(page)
   await page.evaluate(()=>{headset.primaryInputMode='hand'
     const {left,right}=headset.hands
     right.position.set(.06,1.42,-.45);left.position.set(-.24,1.25,-.38)})
   await page.click('[data-cmd=ar]')
-  await page.waitForFunction(()=>window.__beer.player.headset.xr,null,{timeout:15000*patience})
+  await until(page,()=>window.__beer.player.headset.xr,15000)
   await until(page,()=>window.__beer.player.sim.pad[17]===1,5000)
   const pinch=v=>page.evaluate(v=>headset.hands.right.updatePinchValue(v),v)
   await pinch(1);await frames(page,8);await pinch(0)
-  await page.waitForFunction(()=>window.__beer.player.sim.state[46]===1,null,{timeout:6000*patience})
-  await frames(page,8)
-  await pinch(1)
-  await page.waitForFunction(()=>[1,2].includes(window.__beer.player.sim.state[0]),null,{timeout:6000*patience})
+  await until(page,()=>window.__beer.player.sim.state[46]===1,6000)
+  await embody(page)
+  await page.evaluate(async()=>{await me.rest(60);await me.take('right')})
+  await until(page,()=>[1,2].includes(window.__beer.player.sim.state[0]),6000)
   await page.evaluate(()=>window.__beer.player.headset.end())
-},headset)
+  await page.waitForSelector('#curtain:not([hidden])')
+},({page})=>install(page))
+// The long ones first, so they don't end up waiting for each other.
+checks.sort((a,b)=>/VR|shift|desktop|course/.test(b[0])-/VR|shift|desktop|course/.test(a[0]))
+const lanes=Number(process.env.JOBS)||(process.env.CI?2:Math.max(1,Math.min(6,Math.floor(availableParallelism()/4))))
+await Promise.all(Array.from({length:lanes},async()=>{for(let c;c=checks.shift();)await perform(...c)}))
 if(failed)process.exitCode=1

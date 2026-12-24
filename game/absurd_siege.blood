@@ -128,7 +128,8 @@ priv fn siegeMoat(mut s: Stage, mut w: bxr.World) {
 fn absSiege(mut s: Stage, mut w: bxr.World) {
     s.sky(mut w,0x413588,0xff825c,0x583151)
     w.env.lamp = bxr.Lamp { pos: v(-1.953,1.619,-6.892), reach: 3.98, color: v(5.364,1.986,0.437) }
-    s.box(mut w,0x30677d,0.0,-0.169,0.0,32.0,0.206,32.0)
+    let moat = s.box(mut w,0x30677d,0.0,-0.169,0.0,32.0,0.206,32.0)
+    s.sea(moat)
     s.bulb(mut w,0xffbf7a,-5.467,4.881,-14.679,4.063,4.063,4.063)
     s.box(mut w,0x4c3048,0.0,1.337,-8.68,23.0,2.823,1.085)
     for i in 0..25u64 {

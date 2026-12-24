@@ -6,12 +6,16 @@
 
 ### [Play now in your browser](https://nearbycoder.github.io/hold-my-beer/)
 
-You have one job. Keep the drink in the glass while pretzels, volcanoes, zombies and the heat death of the universe try to take it off you. Bat things away with your free hand, fix the time machine, hand the glass to a robot you shouldn’t trust, and watch the replay of how it went wrong.
+You have one job. Keep the drink in the glass while pretzels, volcanoes, zombies and the heat death of the universe try to take it off you.
+
+It is made for VR first. Reach out and take the glass. Swat, catch and throw with your other hand, grab the brass rail when the floor shakes, and hand the glass to a robot you shouldn’t trust. Between rounds you stand in a pub you can walk around, with a jukebox to slap and balls to throw. There are no floating menus: everything you choose is a thing you push or pick up. Buddy, the robot, shows you how on your first visit.
 
 - **52 places to spill a drink**, from a crowded pub to the end of the universe, in four chapters
 - **13 modes**, including Endless Chaos, Perfect Pint, Double Fisting, co-op, pass-the-device party games, a no-pressure sandbox and a Daily Spill shared by everyone
 - **24 drinks and 24 vessels** that slosh differently. A flute is not a bucket
-- **Headset, phone or desktop.** VR and tabletop MR in WebXR browsers, touch, mouse, keyboard or gamepad everywhere else
+- **Hands on.** Controllers or bare hands, seated or standing, with height and reach you set by pulling the bar to you and stretching your arms
+- **Walk anywhere.** Stick, teleport or arm swing through every venue, with snap or smooth turning and an adjustable comfort tunnel
+- **Also on a phone or desktop.** Tabletop MR in WebXR browsers, touch, mouse, keyboard or gamepad everywhere else
 - **Slow-motion replays** you can save as a clip
 - **Alcohol-free in every mode.** One switch in Settings. Getting drunk is never a mechanic
 
@@ -23,7 +27,7 @@ All drinks and props are virtual. Never hold a real drink while wearing a headse
 
 | | Tilt | Free hand |
 |---|---|---|
-| Headset | Your wrist | Swat, grab, throw, squeeze the rail |
+| Headset | Your wrist | Swat, grab, throw, squeeze the rail. Left stick walks, right stick turns |
 | Desktop | Drag, or the arrow keys | <kbd>Space</kbd> guard, <kbd>Shift</kbd> rail, <kbd>E</kbd> action |
 | Phone | Drag, or tilt the phone | On-screen buttons |
 
@@ -46,9 +50,9 @@ WebXR needs HTTPS everywhere except localhost.
 
 ```sh
 npm test               # Blood tests, build, then rules, content and simulation tests
-npm run test:browser   # plays the built game in Chrome, including an emulated Quest 3
+npm run test:browser   # plays the built game in Chrome, and by hand in an emulated Quest 3
 npm run profile        # draws, triangles and simulation cost of all 52 sets
-node tools/players.mjs # win rates of clumsy, regular and skilled bots
+node tools/players.mjs # win rates of clumsy, regular and skilled bots (add 0 to 3 for one chapter)
 ```
 
 Every push to `main` runs the tests and then publishes the tested build to GitHub Pages through the `gh-pages` branch.

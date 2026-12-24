@@ -201,6 +201,11 @@ pub struct Locomotion {
     /// How much to darken the edges of the view for comfort, 0 to 1. It rises while the view
     /// slides and stays 0 for turns and teleports.
     pub vignette: f32 = 0.0
+    /// How dark the darkest edge may get, 0 to 1, for people who want less of it.
+    pub tunnel: f32 = 1.0
+    /// How far the play space stands above the ground, for an experience that raises someone seated, or
+    /// short, to the height it was made for. The ground stays where it is.
+    pub lift: f32 = 0.0
     priv swing: Swing = Swing {}
     priv shown: [Shown; 2] = [Shown {}; 2]
     priv lean: [Lean; 2] = [Lean {}; 2]
@@ -333,12 +338,12 @@ pub fn Locomotion.step(mut l: Locomotion, mut w: bxr.World, t: bxr.input.Tracker
         l.in_headset(mut w, mut rig, t, acts, f, dt)
     }
     w.rig = rig
-    let narrow = if flat || !l.settings.darken { 0.0 } else { l.vignette }
+    let narrow = if flat || !l.settings.darken { 0.0 } else { l.vignette * l.tunnel }
     l.shade.step(mut w, f.head, narrow, l.going.is_some(), dt)
     let bare = !flat && (t.hands[0].source == .Hand || t.hands[1].source == .Hand)
     let may = [l.may(.Run), l.may(.Teleport) && l.teleport.ground.len() > 0, l.may(.Turn)]
     let moving = out.jumped || out.sliding || out.turned != 0.0 || l.teleport.aiming().is_some()
-    l.hint.step(mut w, f.head, rig.pos.y, may, bare && !l.mute[0] && !l.mute[1], moving, dt)
+    l.hint.step(mut w, f.head, rig.pos.y - l.lift, may, bare && !l.mute[0] && !l.mute[1], moving, dt)
     out
 }
 
@@ -376,6 +381,7 @@ priv fn Locomotion.leave(
     if l.shade.dark() < 1.0 { return out }
     l.going = .None
     rig.stand(head, place.pos, bxr.input.heading(place))
+    rig.pos.y += l.lift
     l.feet = place.pos
     out.jumped = true
     out.landed = .Some(place.pos)
@@ -419,7 +425,7 @@ priv fn Locomotion.in_headset(
     let landed: Option<math.Vec3> = .None
     if l.may(.Teleport) && !l.swing.running {
         landed = l.teleport.sign(mut w, mut rig, l.shown, tips, free, head, dt)
-        if landed.is_some() { l.learned(mut w, .Teleport) }
+        if landed.is_some() { rig.pos.y += l.lift; l.learned(mut w, .Teleport) }
     } else if l.teleport.by_sign {
         l.teleport.cancel(mut w)
     }
@@ -460,7 +466,7 @@ priv fn Locomotion.in_headset(
     // A snap turn is a leap too, and people walk while they turn.
     if out.landed is .None {
         // Only what moved the view is stopped. Someone who walks through a wall in their room may.
-        let from = math.Vec3.new(head.pos.x, f.rig.pos.y, head.pos.z)
+        let from = math.Vec3.new(head.pos.x, f.rig.pos.y - l.lift, head.pos.z)
         let now = rig.to_world(f.rig.to_room(head)).pos
         let step = math.Vec3.new(now.x - from.x, 0.0, now.z - from.z)
         if step.length() > 0.00001 {
@@ -546,6 +552,7 @@ fn Locomotion.sticks(
     let busy = false
     if teleports {
         out.landed = l.teleport.update(mut w, mut rig, actors, l.mute, head, dt)
+        if out.landed.is_some() { rig.pos.y += l.lift }
         busy = !(l.teleport.aiming() is .None) || !(out.landed is .None)
     } else {
         l.teleport.cancel(mut w)

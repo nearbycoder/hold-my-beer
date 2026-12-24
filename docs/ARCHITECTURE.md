@@ -6,7 +6,7 @@ One simulation, written in Blood and compiled to WebAssembly, runs everywhere: i
 hands, touch, mouse, keys, gamepad
           |  site/input.js, host/xr
           v
-   pad: 24 numbers ---> game/*.blood at 120 steps a second ---> telemetry: 80 numbers
+   pad: 32 numbers ---> game/*.blood at 120 steps a second ---> telemetry: 106 numbers
                               |                                     |
                               v                                     v
                       instanced scene data                    HUD, sound, haptics, report
@@ -19,13 +19,27 @@ hands, touch, mouse, keys, gamepad
 
 | Array | Size | When |
 |---|---|---|
-| Config | 160 floats | Once, before a run. Rules, three vessels, one recipe, up to 16 cues, a custom course |
-| Pad | 24 floats | Every frame. Held and pressed buttons, tilt, position, aim, MR anchor |
-| Telemetry | 80 floats | After every frame. Phase, time, liquid, warnings, tallies |
+| Config | 160 floats and text | Once, before a run. Rules, three vessels, one recipe, up to 16 cues, a custom course, then the words for the signs |
+| Pad | 32 floats | Every frame. Held and pressed buttons, tilt, position, aim, MR anchor, and where the seat was in the last room |
+| Telemetry | 106 floats | After every frame. Phase, time, liquid, warnings, tallies, haptics for each hand, where sounds come from |
 
 A run goes through `ready`, `count`, `live`, `result`, and optionally `cinema` (the replay) and `paused`. After a glass empties, breaks or falls, the scene keeps moving for just under a second so the replay has an ending. The score can’t change in that time.
 
 The simulation always advances in fixed 1/120 second steps, whatever the display does. The same seed and the same input give the same result. That is what makes the Daily Spill fair and the tests possible.
+
+## Hands
+
+In a headset nothing in the game asks which button is down. `game/touch.blood` works out what each hand touches and writes the result to the same pad that keys and thumbs use, so the rules of a round are the same on every device. A grip that starts between two steps of the simulation is kept for the next one, and a fist that closes a tenth of a second early still takes the glass.
+
+| File | What it does |
+|---|---|
+| `game/desk.blood` | Buttons on the counter. Each fires once per push, and only after hands have left it |
+| `game/lesson.blood` | The training, and what the ghost hand shows |
+| `game/pub.blood` | The room between rounds, which buttons are out when |
+| `game/toys.blood` | The throwing game, the jukebox, the map and Buddy as a host |
+| `game/walk.blood` | Floor plans read from the scenery, walking with a drink, height and reach |
+
+Rounds, the training and the pub are separate runs. The page starts the next one while the view is dark and hands over where the player stood, so changing rooms never turns or moves anyone.
 
 ## The liquid
 
@@ -66,4 +80,4 @@ Every set is built once from a shared palette of shapes and drawn as instances. 
 
 ## Changes to Blood XR
 
-The engine and host come from the commit named in [NOTICE](../NOTICE). This game adds a boot configuration, a drink material with depth, foam and a tilted surface, and grouped in-world text.
+The engine and host come from the commit named in [NOTICE](../NOTICE). This game adds a boot configuration, a drink material with depth, foam and a tilted surface, and grouped in-world text. `engine/interact/locomotion.blood` gained `tunnel`, which sets how far the edges close in, and `lift`, which keeps a chosen eye height while walking and teleporting.

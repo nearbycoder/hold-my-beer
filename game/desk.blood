@@ -1,0 +1,159 @@
+/// Everything you can choose in a headset is a thing on the counter. There are
+/// no floating menus: buttons go down when a hand pushes them. Pointing and
+/// pressing the trigger works too, for anyone who can't reach.
+namespace beer
+
+const KNOBS: u64 = 8
+const CAP: f32 = 0.047
+
+@derive(Copy)
+struct Knob {
+    at: math.Vec3 = math.Vec3.ZERO
+    code: u32 = 0
+    press: f32 = 0.0
+    armed: bool = false
+    glow: f32 = 0.0
+}
+
+struct Desk {
+    knobs: [Knob; 8]
+    count: u64 = 0
+    /// Which arrangement is out, so it is only laid once.
+    plan: u32 = 9999
+    age: f32 = 0.0
+    tapped: f32 = 0.0
+    hand: u32 = 0
+    roots: [bxr.Entity; 8]
+    caps: [bxr.Entity; 8]
+    labels: Vec<bxr.ui.Text>
+}
+
+fn Desk.new(mut w: bxr.World,mut s: Stage) -> Desk {
+    let roots = [s.root; 8]
+    let caps = [s.root; 8]
+    let labels: Vec<bxr.ui.Text> = []
+    for i in 0..KNOBS {
+        let old = s.group(mut w,0.0,TABLE,0.0)
+        roots[i] = s.parent
+        let _ = s.part(mut w,s.cap,s.paint,0x211b27,v(0.0,0.009,0.0),v(0.128,0.018,0.128))
+        let _ = s.coin(mut w,0xffc04a,0.0,0.017,0.0,0.112,0.010,0.112)
+        let _ = s.coin(mut w,0x2c2530,0.0,0.019,0.0,0.100,0.010,0.100)
+        caps[i] = s.part(mut w,s.cap,s.paint,0xffffff,v(0.0,0.034,0.0),v(0.088,0.032,0.088))
+        let plate = s.box(mut w,0x211b27,0.0,0.020,0.090,0.142,0.034,0.006)
+        s.tilt(mut w,plate,-0.92,0.0,0.0)
+        s.parent = old
+        w.set_shown(roots[i],false)
+        labels.push(bxr.ui.Text.written(mut w,s.pen,"",bxr.input.Pose.IDENTITY,
+            bxr.ui.TextStyle { align:.Center,anchor:.Middle,size:0.0165,color:0xffe9bd }))
+    }
+    Desk { knobs: [Knob {}; 8],roots,caps,labels }
+}
+
+/// Starts a new arrangement. Buttons stay dead until hands have left them, so
+/// one slap can never press what appears underneath it.
+fn Desk.lay(mut d: Desk,mut w: bxr.World,plan: u32) -> bool {
+    if d.plan == plan { return false }
+    d.plan = plan
+    d.count = 0
+    d.age = 0.0
+    for i in 0..KNOBS {
+        w.set_shown(d.roots[i],false)
+        d.labels[i].show(mut w,false)
+    }
+    true
+}
+
+fn Desk.put(mut d: Desk,mut w: bxr.World,label: str,code: u32,color: u32,x: f32,z: f32) {
+    let i = d.count
+    if i >= KNOBS { return }
+    d.count += 1
+    let at = v(x,TABLE,z)
+    d.knobs[i] = Knob { at,code }
+    w.set_pos(d.roots[i],at)
+    w.set_color(d.caps[i],tint(color))
+    w.set_shown(d.roots[i],true)
+    let tilt = ang(-0.92,0.0,0.0)
+    d.labels[i].set(mut w,label)
+    d.labels[i].place(mut w,bxr.input.Pose { pos: at.add(v(0.0,0.020,0.090)).add(tilt.mul_vec3(v(0.0,0.0,0.0045))),rot: tilt })
+    d.labels[i].show(mut w,true)
+}
+
+/// How far one point pushes a cap down, 0 to 1. `pad` is the flesh around it.
+priv fn push(k: Knob,q: math.Vec3,pad: f32) -> f32 {
+    let dx = q.x-k.at.x
+    let dz = q.z-k.at.z
+    if dx*dx+dz*dz > sq(0.064) { return 0.0 }
+    let depth = k.at.y+CAP-(q.y-pad)
+    if depth > 0.13 { 0.0 } else { sat(depth/0.020) }
+}
+
+priv fn pointed(k: Knob,h: Palm) -> bool {
+    if !h.select { return false }
+    let to = k.at.add(v(0.0,CAP,0.0)).sub(h.aim.pos)
+    let along = to.dot(h.aim.forward())
+    along > 0.05 && along < 1.6 && to.sub(h.aim.forward().scale(along)).length() < 0.058
+}
+
+/// Returns the code of the button that went down this frame, or 0. A hand that
+/// carries the glass doesn't press things during a round.
+fn Desk.step(mut d: Desk,p: Pilot,busy: [bool; 2],dt: f32) -> u32 {
+    d.age += dt
+    d.tapped = 0.0
+    let fired = 0u32
+    for i in 0..d.count {
+        let k = d.knobs[i]
+        let press = 0.0f32
+        let by = 0u32
+        for h in 0..2u32 {
+            let palm = p.palms[h.to_u64()]
+            if !palm.tracked || busy[h.to_u64()] { continue }
+            let here = std.f32.max(push(k,palm.tip,0.009),push(k,palm.at,0.030))
+            if pointed(k,palm) && d.age > 0.4 { here = 1.0; k.armed = true }
+            if here > press { press = here; by = h }
+        }
+        k.press = if press > k.press { press } else { mix(k.press,press,sat(dt*16.0)) }
+        k.glow = std.f32.max(0.0,k.glow-dt*2.4)
+        if press < 0.2 && d.age > 0.4 { k.armed = true }
+        else if press > 0.8 && k.armed && fired == 0 {
+            k.armed = false
+            k.glow = 1.0
+            fired = k.code
+            d.tapped = 1.0
+            d.hand = by
+        }
+        d.knobs[i] = k
+    }
+    fired
+}
+
+fn Desk.draw(d: Desk,mut w: bxr.World,on: bool) {
+    for i in 0..d.count {
+        let k = d.knobs[i]
+        w.set_shown(d.roots[i],on)
+        w.set_pos(d.caps[i],v(0.0,0.034-0.016*k.press,0.0))
+    }
+}
+
+fn Desk.words(mut d: Desk,mut w: bxr.World,on: bool) {
+    for i in 0..d.count { d.labels[i].show(mut w,on) }
+}
+
+test "a button fires once per push and only after hands are clear" {
+    let w = bxr.World.new()
+    let s = Stage.new(mut w)
+    let d = Desk.new(mut w,mut s)
+    assert d.lay(mut w,1) && !d.lay(mut w,1)
+    d.put(mut w,"GO",NEXT,0x00ff00,0.2,-0.4)
+    let up = Pilot { xr: true }
+    up.palms[0] = Palm { tracked: true,tip: v(0.2,1.2,-0.4),at: v(0.2,1.25,-0.35) }
+    let down = up
+    down.palms[0].tip = v(0.21,TABLE+0.02,-0.41)
+    // Already pushing when it appears: nothing.
+    for _ in 0..60u64 { assert d.step(down,[false,false],0.01) == 0 }
+    for _ in 0..60u64 { assert d.step(up,[false,false],0.01) == 0 }
+    assert d.step(down,[false,false],0.01) == NEXT && d.hand == 0
+    for _ in 0..60u64 { assert d.step(down,[false,false],0.01) == 0 }
+    for _ in 0..60u64 { assert d.step(up,[false,false],0.01) == 0 }
+    // The hand with the glass is ignored.
+    assert d.step(down,[true,false],0.01) == 0
+}

@@ -1,0 +1,93 @@
+/// A glove whose fingers move. Tracked hands drive each finger, controllers
+/// drive them with the trigger and grip, and flat play sets a pose. It shares
+/// its frame with the drinking glove: fingers along -Z, thumb up +Y, and the
+/// back of the hand outward.
+namespace beer
+
+const BONES: u64 = 14
+
+@derive(Copy)
+struct LiveGlove {
+    root: bxr.Entity
+    bones: [bxr.Entity; 14]
+    d: f32
+}
+
+priv fn stretch(mut w: bxr.World, e: bxr.Entity, a: math.Vec3, b: math.Vec3, width: f32) {
+    let d = b.sub(a)
+    w.set_pos(e,a.lerp(b,0.5))
+    w.set_scale(e,v(width,(d.length()+width)*0.5,width))
+    w.set_rot(e,math.Quat.from_rotation_arc(math.Vec3.Y,d.normalize_or_zero()))
+}
+
+/// A ghost shows a move and never touches anything.
+fn LiveGlove.new(mut s: Stage, mut w: bxr.World, left: bool, glove: u32, sleeve: u32, ghost: Option<bxr.MaterialId>) -> LiveGlove {
+    let old = s.group(mut w, 0.0,0.0,0.0)
+    let root = s.parent
+    let d: f32 = if left { -1.0 } else { 1.0 }
+    let skin = ghost ?? s.paint
+    let mould = prMesh(mut w, "beer.prop.finger", || bxr.geo.capsule(0.5, 2.0, 10))
+    let bones = [root; 14]
+    for i in 0..BONES { bones[i] = s.part(mut w,mould,skin,glove,math.Vec3.ZERO,math.Vec3.splat(0.02)) }
+    let _ = s.part(mut w,s.orb,skin,glove,v(0.009*d,-0.004,0.003),v(0.052,0.098,0.080))
+    let wrist = v(d*0.010,-0.023,0.029)
+    let _ = s.part(mut w,s.orb,skin,glove,wrist,v(0.060,0.075,0.065))
+    if ghost.is_none() {
+        prKnuckles(s, mut w, 0.020,d,glove)
+        let patch = s.ball(mut w, 0x35223c, -0.012*d,-0.009,-0.006, 0.015,0.062,0.049)
+        s.tilt(mut w, patch, -0.32,0.0,0.0)
+        prCuff(s, mut w, d,wrist,glove,sleeve)
+    }
+    s.parent = old
+    let g = LiveGlove { root,bones,d }
+    g.bend(mut w,[0.12f32; 5])
+    g
+}
+
+/// `curl` is 0 for straight and 1 for a fist, thumb first.
+fn LiveGlove.bend(g: LiveGlove, mut w: bxr.World, curl: [f32; 5]) {
+    let d = g.d
+    for i in 0..4u64 {
+        let k = i.to_f32()
+        let c = sat(curl[i+1])
+        let size = [0.96f32,1.03,0.96,0.80]
+        let width = [0.0235f32,0.0245,0.0235,0.0215]
+        let splay = (1.4-k)*0.13*(1.0-c)
+        let at = v(d*0.009,0.030-k*0.021,-0.016)
+        let angle = 0.10f32+c*1.20
+        for j in 0..3u64 {
+            let part = [0.040f32,0.032,0.024]
+            let dir = v(-d*std.f32.sin(angle),splay,-std.f32.cos(angle)).normalize_or_zero()
+            let next = at.add(dir.scale(part[j]*size[i]))
+            stretch(mut w,g.bones[i*3+j],at,next,width[i]-j.to_f32()*0.0012)
+            at = next
+            angle += if j == 0 { 0.09+c*1.55 } else { 0.06+c*0.95 }
+        }
+    }
+    let c = sat(curl[0])
+    let base = v(d*0.003,0.003,0.019)
+    let middle = v(-d*0.021,0.022,0.037).lerp(v(-d*0.027,0.020,0.010),c)
+    let tip = v(-d*0.054,0.042,0.032).lerp(v(-d*0.049,0.010,-0.020),c)
+    stretch(mut w,g.bones[12],base,middle,0.034)
+    stretch(mut w,g.bones[13],middle,tip,0.028)
+}
+
+fn LiveGlove.show(g: LiveGlove, mut w: bxr.World, on: bool, at: math.Vec3, rot: math.Quat, curl: [f32; 5]) {
+    w.set_shown(g.root,on)
+    if !on { return }
+    w.set_pos(g.root,at)
+    w.set_rot(g.root,rot)
+    g.bend(mut w,curl)
+}
+
+test "a fist brings every fingertip back to the palm" {
+    let w = bxr.World.new()
+    let s = Stage.new(mut w)
+    let g = LiveGlove.new(mut s,mut w,false,0xffffff,0xff0000,.None)
+    for i in 0..4u64 { assert w.pos(g.bones[i*3+2]).z < -0.055 }
+    g.bend(mut w,[1.0f32; 5])
+    for i in 0..4u64 {
+        let tip = w.pos(g.bones[i*3+2])
+        assert tip.z > -0.05 && tip.x < 0.0
+    }
+}

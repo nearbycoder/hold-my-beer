@@ -159,7 +159,8 @@ fn dz_tentacle(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, size: f32
 }
 
 fn dz_ocean(mut s: Stage, mut w: bxr.World, level: f32, z: f32, hue: u32, shore: bool = false) {
-    let _ = s.box(mut w,hue,0.0,level-0.19,z,44.0,0.38,34.0)
+    let sea = s.box(mut w,hue,0.0,level-0.19,z,44.0,0.38,34.0)
+    s.sea(sea)
     for i in 0..48u64 {
         let f = i.to_f32()
         let a = f*2.4
@@ -170,9 +171,11 @@ fn dz_ocean(mut s: Stage, mut w: bxr.World, level: f32, z: f32, hue: u32, shore:
         let depth = z+cs*r*0.821
         if shore && depth > -4.41 && x.abs() < 8.93 { continue }
         let wave = s.ball(mut w,if i%2 == 0 { 0x1d789e } else { 0x1ca7b8 },x,level-0.068,depth,2.46,h,1.594)
+        s.sea(wave)
         s.animate(w,wave,0,0.135,1.414,a)
         if i%2 == 0 {
             let edge = s.ball(mut w,0xbfeadc,x,level+h*0.46-0.068,depth+0.114,1.296,0.084,0.33)
+            s.sea(edge)
             s.animate(w,edge,0,0.135,1.414,a)
         }
     }

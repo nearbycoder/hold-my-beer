@@ -3,10 +3,14 @@ import {modes,drinks,glasses,gloves,outfits,props,modifiers,hex} from './catalog
 import {MODE,configure} from './protocol.js'
 import {allowed,campaignMax} from './progress.js'
 import {icon} from './icons.js'
+import {tunes} from './music.js'
 import {field,select,esc,switcher,button,num} from './ui.js'
 
 const row=(label,control)=>'<div class="row"><b>'+label+'</b>'+control+'</div>'
-const range=(name,label,value,lo,hi,step='.01')=>'<label class="range"><span>'+label+' <output for="'+name+'">'+Math.round(value*100)+'%</output></span><input type="range" id="'+name+'" name="'+name+'" min="'+lo+'" max="'+hi+'" step="'+step+'" value="'+value+'"></label>'
+const asPercent=v=>Math.round(v*100)+'%'
+const units={tall:v=>(v>0?'+':'')+Math.round(v*100)+' cm'}
+export const readout=(name,v)=>(units[name]??asPercent)(v)
+const range=(name,label,value,lo,hi,step='.01')=>'<label class="range"><span>'+label+' <output for="'+name+'">'+readout(name,value)+'</output></span><input type="range" id="'+name+'" name="'+name+'" min="'+lo+'" max="'+hi+'" step="'+step+'" value="'+value+'"></label>'
 function pick(p,items,name,label,chosen,disabled=false){
   const list=items.filter(item=>!item.alcohol||!p.prefs.noAlcohol).map(item=>{
     const ok=allowed(p,item)
@@ -56,14 +60,18 @@ export function settings(p){
   const c=p.prefs
   return '<form id="preferences">'+
     '<div class="fields">'+field('Drink hand',select('hand',[[1,'Right'],[0,'Left']],c.hand))+field('Posture',select('standing',[[0,'Seated'],[1,'Standing / room-scale']],+c.standing))+'</div>'+
-    '<section class="block"><h4>Control</h4><div class="fields">'+range('reach','XR reach',c.reach,.65,1.55)+range('assist','Grip assistance',c.assist,0,1)+
-    range('inputScale','Tilt sensitivity',c.inputScale,.42,1.7)+range('volume','Sound effects',c.volume,0,1)+'</div>'+
+    '<section class="block"><h4>Control</h4><div class="fields">'+range('assist','Grip assistance',c.assist,0,1)+
+    range('inputScale','Tilt sensitivity',c.inputScale,.42,1.7)+range('volume','Volume',c.volume,0,1)+field('Jukebox',select('music',[[0,'Off'],...tunes.map((t,i)=>[i+1,t.name])],c.music))+'</div>'+
     switcher('gripLock','Keep the cup attached when grip is released in XR',c.gripLock)+
     switcher('haptic','Haptics on supported devices',c.haptic)+
     switcher('tilt','Use phone tilt with permission at round start',c.tilt)+
     switcher('silent','Mute sound',c.silent)+
     switcher('noAlcohol','Alcohol-free only',c.noAlcohol)+'</section>'+
-    '<section class="block"><h4>Comfort</h4><div class="fields">'+range('vignette','Edge vignette',c.vignette,0,.9)+range('motion','Scenery motion',c.motion,0,1)+'</div>'+
+    '<section class="block"><h4>Comfort</h4><div class="fields">'+range('vignette','Edge vignette on a screen',c.vignette,0,.9)+range('motion','Scenery motion',c.motion,0,1)+'</div></section>'+
+    '<section class="block"><h4>In a headset</h4><p class="subtle">Push FIT ME on the counter to set height and reach by hand.</p><div class="fields">'+
+    field('Getting around',select('travel',[[0,'Walk and teleport'],[1,'Walk only'],[2,'Teleport only'],[3,'Stay at the bar']],c.travel))+
+    field('Turning',select('turning',[[0,'30° steps'],[1,'45° steps'],[2,'Smooth']],c.turning))+
+    range('comfort','Dark edges while moving',c.comfort,0,1)+range('reach','Arm reach',c.reach,.65,1.6)+range('tall','Eye height',c.tall,-.45,.45)+'</div>'+
     switcher('mini','Miniature diorama',c.mini)+switcher('cheap','Reduced graphics for slower devices',c.cheap)+
     switcher('showHints','Show the balance guide and tips',c.showHints)+switcher('highContrast','High contrast display',c.highContrast)+
     '<p>The scenery moves independently of your head. Mixed reality uses a miniature set and leaves your peripheral vision clear.</p></section>'+

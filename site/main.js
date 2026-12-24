@@ -33,7 +33,19 @@ app.player=new Player(app)
 app.refresh(false)
 // Read by the automated playtest and handy in the console. It holds no secrets.
 window.__beer=app
-$('#play-now').onclick=()=>app.playDefault()
+$('#play-now').onclick=()=>app.begin()
+// In a headset's browser the big button goes straight in. Everywhere else the page says where it is best.
+app.player.ready.then(({vr,ar})=>{
+  $('#best').hidden=vr
+  if(!vr)return
+  const go=$('#play-now')
+  go.innerHTML=icon('vr')+'Enter VR'
+  go.setAttribute('aria-label','Enter VR')
+  go.onclick=()=>app.player.immerse()
+  $('#hero-flat').hidden=false
+  $('#hero-flat').onclick=()=>app.begin()
+  if(ar){$('#hero-mr').hidden=false;$('#hero-mr').onclick=()=>app.player.immerse(true)}
+})
 const nav=$('#nav'),burger=$('#menu')
 function toggleNav(open){
   nav.classList.toggle('open',open)

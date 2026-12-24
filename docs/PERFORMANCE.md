@@ -7,8 +7,10 @@ The target is 90 frames a second on Quest 3, which leaves 11.1 ms for everything
 | | Limit | Worst set today |
 |---|---|---|
 | Draw calls | 80 | 50 (Lava You Later) |
-| Triangles | 110,000 | 71,346 (Human Cannonball) |
+| Triangles | 110,000 | 87,854 (the pub) |
 | Simulation, mean per 90 Hz frame, desktop | 0.5 ms | 0.05 ms |
+
+The table is for one eye, or for both at once with multiview, which Quest has. The pub and the training are checked from three spots in six directions by `npm run test:browser`.
 
 Draws and triangles are the same on every machine. The time was measured on a desktop computer, and a headset is several times slower. **The frame rate has not been measured on a headset yet.** See [HEADSETS.md](HEADSETS.md).
 
@@ -27,9 +29,9 @@ What keeps it cheap:
 
 | Chapter | Novice | Regular | Veteran |
 |---|---|---|---|
-| Everyday Disasters | 75% | 96% | 100% |
+| Everyday Disasters | 77% | 97% | 100% |
 | Extreme Transportation | 40% | 86% | 99% |
 | Environmental Chaos | 13% | 74% | 96% |
 | Complete Absurdity | 10% | 62% | 92% |
 
-Aim for that slope when adding a stop. Doing nothing must always lose. After three losses in a row the game offers to skip the stop, so nobody gets stuck.
+Aim for that slope when adding a stop. Doing nothing must lose from the fourth stop on. In the first three the glass cracks but only a real drop breaks it. After three losses in a row the game offers to skip the stop, so nobody gets stuck.

@@ -13,13 +13,13 @@ fn Run.physics(mut a: Run,r: Rules,p: Pilot,dt: f32) {
         let env = weather
         if !regular && cup.owner == LOOSE { env.gravity = 0.132 }
         cup.integrate(r,env,hand,p.brace && !a.cups[1].active,a.time,dt)
-        if cup.owner == SHARDS && cup.loss > 0.0 { a.sound |= S_BREAK; a.pulse = 1.0 }
+        if cup.owner == SHARDS && cup.loss > 0.0 { a.sound |= S_BREAK; a.buzz(h,1.0) }
         if cup.loss > 0.0 {
             if a.spill_cd <= 0.0 && cup.owner != SHARDS {
                 a.sound |= S_SPILL
                 a.spill_cd = 0.33
             }
-            a.pulse = std.f32.max(a.pulse,std.f32.min(0.62,0.14+cup.loss*0.06))
+            a.buzz(if cup.owner < 2 { cup.owner } else { 9 },std.f32.min(0.62,0.14+cup.loss*0.06))
         }
         if regular && cup.owner == PARKED && cup.hang > 0.55 {
             // The table is part of the ride too. Parking forever is risky.
@@ -48,18 +48,29 @@ fn Run.step(mut a: Run,r: Rules,mut p: Pilot,pad: Pad,dt: f32) {
     a.contact = std.f32.max(0.0,a.contact-dt)
     a.blink = std.f32.max(0.0,a.blink-dt)
     a.rush = std.f32.max(0.0,a.rush-dt)
+    if a.tap > 0.0 { a.buzz(2,0.55*a.tap); a.tap = 0.0 }
     let pct = a.pct(r)
     a.director.update(r,a.time,pct,sat(a.tally.combo.to_f32()/6.0),dt)
     let input = pad
-    p.actions(mut input,r,a.cups[0].owner,a.work.catch_time > 0.0)
+    let holders = [a.cups[0].owner,a.cups[1].owner]
+    a.look = if p.xr { p.look } else { 0.0 }
+    if p.xr { a.touch(r,mut p,mut input,dt) }
+    p.actions(mut input,r,a.cups[0].owner)
     a.objectives(r,p,input,dt)
+    if p.xr {
+        for i in 0..2u64 {
+            let h = a.cups[i].owner
+            if h < 2 && h != holders[i] { p.settle(h); a.sound |= S_GRAB; a.buzz(h,0.5) }
+        }
+        if a.cups[0].owner < 2 { p.selected = a.cups[0].owner }
+    }
     a.launch_props(r)
     a.move_props(r,p,input,dt)
     a.physics(r,p,dt)
     let liquid = a.cups[0].liquid
     if liquid.agitation > 0.68 && a.rush <= 0.0 {
         if r.recipe.carbonation > 0.1 { a.sound |= S_FIZZ }
-        a.pulse = std.f32.max(0.09,a.pulse)
+        a.buzz(if a.cups[0].owner < 2 { a.cups[0].owner } else { 9 },0.09)
         a.rush = 1.24
     }
     a.judge(r)

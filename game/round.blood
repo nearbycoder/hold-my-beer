@@ -8,6 +8,11 @@ const S_BREAK: u32 = 4
 const S_DING: u32 = 8
 const S_FIZZ: u32 = 16
 const S_POUR: u32 = 32
+const S_CHAT: u32 = 64
+const S_CHEER: u32 = 128
+const S_TAP: u32 = 256
+const S_GRAB: u32 = 512
+const S_MUSIC: u32 = 1024
 
 const END_NONE: u32 = 0
 const END_TIME: u32 = 1
@@ -98,6 +103,9 @@ struct Hazard {
     tossed: bool = false
     target: math.Vec3 = math.Vec3.ZERO
     due: f32 = 0.0
+    /// Trouble follows whoever wanders off with the drink: where its floor is, and which way it comes from.
+    base: math.Vec3 = math.Vec3.ZERO
+    turn: f32 = 0.0
 }
 
 @derive(Copy)
@@ -125,6 +133,11 @@ struct Task {
     route: u32 = 0
     dash: f32 = 0.0
     taken: f32 = 0.0
+    /// How long the glass has been held out to Buddy.
+    offer: f32 = 0.0
+    /// A switch only works again after the hand has left it.
+    touched: bool = false
+    rest: f32 = 0.0
 }
 
 @derive(Copy)
@@ -137,6 +150,8 @@ struct Run {
     danger: [Hazard; 12] = [Hazard {}; 12]
     sound: u32 = 0
     pulse: f32 = 0.0
+    /// The same, for the hand it happened to.
+    hands: [f32; 2] = [0.0; 2]
     notice: u32 = 0
     note_for: f32 = 0.0
     spill_cd: f32 = 0.0
@@ -152,12 +167,18 @@ struct Run {
     contact: f32 = 0.0
     dry: f32 = 0.0
     body: u32 = 0
+    /// A gentle buzz for good news.
+    tap: f32 = 0.0
+    /// Which way the player looks, once they have left the bar.
+    look: f32 = 0.0
 }
 
 fn Run.new(r: Rules) -> Run {
     let first = Cup.new(r.glasses[0],r.recipe,r.hand,r.pair())
     let second = Cup.new(r.glasses[0],r.recipe,1-r.hand,true)
     second.active = r.pair()
+    // The first few stops crack a glass, but only a real drop breaks it.
+    first.tough = r.mode == 0 && r.level < 3
     let run = Run { director: Director.new(r), cups: [first,second] }
     run.work.side = if r.hand == 0 { 1 } else { -1 }
     run.work.target = v(0.22*run.work.side.to_f32(),1.305,-0.59)
@@ -176,6 +197,12 @@ fn Run.lost(a: Run, r: Rules) -> f32 {
 
 fn Run.health(a: Run,r: Rules) -> f32 {
     if r.pair() { 0.5*(a.cups[0].health+a.cups[1].health) } else { a.cups[0].health }
+}
+
+/// A knock that a hand can feel: 0 left, 1 right, 2 both, anything else neither.
+fn Run.buzz(mut a: Run,h: u32,amount: f32) {
+    a.pulse = std.f32.max(a.pulse,amount)
+    for i in 0..2u32 { if h == i || h == 2 { a.hands[i.to_u64()] = std.f32.max(a.hands[i.to_u64()],amount) } }
 }
 
 fn Run.note(mut a: Run, id: u32, duration: f32 = 1.3) {

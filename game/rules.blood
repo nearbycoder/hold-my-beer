@@ -15,6 +15,9 @@ const VERSUS: u32 = 9
 const SANDBOX: u32 = 10
 const CHILL: u32 = 11
 const DAILY: u32 = 12
+/// The first shift, and the bar you stand in between rounds. Neither is a round.
+const LESSON: u32 = 13
+const PUB: u32 = 14
 
 const HIGH_G: u32 = 1
 const LOW_G: u32 = 2
@@ -45,6 +48,22 @@ const PLAY: u32 = 2048
 const QUIT: u32 = 4096
 const RELEASE: u32 = 8192
 const GRAB: u32 = 16384
+/// Buttons on the counter. The first four ask the page to change the room.
+const GO: u32 = 32768
+const TO_PUB: u32 = 65536
+const TRAIN: u32 = 131072
+const GRADUATE: u32 = 262144
+const NEW_DRINK: u32 = 524288
+const NEW_GLASS: u32 = 1048576
+const SKIP: u32 = 2097152
+const PAGE_BACK: u32 = 4194304
+const PAGE_ON: u32 = 4194305
+const NEW_MODE: u32 = 4194306
+const FIT: u32 = 4194307
+const FIT_DONE: u32 = 4194308
+const FIT_RESET: u32 = 4194309
+const REACH_LESS: u32 = 4194310
+const REACH_MORE: u32 = 4194311
 
 const READY: u32 = 0
 const COUNT: u32 = 1
@@ -75,7 +94,6 @@ struct Rules {
     reach: f32 = 1.0
     motion: f32 = 1.0
     mini: bool = false
-    vignette: f32 = 0.0
     cheap: bool = false
     standing: bool = false
     grip_lock: bool = true
@@ -90,11 +108,28 @@ struct Rules {
     intensity: f32 = 1.0
     preview: bool = false
     input_scale: f32 = 1.0
+    /// Stops open so far. The pub's posters go this far in the campaign.
+    open: u32 = 0
+    /// Gold ones on the pub's trophy shelf.
+    cups: u32 = 0
+    play: u32 = 0
+    pick: u32 = 0
+    /// Metres the player likes to stand above the usual eye height.
+    tall: f32 = 0.0
+    /// 0 walk and teleport, 1 walk, 2 teleport, 3 neither. Turning: 0 by 30 degrees, 1 by 45, 2 smoothly.
+    travel: u32 = 0
+    turning: u32 = 0
+    /// How far the edges of the view close in while it slides.
+    comfort: f32 = 0.6
 }
 
 fn Rules.mod(r: Rules, flag: u32) -> bool { (r.mask & flag) != 0 }
 fn Rules.pair(r: Rules) -> bool { r.mode == DOUBLE }
-fn Rules.chill(r: Rules) -> bool { r.mode == CHILL }
+/// No clock, no attacks and no verdict.
+fn Rules.chill(r: Rules) -> bool { r.mode == CHILL || r.mode == LESSON || r.mode == PUB }
+/// Nothing to work with either.
+fn Rules.bare(r: Rules) -> bool { r.mode == CHILL || r.mode == PUB }
+fn Rules.solo(r: Rules) -> bool { r.mod(SOLO) }
 fn Rules.orbit(r: Rules) -> bool { r.mode == WEIGHTLESS || r.level == 46 }
 fn Rules.timed(r: Rules) -> bool { !r.chill() && r.mode != ENDLESS }
 
@@ -120,8 +155,10 @@ fn Rules.read(c: [f32]) -> Rules {
         duration: c[4], keep: c[5], job: c[6].to_u32(), quota: c[7].to_u32()
         strength: c[8], pace: c[9], glove: c[10].to_u32(), sleeve: c[11].to_u32()
         assist: sat(c[12]), hand: c[13].to_u32()%2, reach: c[14], motion: c[15]
-        mini: c[16] > 0.5, vignette: c[17], cheap: c[18] > 0.5, standing: c[19] > 0.5, grip_lock: c[20] > 0.5
+        mini: c[16] > 0.5, cheap: c[18] > 0.5, standing: c[19] > 0.5, grip_lock: c[20] > 0.5
         intensity: c[21], preview: c[22] > 0.5, input_scale: c[23]
+        open: c[28].to_u32(), cups: c[141].to_u32(), play: c[29].to_u32()
+        tall: std.f32.clamp(c[30],-0.45,0.45), travel: c[31].to_u32()%4, turning: c[31].to_u32()/4, comfort: sat(c[17])
         recipe: Recipe {
             id: c[80].to_u32(), color: c[81].to_u32(), head: c[82].to_u32(), density: c[83]
             viscosity: c[84], carbonation: c[85], froth: c[86], ice: c[87].to_u32()
@@ -130,6 +167,9 @@ fn Rules.read(c: [f32]) -> Rules {
         count: std.f32.clamp(c[92],0.0,16.0).to_u32()
         points: std.f32.clamp(c[142],0.0,8.0).to_u32()
     }
+    // The pub is always the same room, whatever is on its poster.
+    r.pick = r.level
+    if r.mode == PUB || r.mode == LESSON { r.level = 0 }
     if r.mod(FIZZY) { r.recipe.carbonation = 2.75 }
     if r.mod(BIG_ICE) && r.recipe.ice == 0 { r.recipe.ice = 3 }
     for i in 0..4u64 { r.cast[i] = c[24+i].to_u32() }
@@ -162,14 +202,19 @@ struct Pad {
     place: bool = false
     quality: f32 = 1.0
     camera: u32 = 0
+    /// Where the seat was in the room before this one, so a new scene opens facing the same way.
+    seated: bool = false
+    yaw: f32 = 0.0
+    seat: math.Vec3 = math.Vec3.ZERO
 }
 
 fn Pad.read(p: [f32]) -> Pad {
-    if p.len() < 24 { return Pad {} }
+    if p.len() < 32 { return Pad {} }
     Pad { hold: p[0].to_u32(), hit: p[1].to_u32(), tilt: xy(p[2],p[3]), other: xy(p[4],p[5]),
         position: xy(p[6],p[7]), aim: xy(p[8],p[9]), replay: p[10], aim_live: p[11] > 0.5,
         zoom: p[12], aspect: p[13], anchor: v(p[14],p[15],p[16]), anchored: p[17] > 0.5,
-        place: p[18] > 0.5, quality: p[19], camera: p[20].to_u32(),floating: p[21] > 0.5 }
+        place: p[18] > 0.5, quality: p[19], camera: p[20].to_u32(),floating: p[21] > 0.5
+        seated: p[22] > 0.5, yaw: p[23], seat: v(p[24],p[25],p[26]) }
 }
 
 fn Pad.pressed(p: Pad, key: u32) -> bool { (p.hit & key) != 0 }

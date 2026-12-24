@@ -30,6 +30,17 @@ export function brief(g,paused=false){
     '<div class="cluster">'+textButton('help','Controls','question')+textButton('settings','Settings','sliders')+
     (paused?textButton('setup','Change game','grid'):textButton('modes','Modes','grid'))+'</div></article>'
 }
+// The first shift, before it starts and while it is paused.
+export function room(g,paused=false){
+  if(g.sim.config.mode===MODE.pub)return '<article class="brief"><h2>The pub is open</h2><p class="desc">It only exists in a headset.</p><div class="actions">'+(g.support.vr?button('vr','Enter VR','vr'):button('home','Home','back'))+'</div></article>'
+  const vr=g.support.vr&&!paused
+  return '<article class="brief"><div class="eyebrow">Training</div><h2>'+(paused?'On a break':'Your first shift')+'</h2>'+
+    '<p class="desc">'+(paused?'Buddy is holding your spot.':'Buddy shows you every move, one at a time. You can’t fail this one.')+'</p>'+
+    '<div class="actions">'+(vr?button('vr','Start in VR','vr')+button('start','Use this screen','play','btn outline'):button(paused?'pause':'start',paused?'Resume':'Start training','play'))+'</div>'+
+    (vr&&g.support.ar?'<div class="actions xr">'+button('ar','Tabletop MR','mr','btn outline')+'</div>':'')+
+    '<p class="safety">'+(vr?'Sit or stand with room to reach. ':'')+'Use virtual drinks only.</p>'+
+    '<div class="cluster">'+textButton('graduate','Skip training','arrow')+textButton('settings','Settings','sliders')+'</div></article>'
+}
 export function clipControls(g){
   if(g.clip.file)return button('download','Save clip','save','text-btn')+(g.clip.shareable?textButton('share','Share clip','send'):'')
   return SpillClip.type()?textButton('record','Record clip','movie'):''

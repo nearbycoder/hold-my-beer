@@ -16,7 +16,7 @@ priv fn dz_bubbles(mut w: bxr.World) -> bxr.MaterialId {
     id
 }
 
-priv fn dz_fish(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, size: f32, side: f32, hue: u32, phase: f32) {
+fn dz_fish(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, size: f32, side: f32, hue: u32, phase: f32) {
     let old = s.group(mut w,x,y,z)
     s.animate(w,s.parent,1,0.535,1.025,phase)
     let swimmer = dz_group(mut s,mut w,0.0,0.0,0.0,size,if side>0.0 { -0.257 } else { 3.399 },-0.093)

@@ -166,6 +166,8 @@ priv fn edPubRoom(mut s: Stage, mut w: bxr.World) {
         edBackbar(mut s, mut w, d)
         let wall = edSideWall(mut s, mut w, d,4.73,-0.223)
         for x in [-1.147f32,1.147] {
+            // The rear half of each side wall belongs to the jukebox and the tour map.
+            if d * x > 0.0 { continue }
             let cloth: u32 = if d * x > 0.0 { 0x810b23 } else { 0x132976 }
             let flag = s.cone(mut w, cloth, x,2.009,0.075, 1.373,1.404,0.111)
             s.tilt(mut w, flag, 0.0,0.0,3.14159)
@@ -176,8 +178,8 @@ priv fn edPubRoom(mut s: Stage, mut w: bxr.World) {
         edPendant(mut s, mut w, d * 1.941,2.405,-3.605)
         edPendant(mut s, mut w, d * 3.579,2.28,-0.188)
         edBooth(mut s, mut w, 0xc61e32,3.146 * d,-3.975,-0.46 * d)
-        let _ = s.box(mut w, 0x991626, d * 2.068,0.431,2.857, 3.9,0.78,0.793)
-        let _ = s.box(mut w, 0x741423, d * 2.068,0.846,3.156, 3.9,1.07,0.326)
+        edBooth(mut s, mut w, 0xc61e32,2.86 * d,2.93,3.14159)
+        edPendant(mut s, mut w, d * 2.4,2.45,1.75)
         let _ = s.can(mut w, 0x361525, d * 2.922,0.443,-2.866, 0.17,0.851,0.17)
         let _ = s.can(mut w, 0xcf7c2f, d * 2.922,0.873,-2.866, 1.15,0.067,1.15)
         let _ = s.can(mut w, 0x8c351e, d * 2.922,0.925,-2.866, 1.17,0.056,1.17)

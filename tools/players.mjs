@@ -35,8 +35,10 @@ export function human(options,skill,seed=1){
   return r
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+  // A chapter number plays only that chapter, so four can run side by side.
+  const only=process.argv[2],stops=campaign.filter(s=>only===undefined||s.chapter===+only)
   const total={}
-  for(const {id,name,keep} of campaign){
+  for(const {id,name,keep} of stops){
     const cells=Object.keys(skills).map(k=>{
       const runs=[1,2,3,4,5,6,7,8].map(seed=>human({level:id},k,seed))
       const wins=runs.filter(r=>r.win).length
@@ -45,5 +47,5 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
     })
     console.log(String(id+1).padStart(2),name.padEnd(24),'keep',keep,'|',cells.join(' | '))
   }
-  console.log(Object.entries(total).map(([k,n])=>k+' '+(n/4.16).toFixed(0)+'%').join(' / '))
+  console.log(Object.entries(total).map(([k,n])=>k+' '+(n/stops.length/8*100).toFixed(0)+'%').join(' / '))
 }

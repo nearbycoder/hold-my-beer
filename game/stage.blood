@@ -37,10 +37,18 @@ struct Stage {
     drum: bxr.MeshId
     tip: bxr.MeshId
     hoop: bxr.MeshId
+    /// Rounder ones, for what sits within arm's reach.
+    disc: bxr.MeshId
+    loop_: bxr.MeshId
+    cap: bxr.MeshId
     paint: bxr.MaterialId
     neon: bxr.MaterialId
     pen: bxr.ui.Pen
     motions: Vec<Motion> = []
+    /// Water, which is there to be looked at. Nobody walks on it.
+    wet: Vec<bxr.Entity> = []
+    /// Everything spawned before this many might be a floor or a wall.
+    built: u64 = 0
 }
 
 fn Stage.new(mut w: bxr.World) -> Stage {
@@ -58,6 +66,9 @@ fn Stage.new(mut w: bxr.World) -> Stage {
         drum: w.mesh(bxr.geo.cylinder(0.5,1.0,16))
         tip: w.mesh(bxr.geo.cone(0.5,1.0,16))
         hoop: w.mesh(bxr.geo.torus(0.45,0.05,20,6))
+        disc: w.mesh(bxr.geo.cylinder(0.5,1.0,40))
+        loop_: w.mesh(bxr.geo.torus(0.45,0.05,48,8))
+        cap: w.mesh(bxr.geo.lathe([xy(0.0,-0.5),xy(0.5,-0.5),xy(0.5,0.02),xy(0.488,0.20),xy(0.452,0.33),xy(0.385,0.42),xy(0.24,0.48),xy(0.0,0.5)],36,0.75))
         pen: bxr.ui.Pen.new(mut w)
     }
 }
@@ -67,6 +78,8 @@ fn Stage.sky(s: Stage, mut w: bxr.World, top: u32, horizon: u32, ground: u32) {
     w.env.sky_horizon = bxr.ui.light(horizon, w.env.exposure)
     w.env.sky_ground = bxr.ui.light(ground, w.env.exposure)
 }
+
+fn Stage.sea(mut s: Stage, e: bxr.Entity) { s.wet.push(e) }
 
 fn Stage.group(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32) -> bxr.Entity {
     let old = s.parent
@@ -101,6 +114,15 @@ fn Stage.cone(s: Stage, mut w: bxr.World, hex: u32, x: f32, y: f32, z: f32, dx: 
 
 fn Stage.ring(s: Stage, mut w: bxr.World, hex: u32, x: f32, y: f32, z: f32, dx: f32, dy: f32, dz: f32) -> bxr.Entity {
     s.part(mut w, s.hoop, s.paint, hex, v(x,y,z), v(dx,dy,dz))
+}
+
+/// Like `can` and `ring`, with edges that stay round up close.
+fn Stage.coin(s: Stage, mut w: bxr.World, hex: u32, x: f32, y: f32, z: f32, dx: f32, dy: f32, dz: f32) -> bxr.Entity {
+    s.part(mut w, s.disc, s.paint, hex, v(x,y,z), v(dx,dy,dz))
+}
+
+fn Stage.halo(s: Stage, mut w: bxr.World, hex: u32, x: f32, y: f32, z: f32, dx: f32, dy: f32, dz: f32) -> bxr.Entity {
+    s.part(mut w, s.loop_, s.neon, hex, v(x,y,z), v(dx,dy,dz))
 }
 
 fn Stage.bulb(s: Stage, mut w: bxr.World, hex: u32, x: f32, y: f32, z: f32, dx: f32, dy: f32, dz: f32) -> bxr.Entity {

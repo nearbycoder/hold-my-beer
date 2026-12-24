@@ -50,6 +50,8 @@ export class Screens{
   open(name,options){this.sheets.open(name,options)}
   dismiss(){this.sheets.dismiss()}
   play(options){return this.player.open(options)}
+  // Someone who has never played gets shown around first.
+  begin(){const p=this.profile;return !p.trained&&!p.runs?this.play({mode:MODE.lesson}):this.playDefault()}
   playDefault(){return this.play({mode:MODE.campaign,level:campaignMax(this.profile)})}
   playStage(level){return this.play({mode:level>campaignMax(this.profile)?MODE.sandbox:MODE.campaign,level})}
 }

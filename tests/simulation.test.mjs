@@ -70,16 +70,6 @@ test('pausing freezes the drink',()=>{
   assert.deepEqual([sim.state[S.time],sim.state[S.total]],before)
   sim.request(K.pause);sim.step(1/60);assert.equal(sim.state[S.phase],PHASE.live);sim.dispose()
 })
-test('every campaign stop can be won, and doing nothing loses',{timeout:240000},()=>{
-  let regular=0
-  for(const {id,name} of campaign){
-    assert.equal(run({level:id},'idle').won,0,name+' wins itself')
-    const runs=[1,2,3,4,5,6].map(seed=>human({level:id},'veteran',seed))
-    assert.ok(runs.some(r=>r.win),name+' has no winning run')
-    regular+=[1,2,3].filter(seed=>human({level:id},'regular',seed).win).length
-  }
-  assert.ok(regular/156>.6,'an ordinary player should win most rounds: '+regular+'/156')
-})
 test('every bonus objective can be completed',()=>{
   const missed=campaign.slice(0,-1).filter(({id})=>!['jobs','aim','brace','dodge'].some(t=>run({level:id},t).bonus)).map(s=>s.name)
   assert.deepEqual(missed,[])

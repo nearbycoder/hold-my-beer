@@ -10,6 +10,13 @@ fn prop_kind(r: Rules,i: u64) -> u32 {
     20
 }
 
+/// Where it is as seen by someone who never left the bar.
+fn Hazard.here(b: Hazard) -> math.Vec3 {
+    if b.turn == 0.0 && b.base == math.Vec3.ZERO { return b.at }
+    STOOL.add(math.Quat.from_rotation_y(-b.turn).mul_vec3(b.at.sub(b.base).sub(STOOL)))
+}
+const STOOL: math.Vec3 = math.Vec3 { x: 0.0, y: 0.0, z: -0.47 }
+
 fn Run.send(mut a: Run,r: Rules,slot: u64,kind: u32,delay: f32 = 0.0) {
     if a.danger[slot].live { return }
     let weather = a.director.weather
@@ -32,6 +39,11 @@ fn Run.send(mut a: Run,r: Rules,slot: u64,kind: u32,delay: f32 = 0.0) {
     }
     let seconds = std.f32.clamp(1.64-0.39*weather.pressure+0.28*seed,0.73,1.9)
     let gravity = 1.14*std.f32.clamp(weather.gravity,0.04,1.7)
+    let base = v(where.x-std.f32.clamp(where.x,-0.32,0.32),0.0,where.z-std.f32.clamp(where.z,-0.7,-0.34))
+    // Leaning is still being at the bar. Walking off isn't.
+    let strayed = base.length() > 0.30
+    let turn = if strayed { a.look } else { 0.0f32 }
+    if strayed { base = v(where.x,0.0,where.z+0.47); target.x = (a.director.rng.roll()-0.5)*0.15; target.z = -0.47 } else { base = math.Vec3.ZERO }
     let origin = v(x*1.97,1.55+0.43*seed,-3.27)
     if rain { origin = v(x*0.55,2.59,-1.43); gravity *= 1.8 }
     if scuttle { origin = v(sign*1.7,1.21,-1.75); gravity *= 0.49 }
@@ -39,7 +51,14 @@ fn Run.send(mut a: Run,r: Rules,slot: u64,kind: u32,delay: f32 = 0.0) {
     if kind == RIFT { origin = v(sign*0.61,1.65,-1.51) }
     let velocity = target.sub(origin).scale(1.0/seconds)
     velocity.y += 0.5*gravity*seconds
+    let q = math.Quat.from_rotation_y(turn)
+    if strayed {
+        origin = STOOL.add(q.mul_vec3(origin.sub(STOOL))).add(base)
+        target = STOOL.add(q.mul_vec3(target.sub(STOOL))).add(base)
+        velocity = q.mul_vec3(velocity)
+    }
     a.danger[slot] = Hazard {
+        base, turn
         at: origin, vel: velocity, gravity, age: -delay, live: true, target, due: seconds
         scale: if slot == 8 { 1.64 } else { 0.78+seed*0.36 }
         spin: if scuttle { v(0.1,0.45,0.12) } else { v(2.8+x,1.2+seed,2.7*x) }
@@ -74,7 +93,29 @@ fn Run.throw_at(mut a: Run, i: u64, from: math.Vec3, towards: math.Vec3) {
     a.work.toss = 0.35
 }
 
-priv fn Run.swat(mut a: Run, mut b: Hazard, i: u64, catch_it: bool) {
+/// Lets go of a carried object with the speed of the hand. A throw that was
+/// nearly right is helped onto the target, because there is no weight to feel.
+fn Run.fling(mut a: Run, i: u64, hand: math.Vec3) {
+    let from = a.danger[i].at
+    let velocity = hand.scale(1.25)
+    let gravity = 5.0f32
+    let to = a.work.aim.sub(from)
+    if velocity.z < -0.35 && velocity.length() > 0.7 {
+        // Judged along the throw itself, so a hard one that points at the target counts as well as a lob.
+        let sent = to.z/velocity.z
+        let wide = v(velocity.x*sent-to.x,velocity.y*sent-0.5*gravity*sent*sent-to.y,0.0)
+        if sent > 0.0 && wide.length() < 0.85 {
+            let t = std.f32.clamp(sent,0.20,0.95)
+            velocity = to.scale(1.0/t)
+            velocity.y += 0.5*gravity*t
+        }
+    }
+    a.danger[i] = Hazard { at: from, live: true, cleared: true, tossed: true, vel: velocity, gravity, spin: v(5.0,4.0,1.5) }
+    a.work.carried = NONE
+    a.work.toss = 0.35
+}
+
+priv fn Run.swat(mut a: Run, mut b: Hazard, i: u64, catch_it: bool, push: math.Vec3) {
     b.cleared = true
     a.tally.blocked += 1
     a.tally.streak(37)
@@ -86,7 +127,7 @@ priv fn Run.swat(mut a: Run, mut b: Hazard, i: u64, catch_it: bool) {
         b.vel = math.Vec3.ZERO
         a.note(4)
     } else {
-        b.vel = v(if b.at.x > 0.0 { 2.5 } else { -2.5 },1.46,-2.75)
+        b.vel = v(if b.at.x > 0.0 { 2.5 } else { -2.5 },1.46,-2.75).scale(if push.length() > 0.1 { 0.5 } else { 1.0 }).add(push.scale(1.3))
         b.spin = b.spin.scale(2.0)
         b.gravity = 5.5
         a.note(1,0.74)
@@ -102,7 +143,7 @@ priv fn Run.strike(mut a: Run,mut b: Hazard,which: u64) {
     b.cleared = true
     a.tally.hits += 1
     a.tally.combo = 0
-    a.pulse = 0.94
+    a.buzz(if a.cups[which].owner < 2 { a.cups[which].owner } else { a.cups[which].last },0.94)
     a.blink = 0.33
     a.contact = 0.31
     a.impact_at = b.at
@@ -116,16 +157,16 @@ fn Run.move_props(mut a: Run, r: Rules, p: Pilot, pad: Pad, dt: f32) {
     a.signal_time = 10.0
     let guard = p.guard && a.work.arm_rest <= 0.0 && a.work.carried == NONE
     let open = p.free
-    let size = if r.mode == COOP || p.xr || pad.aim_live { 0.172f32 } else { 0.32f32 }
+    let size = if p.xr { 0.105f32 } else if r.mode == COOP || pad.aim_live { 0.172f32 } else { 0.32f32 }
     let free_hand = p.palms[(1-p.selected).to_u64()]
-    let manual = p.xr && free_hand.tracked && !r.mod(SOLO) && !r.pair()
+    let manual = p.xr && free_hand.tracked && !r.mod(SOLO) && !r.pair() && !p.brace && a.work.carried == NONE
     for i in 0..12u64 {
         if !a.danger[i].live { continue }
         let b = a.danger[i]
         b.age += dt
         if b.age < 0.0 { a.danger[i] = b; continue }
         if b.held {
-            b.at = open.add(v(0.0,0.04,-0.09))
+            b.at = if p.xr { open.add(p.free_rot.mul_vec3(v(side(p.selected)*0.045,0.004,-0.045))) } else { open.add(v(0.0,0.04,-0.09)) }
             a.danger[i] = b
             continue
         }
@@ -149,10 +190,13 @@ fn Run.move_props(mut a: Run, r: Rules, p: Pilot, pad: Pad, dt: f32) {
                 a.signal = i.to_u32()
             }
             let near_hand = b.at.distance_sq(open) < sq(size+0.071*b.scale)
+                || (p.xr && b.at.distance_sq(free_hand.tip) < sq(0.05+0.071*b.scale))
             let intercept = guard && near_hand && left < 0.42 && left > -0.15
-            let slap = manual && near_hand && (free_hand.velocity.length() > 0.54 || free_hand.squeeze)
+            // A real hand in the way is a real hand in the way.
+            let slap = manual && near_hand
             if intercept || slap {
-                a.swat(mut b,i,pad.down(USE) || (manual && free_hand.squeeze))
+                a.swat(mut b,i,pad.down(USE) || (manual && free_hand.squeeze),if manual { free_hand.velocity } else { math.Vec3.ZERO })
+                if manual { a.buzz(1-p.selected,0.65) }
             } else {
                 for k in 0..2u64 {
                     let cup = a.cups[k]
@@ -166,7 +210,7 @@ fn Run.move_props(mut a: Run, r: Rules, p: Pilot, pad: Pad, dt: f32) {
                         a.strike(mut b,k)
                     }
                 }
-                if !b.cleared && (left < -0.19 || b.at.z > -0.135) {
+                if !b.cleared && (left < -0.19 || b.here().z > -0.135) {
                     b.cleared = true
                     a.tally.dodged += 1
                     a.tally.streak(16)
@@ -179,7 +223,8 @@ fn Run.move_props(mut a: Run, r: Rules, p: Pilot, pad: Pad, dt: f32) {
             b.vel.x *= 0.82
             b.at.y = TABLE+0.084
         }
-        if b.at.z > -0.11 || b.age > 3.85 || b.at.y < 0.04 || b.at.z < -4.5 || b.at.x.abs() > 3.1 { b.live = false }
+        let at = b.here()
+        if (at.z > -0.11 && !b.tossed) || at.z > 5.5 || b.age > 3.85 || b.at.y < 0.04 || at.z < -4.5 || at.x.abs() > (if b.tossed { 5.0 } else { 3.1 }) { b.live = false }
         a.danger[i] = b
     }
 }

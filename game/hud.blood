@@ -1,156 +1,260 @@
-/// Text in the headset is part of the Blood world. No DOM overlay is
-/// required. Its position remains level even when the set is falling.
+/// The writing in the headset. During a round there is one small sign, standing
+/// on the counter behind the glass, so your eyes never leave the drink. Between
+/// rounds a chalkboard hangs behind the bar. Neither of them can be pressed.
 namespace beer
 
+const SIGN_AT: math.Vec3 = math.Vec3 { x: 0.0, y: 1.022, z: -0.815 }
+const SIGN_TILT: f32 = -0.52
+
 struct Signboard {
-    back: bxr.Entity
-    stripe: bxr.Entity
-    status: bxr.ui.Text
+    sign: bxr.Entity
+    gauge: bxr.Entity
+    arrow: bxr.Entity
+    chalk: bxr.Entity
     pct: bxr.ui.Text
     second: bxr.ui.Text
     time: bxr.ui.Text
     notice: bxr.ui.Text
     todo: bxr.ui.Text
-    control: bxr.ui.Text
-    gauge: bxr.Entity
-    backdrop: bxr.Entity
-    data: bxr.ui.Text
-    sub: bxr.ui.Text
-    buttons: bxr.ui.Text
-    arrow: bxr.Entity
+    title: bxr.ui.Text
+    line: bxr.ui.Text
+    foot: bxr.ui.Text
+    dots: [bxr.Entity; 15]
+    turn: f32 = 0.0
+    /// Names and descriptions, supplied by the page's catalogue.
+    book: Vec<str>
 }
 
-priv fn words(mut w: bxr.World,s: Stage,text: str,x: f32,y: f32,z: f32,size: f32,color: u32) -> bxr.ui.Text {
-    bxr.ui.Text.written(mut w,s.pen,text,bxr.input.Pose {pos:v(x,y,z),rot:math.Quat.IDENTITY},
-        bxr.ui.TextStyle {align:.Center,anchor:.Middle,size,color})
+priv fn words(mut w: bxr.World,s: Stage,at: math.Vec3,rot: math.Quat,size: f32,color: u32,wrap: f32 = 0.0) -> bxr.ui.Text {
+    bxr.ui.Text.written(mut w,s.pen,"",bxr.input.Pose {pos: at,rot},
+        bxr.ui.TextStyle {align:.Center,anchor:.Middle,size,color,wrap,line_height: 1.75})
 }
 
-fn Signboard.new(mut w: bxr.World,s: Stage) -> Signboard {
+/// The page sends its strings after the numbers: how many, then each with its length.
+priv fn read_book(data: [f32]) -> Vec<str> {
+    let book: Vec<str> = []
+    if data.len() < 162 { return book }
+    let at = 161u64
+    for _ in 0..data[160].to_u64() {
+        if at >= data.len() { break }
+        let n = data[at].to_u64()
+        at += 1
+        let bytes: Vec<u8> = []
+        for i in 0..std.num.min(n,data.len()-at) { bytes.push(data[at+i].to_u8()) }
+        at += n
+        book.push(std.text.from_utf8_slice(bytes) catch { std.Malformed { .. } => "" })
+    }
+    book
+}
+
+fn Signboard.page(h: Signboard,i: u32) -> str {
+    if i.to_u64() < h.book.len() { h.book[i.to_u64()].clone() } else { "" }
+}
+
+priv fn on_sign(x: f32,y: f32) -> math.Vec3 { SIGN_AT.add(ang(SIGN_TILT,0.0,0.0).mul_vec3(v(x,y,0.006))) }
+
+fn Signboard.new(mut w: bxr.World,mut s: Stage,data: [f32]) -> Signboard {
     let black = w.material(bxr.Material { shade: bxr.abi.SHADE_UNLIT, color: v(0.017,0.012,0.019) })
-    let hot = w.material(bxr.Material { shade: bxr.abi.SHADE_UNLIT, color: v(4.6,0.065,0.026) })
     let gold = w.material(bxr.Material { shade: bxr.abi.SHADE_UNLIT, color: v(8.6,1.02,0.042) })
-    let back = w.spawn(s.block,black,v(0.0,1.846,-1.3))
-    w.set_scale(back,v(0.92,0.222,0.024))
-    let stripe = w.spawn(s.block,hot,v(0.0,1.957,-1.289))
-    w.set_scale(stripe,v(0.92,0.009,0.018))
-    let gauge = w.spawn(s.block,gold,v(0.0,1.867,-1.281))
-    w.set_scale(gauge,v(0.85,0.009,0.006))
-    let backdrop = w.spawn(s.block,black,v(0.0,1.535,-1.063))
-    w.set_scale(backdrop,v(0.9,0.27,0.021))
-    let arrow = w.spawn(s.tip,gold,v(0.0,1.64,-0.92))
-    w.set_scale(arrow,v(0.023,0.056,0.023))
+    let top = s.parent
+    // The sign on the counter, a shallow wedge with a brass edge.
+    let _ = s.group(mut w,SIGN_AT.x,SIGN_AT.y,SIGN_AT.z)
+    let sign = s.parent
+    w.set_parent(sign,.None)
+    w.set_rot(sign,ang(SIGN_TILT,0.0,0.0))
+    let _ = s.box(mut w,0xc98b2b,0.0,0.0,-0.013,0.638,0.150,0.018)
+    let _ = s.part(mut w,s.block,black,0xffffff,v(0.0,0.0,-0.006),v(0.616,0.128,0.014))
+    for side in [-1.0f32,1.0] { let _ = s.box(mut w,0x3b2a35,0.24*side,-0.058,-0.035,0.030,0.050,0.050) }
+    let gauge = s.part(mut w,s.block,gold,0xffffff,v(0.0,-0.054,0.003),v(0.58,0.008,0.004))
+    // The chalkboard.
+    s.parent = top
+    let _ = s.group(mut w,0.0,1.700,-1.16)
+    let chalk = s.parent
+    w.set_parent(chalk,.None)
+    let _ = s.box(mut w,0x8a4a22,0.0,0.0,-0.020,1.080,0.330,0.024)
+    let _ = s.part(mut w,s.block,black,0xffffff,v(0.0,0.0,-0.008),v(1.036,0.286,0.014))
+    for side in [-1.0f32,1.0] {
+        let _ = s.box(mut w,0x3b2a35,0.42*side,0.42,-0.020,0.008,0.52,0.008)
+        let _ = s.can(mut w,0xffc04a,0.516*side,0.142,-0.010,0.020,0.016,0.020)
+    }
+    let dots = [chalk; 15]
+    for i in 0..15u64 {
+        dots[i] = s.part(mut w,s.orb,s.neon,0x5a4c58,v((i.to_f32()-7.0)*0.030,-0.124,0.004),v(0.013,0.013,0.006))
+    }
+    s.parent = top
+    let arrow = w.spawn(s.tip,gold,v(0.0,1.14,-0.80))
+    w.set_scale(arrow,v(0.020,0.048,0.020))
+    let turn = ang(SIGN_TILT,0.0,0.0)
     Signboard {
-        back,stripe,gauge,backdrop,arrow
-        status: words(mut w,s,"HOLD MY BEER",0.0,1.914,-1.278,0.026,0xffc84c)
-        pct: words(mut w,s,"100%",-0.333,1.914,-1.278,0.038,0xfff4dc)
-        second: words(mut w,s,"100%",-0.156,1.914,-1.278,0.030,0xfff4dc)
-        time: words(mut w,s,"000s",0.32,1.914,-1.278,0.033,0xfff4dc)
-        notice: words(mut w,s,"STEADY",0.0,1.827,-1.278,0.025,0xffe0a0)
-        todo: words(mut w,s,"BONUS",0.0,1.773,-1.278,0.016,0xfff1dc)
-        control: words(mut w,s,"",0.0,1.68,-1.215,0.019,0xfff2cb)
-        data: words(mut w,s,"",0.0,1.602,-1.04,0.036,0xffc23d)
-        sub: words(mut w,s,"",0.0,1.538,-1.04,0.021,0xfff5d8)
-        buttons: words(mut w,s,"",0.0,1.463,-1.04,0.018,0xffeba2)
+        sign,gauge,arrow,chalk,dots
+        pct: words(mut w,s,on_sign(-0.232,0.020),turn,0.036,0xfff4dc)
+        second: words(mut w,s,on_sign(-0.232,-0.024),turn,0.022,0xffc84c)
+        time: words(mut w,s,on_sign(0.243,0.020),turn,0.034,0xfff4dc)
+        notice: words(mut w,s,on_sign(0.0,0.024),turn,0.0165,0xffd789,0.335)
+        todo: words(mut w,s,on_sign(0.0,-0.030),turn,0.0125,0xfff1dc)
+        title: words(mut w,s,v(0.0,1.782,-1.148),math.Quat.IDENTITY,0.050,0xffc23d)
+        line: words(mut w,s,v(0.0,1.694,-1.148),math.Quat.IDENTITY,0.0255,0xfff5d8,0.98)
+        foot: words(mut w,s,v(0.0,1.604,-1.148),math.Quat.IDENTITY,0.019,0xffdf9a)
+        book: read_book(data)
     }
 }
 
-priv fn advice(job: u32,side: i32) -> str {
+/// The chalkboard hangs on a swivel. Someone across the room gets to read it too.
+priv fn Signboard.swivel(mut h: Signboard,mut w: bxr.World,g: Scene) {
+    let to = if g.off_stool { std.f32.atan2(g.head.x,g.head.z+1.16) } else { 0.0 }
+    let gap = std.f32.atan2(std.f32.sin(to-h.turn),std.f32.cos(to-h.turn))
+    if gap.abs() < 0.002 { return }
+    h.turn += gap*0.10
+    let rot = math.Quat.from_rotation_y(h.turn)
+    let at = v(0.0,1.700,-1.16)
+    w.set_rot(h.chalk,rot)
+    h.title.place(mut w,bxr.input.Pose { pos: at.add(rot.mul_vec3(v(0.0,0.082,0.012))),rot })
+    h.line.place(mut w,bxr.input.Pose { pos: at.add(rot.mul_vec3(v(0.0,-0.006,0.012))),rot })
+    h.foot.place(mut w,bxr.input.Pose { pos: at.add(rot.mul_vec3(v(0.0,-0.096,0.012))),rot })
+}
+
+fn advice(job: u32,side: i32) -> str {
     match job {
-        0 => "Grip with free hand to block"
-        1 => "Hold free trigger for the rail"
-        2 => "Aim at green light + trigger"
-        3 => if side < 0 { "Repair left fuse + trigger" } else { "Repair right fuse + trigger" }
-        4 => if side < 0 { "Steer left" } else { "Steer right" }
-        5 => "Aim at target and press trigger"
-        6 => "Grip near cup to pass"
-        7 => "Pinch near the falling cup"
-        8 => "Trigger sends it to the robot"
-        9 => "Keep the level above target"
-        10 => "Move clear of flying objects"
-        11 => if side < 0 { "Deliver to left coaster" } else { "Deliver to right coaster" }
-        _ => "Stay upright"
+        0 => "Swat things away with your free hand"
+        1 => "Squeeze the brass rail"
+        2 => "Slap the green light"
+        3 => if side < 0 { "Slap the fuse on your left" } else { "Slap the fuse on your right" }
+        4 => if side < 0 { "Lean the glass left" } else { "Lean the glass right" }
+        5 => "Take a ball and throw it at the target"
+        6 => "Grab the glass with your other hand"
+        7 => "Catch what falls with your free hand"
+        8 => "Hold the glass in Buddy's ring"
+        9 => "Don't lose too much"
+        10 => "Move the glass out of the way"
+        11 => if side < 0 { "Bring it to the left coaster" } else { "Bring it to the right coaster" }
+        _ => "Keep it upright"
     }
 }
 
 priv fn warning(kind: u32) -> str {
     match kind {
-        0 => "Bump ahead"
-        1 => "Wind from the left"
-        2 => "Wind from the right"
-        3 => "Tremors"
+        0 => "Bump ahead!"
+        1 => "Wind from the left!"
+        2 => "Wind from the right!"
+        3 => "Tremors!"
         4 => "Weightless!"
-        5 => "Sudden stop"
+        5 => "Sudden stop!"
         6 => "Stampede!"
-        7 => "Falling debris"
-        8 => "Double gravity"
-        9 => "Spinning"
+        7 => "Falling debris!"
+        8 => "Double gravity!"
+        9 => "Spinning!"
         10 => "Catch the spare!"
-        11 => "Robot incoming"
+        11 => "Robot incoming!"
         12 => "Musical chairs!"
-        13 => "Portal opening"
-        14 => "Gravity is tipping"
+        13 => "Portal opening!"
+        14 => "Gravity is tipping!"
         15 => "Take cover!"
-        16 => "Overload"
-        17 => "Brace for impact"
+        16 => "Overload!"
+        17 => "Hold on!"
         _ => "Steady"
     }
 }
 
-fn Signboard.draw(mut h: Signboard,mut w: bxr.World,a: Run,r: Rules,p: Pilot,phase: u32,count: f32,placed: bool) {
+priv fn verdict(reason: u32) -> str {
+    match reason {
+        2 => "BONE DRY"
+        3 => "GLASS DOWN!"
+        4 => "A SINGLE DROP"
+        5 => "BELOW THE LINE"
+        6 => "LAST CALL"
+        _ => "SHIFT OVER"
+    }
+}
+
+fn Signboard.draw(mut h: Signboard,mut w: bxr.World,g: Scene,a: Run,r: Rules,p: Pilot) {
     let on = p.xr
-    let summary = on && (phase == READY || phase == RESULT || phase == PAUSED || phase == COUNT)
-    let live = on && !summary
-    w.set_shown(h.back,live)
-    w.set_shown(h.stripe,live)
-    w.set_shown(h.gauge,live)
-    w.set_shown(h.backdrop,summary)
+    let phase = g.phase
+    let locating = p.ar && !g.placed
+    let talk = r.mode == LESSON && phase == LIVE
+    let pub_open = r.mode == PUB && phase != CINEMA
+    let board = on && (phase == READY || phase == RESULT || phase == PAUSED || phase == COUNT || talk || pub_open || locating || g.fitting)
+    let live = on && !board
+    w.set_shown(h.sign,live)
+    w.set_shown(h.chalk,board)
     w.set_shown(h.arrow,live && a.director.weather.acceleration.length() > 1.25)
-    h.status.show(mut w,live)
     h.pct.show(mut w,live)
     h.second.show(mut w,live && r.pair())
     h.time.show(mut w,live)
     h.notice.show(mut w,live)
     h.todo.show(mut w,live)
-    h.control.show(mut w,live)
-    h.data.show(mut w,summary)
-    h.sub.show(mut w,summary)
-    h.buttons.show(mut w,summary)
+    h.title.show(mut w,board)
+    h.line.show(mut w,board)
+    h.foot.show(mut w,board)
+    for i in 0..15u64 {
+        w.set_shown(h.dots[i],board && talk)
+        let step = g.lesson.step.to_u64()
+        w.set_color(h.dots[i],tint(if i < step { 0x58ff9c } else if i == step { 0xffc23d } else { 0x5a4c58 }))
+    }
     if !on { return }
-    if summary {
-        if phase == READY {
-            h.data.set(mut w,"HOLD MY BEER")
-            h.sub.set(mut w,if p.ar && !placed { "Aim at clear space. Trigger to place." } else { "Keep the glass upright. Stay in bounds." })
-            h.buttons.set(mut w,if p.ar && !placed { "Green: surface. Amber: floating table." } else { "Hold your wrist upright and grip or pinch to start." })
+    if board {
+        h.swivel(mut w,g)
+        if locating {
+            h.title.set(mut w,"FIND A TABLE")
+            h.line.set(mut w,"Look at a clear spot, then pinch or pull the trigger to put the bar there.")
+            h.foot.set(mut w,"Green ring: a real surface. Amber ring: a floating one.")
+        } else if g.fitting {
+            h.title.set(mut w,"MAKE IT FIT")
+            h.line.set(mut w,"Grab the red ball and pull the bar up or down. Hold both arms straight out to measure your reach.")
+            h.foot.set(mut w,"Height ${(r.tall*-100.0).round().to_i64()} cm     Reach ${(r.reach*100.0+0.5).to_i64()}%")
+        } else if talk {
+            h.title.set(mut w,g.lesson.title())
+            h.line.set(mut w,g.lesson.line(g.bare))
+            let (n,of) = g.lesson.tally(a)
+            if of > 0 && g.lesson.cheer <= 0.0 { h.foot.set_int(mut w,if n == 0 { "0 of " } else { "1 of " },of.to_i64()) } else { h.foot.set(mut w,"") }
+        } else if pub_open {
+            h.title.set(mut w,h.page(g.pick*2))
+            h.line.set(mut w,h.page(g.pick*2+1))
+            if g.play == 0 && g.pick > r.open { h.foot.set(mut w,"Not open in the campaign yet. Go anyway, just for fun.") }
+            else { h.foot.set(mut w,h.page(STOPS*2+g.play)) }
+        } else if phase == READY {
+            h.title.set(mut w,h.page(0))
+            h.line.set(mut w,h.page(1))
+            h.foot.set(mut w,if r.pair() { "Take a glass in each hand to start" } else { "Grab the glass to start" })
         } else if phase == COUNT {
-            h.data.set_int(mut w,"",std.f32.ceil(count).to_i64())
-            h.sub.set(mut w,"Keep it upright")
-            h.buttons.set(mut w,advice(r.job,a.work.side))
+            h.title.set_int(mut w,"",std.num.max(1,std.f32.ceil(g.count).to_i64()))
+            h.line.set(mut w,if r.mode == PERFECT { "Not one drop." } else { advice(r.job,a.work.side) })
+            h.foot.set(mut w,"")
         } else if phase == PAUSED {
-            h.data.set(mut w,"ON A BREAK")
-            h.sub.set(mut w,"The glass is safe.")
-            h.buttons.set(mut w,"Trigger to resume. Grip to restart.")
+            h.title.set(mut w,"ON A BREAK")
+            h.line.set(mut w,"Your drink is safe on the counter. The universe will wait.")
+            h.foot.set(mut w,"Grab the glass to carry on")
         } else {
-            h.data.set(mut w,if a.tally.success { "DELIVERED!" } else { "POUR DECISIONS" })
-            h.sub.set_int(mut w,"Saved ",(a.pct(r)+0.5).to_i64(),"%")
-            h.buttons.set(mut w,if a.tally.success { "Trigger next   /   Grip retry   /   X replay" } else { "Trigger or grip to retry   /   X replay" })
+            h.title.set(mut w,if a.tally.success { "DELIVERED!" } else { verdict(a.tally.reason) })
+            h.line.set_int(mut w,"You saved ",(a.pct(r)+0.5).to_i64(),"%")
+            h.foot.set_int(mut w,if a.tally.goal { "Bonus earned!   " } else { "" },a.tally.points.to_i64()," points")
         }
         return
     }
     let pct = a.pct(r)
     let f = a.director.weather
-    h.status.set(mut w,if phase == CINEMA { "REPLAY" } else if r.pair() { "DUO" } else { "HOLD MY BEER" })
     h.pct.set_int(mut w,"",(a.cups[0].liquid.pct()+0.5).to_i64(),"%")
     if r.pair() { h.second.set_int(mut w,"",(a.cups[1].liquid.pct()+0.5).to_i64(),"%") }
     let seconds = if r.timed() { std.f32.max(0.0,r.duration-a.time) } else { a.time }
     h.time.set_int(mut w,"",std.f32.ceil(seconds).to_i64(),"s")
-    h.notice.set(mut w,if a.work.catch_time > 0.0 { "Catch!" } else if a.signal_time < 0.65 { "Block or dodge!" }
-        else if f.warning != NONE { warning(f.warning) } else if f.kind != NONE { warning(f.kind) } else { advice(r.job,a.work.side) })
-    if a.tally.progress(r.job,pct) >= r.quota { h.todo.set(mut w,"Target met") }
-    else { h.todo.set_int(mut w,"Remaining  ",(r.quota-a.tally.progress(r.job,pct)).to_i64()) }
-    h.control.set(mut w,if a.work.arm_rest > 0.0 { "Rest your guard" } else if a.cups[0].owner == PARKED { "Grip to retrieve" } else { "" })
-    w.set_scale(h.gauge,v(std.f32.max(0.001,0.0085*pct),0.009,0.006))
-    w.set_pos(h.gauge,v(-0.425+0.00425*pct,1.867,-1.281))
+    let cup = a.cups[0].owner
+    let urgent = true
+    if phase == CINEMA { h.notice.set(mut w,"INSTANT REPLAY") }
+    else if a.work.catch_time > 0.0 { h.notice.set(mut w,"Catch the spare!") }
+    else if cup == PARKED { h.notice.set(mut w,"Pick up your glass!") }
+    else if cup == LOOSE { h.notice.set(mut w,"Catch it!") }
+    else if cup == ROBOT { h.notice.set(mut w,"Take it back from Buddy!") }
+    else if a.work.carried != NONE { h.notice.set(mut w,"Got it! Now throw it") }
+    else if a.signal_time < 0.65 { h.notice.set(mut w,if r.solo() || r.pair() { "Dodge!" } else { "Swat it!" }) }
+    else if f.warning != NONE { h.notice.set(mut w,warning(f.warning)) }
+    else if f.kind != NONE { h.notice.set(mut w,warning(f.kind)) }
+    else { urgent = false; h.notice.set(mut w,if r.pair() { "Keep both upright" } else if a.tally.progress(r.job,pct) >= r.quota { "Keep it upright" } else { advice(r.job,a.work.side) }) }
+    h.notice.set_color(mut w,if urgent { 0xff7a4a } else { 0xffd789 })
+    if r.pair() || r.chill() { h.todo.set(mut w,"") }
+    else if a.tally.progress(r.job,pct) >= r.quota { h.todo.set(mut w,"Bonus done") }
+    else { h.todo.set_int(mut w,if r.mode == DELIVERY { "To serve: " } else { "Bonus: " },(r.quota-a.tally.progress(r.job,pct)).to_i64(),if r.job == 9 { "% to go" } else { " to go" }) }
+    w.set_scale(h.gauge,v(std.f32.max(0.001,0.0058*pct),0.008,0.004))
+    w.set_pos(h.gauge,v(-0.29+0.0029*pct,-0.054,0.003))
+    w.set_color(h.gauge,tint(if pct < std.f32.max(r.keep,20.0) { 0xff3a22 } else { 0xffffff }))
     let force = f.acceleration
-    w.set_rot(h.arrow,math.Quat.from_rotation_z(std.f32.atan2(-force.x,-force.z)))
+    w.set_rot(h.arrow,ang(-1.2,0.0,0.0).mul(math.Quat.from_rotation_z(std.f32.atan2(-force.x,-force.z))))
 }
-

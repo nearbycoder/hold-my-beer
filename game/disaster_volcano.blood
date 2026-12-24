@@ -201,7 +201,9 @@ priv fn dz_idol(mut s: Stage, mut w: bxr.World) {
 
 fn dz_volcano(mut s: Stage, mut w: bxr.World) {
     s.sky(mut w,0x401143,0xff6934,0x672039)
-    let _ = s.box(mut w,0xc42c1d,0.0,-0.153,-4.7,37.0,0.305,31.0)
+    // The floor is lava.
+    let lava = s.box(mut w,0xc42c1d,0.0,-0.153,-4.7,37.0,0.305,31.0)
+    s.sea(lava)
     let _ = s.can(mut w,0x32172c,0.0,-0.063,0.36,6.384,0.143,4.399)
     let basalt = dz_lathe(mut w,"dz:basalt",[
         dz_p(0.0,-0.5),dz_p(0.5,-0.5),dz_p(0.5,0.411),dz_p(0.441,0.5),dz_p(0.0,0.5)

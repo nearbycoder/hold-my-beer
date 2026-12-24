@@ -8,7 +8,7 @@ const key='hold-my-beer.v1'
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n))
 const integer=(x,max=1e8)=>Number.isInteger(x)&&x>=0&&x<=max
 const counts=['runs','wins','ml','stamps','perfect','catches','blocked','time']
-const settingsBounds={hand:[0,1],reach:[.65,1.55],motion:[0,1],assist:[0,1],inputScale:[.42,1.7],volume:[0,1],players:[2,8],vignette:[0,.9],intensity:[.2,2]}
+const settingsBounds={hand:[0,1],reach:[.65,1.6],tall:[-.45,.45],travel:[0,3],turning:[0,2],comfort:[0,1],motion:[0,1],assist:[0,1],inputScale:[.42,1.7],volume:[0,1],music:[0,3],players:[2,8],vignette:[0,.9],intensity:[.2,2]}
 const switches=['gripLock','mini','standing','cheap','silent','noAlcohol','tilt','haptic','showHints','highContrast']
 export const badges=[
  ['Not a Single Drop','Win without a measurable spill.',r=>r.win&&r.ml===0],
@@ -29,7 +29,7 @@ export function cleanName(s){
   return String(s??'').normalize('NFC').replace(/[^\p{L}\p{N} _.-]/gu,'').trim().slice(0,16)
 }
 export function fresh(){
-  return {runs:0,wins:0,ml:0,stamps:0,perfect:0,catches:0,blocked:0,time:0,cleared:[],skipped:[],losses:[0,0],badges:[],records:[],
+  return {runs:0,wins:0,ml:0,stamps:0,perfect:0,catches:0,blocked:0,time:0,trained:false,trainedVR:false,cleared:[],skipped:[],losses:[0,0],badges:[],records:[],
     prefs:{...defaults,tilt:false,haptic:true,showHints:true,highContrast:false},initials:'',names:[]}
 }
 export function allowed(p,entry){return !!entry&&entry.unlock<=p.stamps}
@@ -52,6 +52,7 @@ export function sanitized(raw){
   const p=fresh()
   if(!raw||typeof raw!=='object')return p
   for(const k of counts)if(integer(raw[k],1e12))p[k]=raw[k]
+  for(const k of ['trained','trainedVR'])p[k]=raw[k]===true
   for(const [k,max] of [['cleared',campaign.length],['skipped',campaign.length-1],['badges',badges.length]]){
     if(Array.isArray(raw[k]))p[k]=[...new Set(raw[k].filter(id=>integer(id,max-1)))]
   }
@@ -60,8 +61,7 @@ export function sanitized(raw){
   for(const [k,list] of fields)if(integer(settings[k])&&allowed(p,list[settings[k]]))p.prefs[k]=settings[k]
   for(const k of switches)if(typeof settings[k]==='boolean')p.prefs[k]=settings[k]
   for(const [k,[lo,hi]] of Object.entries(settingsBounds))if(Number.isFinite(settings[k]))p.prefs[k]=clamp(settings[k],lo,hi)
-  p.prefs.players=Math.round(p.prefs.players)
-  p.prefs.hand=Math.round(p.prefs.hand)
+  for(const k of ['players','hand','travel','turning','music'])p.prefs[k]=Math.round(p.prefs[k])
   if(p.prefs.noAlcohol&&drinks[p.prefs.drink].alcohol)p.prefs.drink=1
   if(Array.isArray(raw.names))p.names=raw.names.slice(0,8).map(cleanName)
   p.initials=cleanName(raw.initials)

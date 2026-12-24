@@ -2,10 +2,11 @@ import {Input} from './input.js'
 import {Headset,supportedModes} from './xr.js'
 import {HUD} from './hud.js'
 import {SpillClip} from './recorder.js'
-import {brief,report,cinema,clipControls} from './report.js'
-import {K,S,MODE,PHASE} from './protocol.js'
-import {receipt,award,newParty,campaignMax,skip,canSkip} from './progress.js'
+import {brief,room,report,cinema,clipControls} from './report.js'
+import {K,S,MODE,PHASE,isRoom} from './protocol.js'
+import {receipt,award,newParty,campaignMax,skip,canSkip,allowed} from './progress.js'
 import {campaign} from './campaign.js'
+import {drinks,glasses} from './catalog.js'
 import {icon} from './icons.js'
 import {$,esc,toast,button,percentage} from './ui.js'
 
@@ -30,7 +31,7 @@ export class Player {
     this.busy=false
     this.active=false
     this.batch=0
-    supportedModes().then(result=>{this.support=result;if(this.phase===PHASE.ready)this.showPhase()}).catch(()=>{})
+    this.ready=supportedModes().then(result=>{this.support=result;if(this.phase===PHASE.ready)this.showPhase();return result}).catch(()=>this.support)
     this.field.addEventListener('click',e=>{
       const cmd=e.target.closest('[data-cmd]')?.dataset.cmd
       if(cmd)this.command(cmd)
@@ -52,7 +53,9 @@ export class Player {
     cancelAnimationFrame(this.handle)
     this.clip.release()
     this.input.reset(null)
+    this.keepSeat()
     this.sim=null
+    this.headset.shown=null
     this.result=null
     this.options={...options}
     this.phaseShown=null
@@ -77,6 +80,7 @@ export class Player {
     try{
       const sim=await this.screen.mount($('#game-view'),cfg)
       if(batch!==this.batch||!sim)return
+      if(this.input.xr&&this.seat)sim.pad.set(this.seat,22)
       this.sim=sim
       this.input.reset(sim)
       this.field.classList.toggle('contrast',!!cfg.highContrast)
@@ -86,6 +90,11 @@ export class Player {
       this.showPhase()
       if(!this.input.xr)this.handle=requestAnimationFrame(this.liveFrame)
     }catch(e){if(batch===this.batch)this.error(e)}
+  }
+  // Changing rooms in a headset must not turn or move the player.
+  keepSeat(){
+    const s=this.sim?.state
+    if(this.input.xr&&s?.[S.seated])this.seat=Array.from(s.subarray(S.seated,S.seated+5))
   }
   async home(){
     this.batch++
@@ -114,9 +123,13 @@ export class Player {
   }
   onFlat(){
     this.input.xr=false
+    this.field.classList.remove('worn')
     this.last=0
     this.bar.hidden=false
     this.resize=true
+    this.seat=null
+    // The pub only exists in a headset.
+    if(this.active&&this.options?.mode===MODE.pub){this.home();return}
     if(this.active&&this.sim){
       this.showPhase()
       cancelAnimationFrame(this.handle)
@@ -152,6 +165,8 @@ export class Player {
         if(this.party&&p===PHASE.result)return this.next()
         this.input.clear();this.clip.release();sim.pad[10]=-1;sim.pad[20]=0;sim.request(K.again);break
       case 'next':if(p===PHASE.result)return this.next();break
+      case 'step':sim.request(K.skip);break
+      case 'graduate':return this.graduate()
       case 'skip':{
         const profile=this.app.profile
         if(!this.result||!canSkip(profile,this.result))return
@@ -182,6 +197,9 @@ export class Player {
         this.input.xr=true
         cancelAnimationFrame(this.handle)
         this.bar.hidden=true
+        this.seat=null
+        // Whoever watches the monitor sees the same room, without the menus.
+        this.field.classList.add('worn')
         try{await this.headset.enter(cmd==='ar')}
         catch(e){this.onFlat();toast(e.message)}
         break
@@ -193,8 +211,55 @@ export class Player {
         break
     }
   }
+  // The first time in a headset is a shift with Buddy. After that, the bar.
+  async immerse(ar=false){
+    await this.open(this.app.profile.trainedVR?this.pub():{mode:MODE.lesson,open:campaignMax(this.app.profile),trophies:this.trophies()})
+    if(this.sim)await this.command(ar?'ar':'vr')
+  }
+  pub(level=campaignMax(this.app.profile),play=this.house??MODE.campaign){
+    return {mode:MODE.pub,level,play,open:campaignMax(this.app.profile),trophies:this.trophies()}
+  }
+  // Seven cups for twelve badges. The first one comes with the first badge.
+  trophies(){const n=this.app.profile.badges.length;return Math.min(7,Math.ceil(n*7/12))}
+  graduate(){
+    const p=this.app.profile
+    p.trained=true
+    if(this.input.xr)p.trainedVR=true
+    this.app.save()
+    return this.open({mode:MODE.campaign,level:campaignMax(p)})
+  }
+  // Something on the counter was pushed or picked up. The view is already dark.
+  travel(code){
+    const s=this.sim.state,p=this.app.profile,c=this.sim.config,level=s[S.pick],play=s[S.play]
+    const another=(name,list)=>{
+      const open=list.filter(x=>allowed(p,x)&&!(name==='drink'&&p.prefs.noAlcohol&&x.alcohol))
+      p.prefs[name]=(open.find(x=>x.id>p.prefs[name])??open[0]).id
+      this.app.save()
+      return this.open(this.pub(level,play))
+    }
+    switch(code){
+      case K.next:return this.next()
+      case K.pub:return this.open(this.pub(c.mode===MODE.lesson?undefined:c.level))
+      case K.train:return this.open({mode:MODE.lesson})
+      case K.graduate:return this.graduate()
+      case K.drink:return another('drink',drinks)
+      case K.glass:return another('glass',glasses)
+      case K.go:
+        this.house=play
+        return this.open({mode:play===MODE.campaign&&level>campaignMax(p)?MODE.sandbox:play,level})
+    }
+  }
+  // Height and reach are set with a hand on the counter, so they come from the game.
+  remember(s){
+    const p=this.prefs,tall=Math.round(s[S.tall]*1000)/1000,reach=Math.round(s[S.armReach]*1000)/1000
+    if(p.tall===tall&&p.reach===reach)return
+    p.tall=tall;p.reach=reach
+    clearTimeout(this.saving)
+    this.saving=setTimeout(()=>this.app.save(),500)
+  }
   next(){
     const c=this.sim.config
+    if(this.input.xr&&(this.party?this.party.done:c.mode===MODE.campaign&&c.level===this.lastLevel))return this.open(this.pub())
     if(this.party){
       if(this.party.done)return this.home()
       return this.open(this.options,true)
@@ -210,18 +275,18 @@ export class Player {
     const sim=this.sim
     this.phaseShown=p
     const live=p===PHASE.live||p===PHASE.count
-    this.hud.node.hidden=!live
+    this.hud.node.hidden=!live||!!this.input.xr
     this.curtain.hidden=live
     this.curtain.className=['ready','count','live','result','cinema','paused'][p]
     this.bar.hidden=!!this.input.xr||p===PHASE.cinema
     $('[data-cmd="pause"]',this.bar).hidden=!live
     this.field.classList.toggle('live',live)
     if(live){
-      if(p===PHASE.count||!this.hud.cfg||this.hud.cfg!==sim.config)this.hud.show(sim.config)
+      if(!this.input.xr&&(p===PHASE.count||!this.hud.cfg||this.hud.cfg!==sim.config))this.hud.show(sim.config)
       if(p===PHASE.count){this.result=null;this.awards=null;this.clip.release()}
       if(!this.input.xr)this.screen.canvas.focus({preventScroll:true})
     }else if(p===PHASE.ready||p===PHASE.paused){
-      this.curtain.innerHTML=brief(this,p===PHASE.paused)
+      this.curtain.innerHTML=(isRoom(sim.config.mode)?room:brief)(this,p===PHASE.paused)
     }else if(p===PHASE.result){
       this.input.clear()
       this.hasReplay=sim.state[S.frameCost]>0
@@ -251,8 +316,11 @@ export class Player {
   }
   afterFrame(now,xr){
     const sim=this.sim,s=sim.state,p=s[S.phase]
+    if(s[S.sound]&1024){this.sound.slap();this.app.save()}
+    this.sound.follow(s,S,{room:isRoom(sim.config.mode),xr})
     this.sound.play(s[S.sound])
-    if(s[S.next]===K.next&&!this.busy){this.next();return}
+    if(xr)this.remember(s)
+    if(s[S.next]&&!this.busy){this.travel(s[S.next]);return}
     if(p!==this.phaseShown)this.showPhase()
     if(xr)return
     if(p===PHASE.live||p===PHASE.count)this.hud.update(now,s,sim.pad)
@@ -295,6 +363,7 @@ export class Player {
     console.error(e)
     cancelAnimationFrame(this.handle)
     this.busy=false
+    this.field.classList.remove('worn')
     this.hud.node.hidden=true
     this.curtain.hidden=false
     this.curtain.className='ready'

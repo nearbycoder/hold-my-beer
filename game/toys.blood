@@ -1,0 +1,374 @@
+/// Reasons to get off the stool. Between shifts the back of the pub has a
+/// throwing game, a jukebox to slap, and a wall that fills up as you travel.
+/// Buddy comes along. None of it keeps score that matters.
+namespace beer
+
+const BALLS: u64 = 5
+/// The tray by the throwing line, and the middle of the target on the back wall.
+const TRAY: math.Vec3 = math.Vec3 { x: 0.82, y: 0.955, z: 1.32 }
+const TARGET: math.Vec3 = math.Vec3 { x: 0.0, y: 1.948, z: 3.17 }
+const JUKE: math.Vec3 = math.Vec3 { x: -4.17, y: 0.0, z: 0.92 }
+const JUKE_BUTTON: math.Vec3 = math.Vec3 { x: -3.77, y: 1.02, z: 0.92 }
+const BALL: f32 = 0.046
+/// Softer than the real thing, so a throw has time to look good.
+const FALLS: f32 = 6.2
+const FREE: u32 = 9
+
+@derive(Copy)
+struct Toy {
+    at: math.Vec3 = math.Vec3.ZERO
+    vel: math.Vec3 = math.Vec3.ZERO
+    held: u32 = 9
+    /// Seconds left on the target, and seconds spent lying about.
+    stuck: f32 = 0.0
+    lost: f32 = 0.0
+    home: bool = true
+}
+
+struct Toys {
+    on: bool = false
+    balls: [Toy; 5] = [Toy {}; 5]
+    bodies: Vec<bxr.Entity> = []
+    button: bxr.Entity
+    record: bxr.Entity
+    lights: Vec<bxr.Entity> = []
+    press: f32 = 0.0
+    armed: bool = false
+    playing: bool = true
+    score: u32 = 0
+    best: u32 = 0
+    quiet: f32 = 0.0
+    words: bxr.ui.Text
+    boop: f32 = 0.0
+}
+
+priv fn rest_of(i: u64) -> math.Vec3 { TRAY.add(v((i.to_f32()-2.0)*0.105,BALL+0.012,if i%2 == 0 { 0.032 } else { -0.032 })) }
+
+priv fn jukebox(mut s: Stage,mut w: bxr.World,mut lights: Vec<bxr.Entity>) -> bxr.Entity {
+    let old = s.group(mut w,JUKE.x,JUKE.y,JUKE.z)
+    s.tilt(mut w,s.parent,0.0,std.f32.HALF_PI,0.0)
+    let _ = s.box(mut w,0x2a1226,0.0,0.06,0.0,1.16,0.12,0.62)
+    let _ = s.box(mut w,0x6d2a17,0.0,0.66,0.0,1.06,1.14,0.52)
+    edDisc(mut s,mut w,0x6d2a17,0.0,1.23,0.0,1.06,0.52)
+    edDisc(mut s,mut w,0x2a1226,0.0,1.23,0.235,0.86,0.08)
+    // Tubes of light run up the sides and over the top.
+    let hues = [0xff3b57u32,0xffa51f,0x33d6c4]
+    for i in 0..3u64 {
+        let wide = 0.500-0.052*i.to_f32()
+        for d in [-1.0f32,1.0] { lights.push(s.lamp(mut w,hues[i],d*wide,0.70,0.272,0.034,1.06,0.034)) }
+        let arch = s.ring(mut w,hues[i],0.0,1.23,0.272,wide*2.10,wide*2.10,wide*2.10)
+        s.tilt(mut w,arch,std.f32.HALF_PI,0.0,0.0)
+        w.set_material(arch,s.neon)
+        lights.push(arch)
+    }
+    let _ = s.box(mut w,0x2a1226,0.0,0.66,0.264,0.76,1.10,0.03)
+    for i in 0..7u64 { let _ = s.box(mut w,0xe0a13a,(i.to_f32()-3.0)*0.096,0.42,0.284,0.026,0.56,0.018) }
+    let _ = s.box(mut w,0xe0a13a,0.0,0.13,0.284,0.70,0.026,0.02)
+    let deck = s.group(mut w,0.0,1.27,0.290)
+    let record = s.parent
+    edDisc(mut s,mut w,0x0d0b12,0.0,0.0,0.0,0.48,0.016)
+    edDisc(mut s,mut w,0x3a3544,0.0,0.0,0.004,0.36,0.016)
+    edDisc(mut s,mut w,0x0d0b12,0.0,0.0,0.007,0.33,0.016)
+    edDisc(mut s,mut w,0xff7a2b,0.0,0.0,0.011,0.16,0.016)
+    let _ = s.box(mut w,0xffe6b0,0.045,0.0,0.021,0.050,0.018,0.004)
+    s.parent = deck
+    let shelf = s.box(mut w,0x8a3a1c,0.0,0.91,0.330,0.78,0.10,0.20)
+    let _ = s.box(mut w,0xe0a13a,0.0,0.968,0.330,0.80,0.018,0.215)
+    let _ = shelf
+    for i in 0..4u64 {
+        let x = 0.15+0.055*i.to_f32()
+        for d in [-1.0f32,1.0] { let _ = s.box(mut w,0xfff0d0,d*x+(if d > 0.0 { 0.02 } else { -0.02 }),0.988,0.350,0.036,0.024,0.07) }
+    }
+    let _ = s.part(mut w,s.cap,s.paint,0x211b27,v(0.0,0.985,0.360),v(0.17,0.024,0.17))
+    let _ = s.sign(mut w,"SLAP FOR MUSIC",0xffd075,0.0,0.905,0.434,0.046)
+    s.parent = old
+    record
+}
+
+/// One pin for each of the 52 stops, lit as far as you have come.
+priv fn tour(mut s: Stage,mut w: bxr.World,r: Rules) {
+    let old = s.group(mut w,4.50,0.0,0.92)
+    s.tilt(mut w,s.parent,0.0,-std.f32.HALF_PI,0.0)
+    let _ = s.box(mut w,0x8a4a22,0.0,2.17,0.02,1.90,1.02,0.05)
+    let _ = s.box(mut w,0x14283f,0.0,2.17,0.04,1.80,0.92,0.04)
+    let _ = s.sign(mut w,"WORLD TOUR",0xffc23d,0.0,2.52,0.068,0.125)
+    for i in 0..STOPS.to_u64() {
+        let x = ((i%13).to_f32()-6.0)*0.130
+        let y = 2.335-(i/13).to_f32()*0.145+0.018*std.f32.sin(i.to_f32()*1.9)
+        let k = i.to_u32()
+        let pin = s.bulb(mut w,if k < r.open { 0xffb52a } else if k == r.open { 0x58ff9c } else { 0x3b5876 },x,y,0.070,0.052,0.052,0.026)
+        if k == r.open { s.animate(w,pin,2,0.012,4.0,0.0) }
+    }
+    let _ = s.sign(mut w,"Green is your next stop",0xcfe2f2,0.0,1.765,0.068,0.052)
+    // The shelf. A cup turns to gold for every few badges.
+    let _ = s.box(mut w,0x6d2a17,0.0,1.205,0.14,1.90,0.05,0.30)
+    let _ = s.box(mut w,0xe0a13a,0.0,1.205,0.294,1.90,0.026,0.012)
+    for i in 0..7u64 {
+        let won = i.to_u32() < r.cups
+        let gold: u32 = if won { 0xffb01c } else { 0x6a5168 }
+        let x = (i.to_f32()-3.0)*0.255
+        let tall = 1.0+0.16*(3.0-(i.to_f32()-3.0).abs())
+        let _ = s.box(mut w,0x211b27,x,1.247,0.14,0.120,0.036,0.120)
+        let _ = s.can(mut w,gold,x,1.265+0.050*tall,0.14,0.026,0.10*tall,0.026)
+        let bowl = s.cone(mut w,gold,x,1.265+0.165*tall,0.14,0.150,0.150*tall,0.150)
+        s.tilt(mut w,bowl,std.f32.PI,0.0,0.0)
+        let ears = s.ring(mut w,gold,x,1.265+0.185*tall,0.14,0.190,0.19,0.110)
+        s.tilt(mut w,ears,std.f32.HALF_PI,0.0,0.0)
+        if won { let _ = s.bulb(mut w,0xffe27a,x,1.265+0.250*tall,0.14,0.034,0.034,0.034) }
+    }
+    s.parent = old
+}
+
+fn Toys.new(mut w: bxr.World,mut s: Stage,r: Rules) -> Toys {
+    let on = (r.mode == PUB || r.mode == LESSON) && !r.preview
+    let words = bxr.ui.Text.written(mut w,s.pen,if on { "THROW ONE!" } else { "" },
+        bxr.input.Pose { pos: v(0.0,2.98,3.30),rot: math.Quat.from_rotation_y(std.f32.PI) },
+        bxr.ui.TextStyle { align:.Center,anchor:.Middle,size:0.15,color:0xffc23d })
+    if !on { return Toys { button: s.root,record: s.root,words } }
+    // A warm light over the throwing line, so the back of the room is somewhere to go.
+    w.env.lamp = bxr.Lamp { pos: v(0.0,2.55,1.35),reach: 6.0,color: v(5.2,3.9,2.6) }
+    let lights: Vec<bxr.Entity> = []
+    let record = jukebox(mut s,mut w,mut lights)
+    tour(mut s,mut w,r)
+    let button = s.can(mut w,0x35c768,JUKE_BUTTON.x,1.012,JUKE_BUTTON.z,0.130,0.036,0.130)
+    // The tray, on a leg, beside a line on the floor.
+    let _ = s.can(mut w,0x211b27,TRAY.x,0.015,TRAY.z,0.44,0.03,0.44)
+    let _ = s.can(mut w,0xd8a23c,TRAY.x,TRAY.y*0.5,TRAY.z,0.050,TRAY.y,0.050)
+    let _ = s.box(mut w,0x8a4a22,TRAY.x,TRAY.y-0.012,TRAY.z,0.62,0.028,0.24)
+    for d in [-1.0f32,1.0] {
+        let _ = s.box(mut w,0xe0a13a,TRAY.x,TRAY.y+0.012,TRAY.z+d*0.118,0.63,0.034,0.014)
+        let _ = s.box(mut w,0xe0a13a,TRAY.x+d*0.308,TRAY.y+0.012,TRAY.z,0.014,0.034,0.24)
+    }
+    let _ = s.lamp(mut w,0xffb52a,0.0,0.016,1.30,1.05,0.004,0.036)
+    let bodies: Vec<bxr.Entity> = []
+    let hues = [0xe23a35u32,0xffa62b,0x35c768,0x3aa4e8,0xb35cf0]
+    let t = Toys { on,button,record,lights,words }
+    for i in 0..BALLS {
+        t.balls[i].at = rest_of(i)
+        let at = t.balls[i].at
+        bodies.push(s.ball(mut w,hues[i],at.x,at.y,at.z,BALL*2.0,BALL*2.0,BALL*2.0))
+    }
+    t.bodies = bodies
+    t
+}
+
+fn Toys.holds(t: Toys,h: u32) -> bool {
+    if !t.on { return false }
+    for b in t.balls { if b.held == h { return true } }
+    false
+}
+
+/// Half of a near miss is forgiven. The other half is yours.
+priv fn helped(from: math.Vec3,vel: math.Vec3) -> math.Vec3 {
+    let far = TARGET.z-from.z
+    if vel.z < 0.8 || far < 0.3 { return vel }
+    let t = far/vel.z
+    let miss = xy(from.x+vel.x*t-TARGET.x,from.y+vel.y*t-0.5*FALLS*t*t-TARGET.y)
+    if t > 1.5 || miss.length() > 1.1 { return vel }
+    v(vel.x-0.55*miss.x/t,vel.y-0.55*miss.y/t,vel.z)
+}
+
+priv fn worth(at: math.Vec3) -> u32 {
+    let d = std.f32.hypot(at.x-TARGET.x,at.y-TARGET.y)
+    if d < 0.10 { 50 } else if d < 0.27 { 25 } else if d < 0.61 { 10 } else { 0 }
+}
+
+/// Moves one ball. Returns its points when it lands on the target, and whether it knocked on something.
+priv fn Toy.fly(mut b: Toy,dt: f32) -> (u32,bool) {
+    let from = b.at
+    b.vel.y -= FALLS*dt
+    b.at = b.at.add(b.vel.scale(dt))
+    if from.z < TARGET.z-BALL && b.at.z >= TARGET.z-BALL {
+        let won = worth(b.at)
+        if won > 0 {
+            b.at.z = TARGET.z-BALL*0.8
+            b.vel = math.Vec3.ZERO
+            b.stuck = 6.0
+            return (won,false)
+        }
+    }
+    let speed = b.vel.length()
+    let knock = false
+    if b.at.y < BALL && b.vel.y < 0.0 {
+        b.at.y = BALL
+        knock = b.vel.y < -1.1
+        b.vel = v(b.vel.x*0.80,if b.vel.y < -0.5 { -b.vel.y*0.56 } else { 0.0 },b.vel.z*0.80)
+    }
+    let on_bar = b.at.x.abs() < 0.70 && b.at.z > -0.90 && b.at.z < -0.03
+    if on_bar && b.at.y < TABLE+BALL && from.y >= TABLE+BALL-0.02 && b.vel.y < 0.0 {
+        b.at.y = TABLE+BALL
+        knock = knock || b.vel.y < -1.1
+        b.vel = v(b.vel.x*0.9,if b.vel.y < -0.4 { -b.vel.y*0.5 } else { 0.0 },b.vel.z*0.9)
+    }
+    if b.at.x.abs() > 4.35 { b.at.x = std.f32.clamp(b.at.x,-4.35,4.35); b.vel.x *= -0.55; knock = knock || speed > 1.1 }
+    if b.at.z > 3.32 || b.at.z < -4.6 { b.at.z = std.f32.clamp(b.at.z,-4.6,3.32); b.vel.z *= -0.55; knock = knock || speed > 1.1 }
+    (0,knock)
+}
+
+fn Game.play_about(mut g: Game,mut w: bxr.World,dt: f32) {
+    if !g.toys.on || !g.pilot.xr || g.pilot.ar || g.phase != LIVE { return }
+    let sound = 0u32
+    let gained = 0u32
+    for i in 0..BALLS {
+        let b = g.toys.balls[i]
+        if b.held < 2 {
+            let palm = g.pilot.palms[b.held.to_u64()]
+            if palm.tracked && palm.squeeze {
+                b.at = palm.at.add(palm.pose.mul_vec3(v(-side(b.held)*0.048,0.004,-0.046)))
+                b.vel = palm.velocity
+                g.toys.balls[i] = b
+                continue
+            }
+            b.held = FREE
+            b.vel = helped(b.at,limited(palm.velocity.scale(1.25),9.0))
+            b.lost = 0.0
+        }
+        for h in 0..2u32 {
+            let palm = g.pilot.palms[h.to_u64()]
+            if b.held < 2 || !palm.tracked || !palm.down || g.toys.holds(h) || g.run.cups[0].owner == h { continue }
+            if std.f32.min(palm.at.distance(b.at),palm.tip.distance(b.at)) > 0.115 { continue }
+            // Only the nearest one comes along.
+            let closest = true
+            for k in 0..BALLS { if k != i && g.toys.balls[k].held == FREE && palm.at.distance(g.toys.balls[k].at) < palm.at.distance(b.at) { closest = false } }
+            if !closest { continue }
+            b.held = h
+            b.home = false
+            b.stuck = 0.0
+            sound |= S_GRAB
+            g.buzz(h,0.45)
+        }
+        if b.held == FREE && !b.home {
+            if b.stuck > 0.0 {
+                b.stuck -= dt
+                if b.stuck <= 0.0 { b.vel = v(0.0,0.0,-0.5); b.at.z = TARGET.z-BALL*1.2 }
+            } else {
+                let steps = std.num.max(1,std.f32.ceil(dt*100.0).to_u64())
+                for _ in 0..steps {
+                    let (won,knock) = b.fly(dt/steps.to_f32())
+                    if knock { sound |= S_HIT }
+                    if won > 0 { gained += won; sound |= if won == 50 { S_CHEER } else { S_DING }; break }
+                }
+                b.lost += dt
+                if b.lost > 5.5 { b = Toy { at: rest_of(i) } }
+            }
+        }
+        g.toys.balls[i] = b
+    }
+    for h in 0..2u32 { g.pilot.full[h.to_u64()] = g.toys.holds(h) }
+    g.toys.quiet += dt
+    if gained > 0 {
+        if g.toys.quiet > 14.0 { g.toys.score = 0 }
+        g.toys.quiet = 0.0
+        g.toys.score += gained
+        let top = g.toys.score > g.toys.best
+        if top { g.toys.best = g.toys.score }
+        g.toys.words.set_int(mut w,if gained == 50 { "BULLSEYE! " } else { "" },g.toys.score.to_i64())
+        g.buzz(2,0.5)
+    } else if g.toys.quiet > 14.0 && g.toys.score > 0 {
+        g.toys.score = 0
+        g.toys.words.set_int(mut w,"BEST ",g.toys.best.to_i64())
+    }
+    // The jukebox.
+    let push = 0.0f32
+    let by = 2u32
+    for i in 0..2u32 {
+        let palm = g.pilot.palms[i.to_u64()]
+        if !palm.tracked { continue }
+        for q in [palm.tip,palm.at.sub(v(0.0,0.025,0.0))] {
+            if std.f32.hypot(q.x-JUKE_BUTTON.x,q.z-JUKE_BUTTON.z) < 0.085 && q.y > 0.88 {
+                let deep = sat((JUKE_BUTTON.y+0.024-q.y)/0.024)
+                if deep > push { push = deep; by = i }
+            }
+        }
+    }
+    g.toys.press = if push > g.toys.press { push } else { mix(g.toys.press,push,sat(dt*14.0)) }
+    if push < 0.2 { g.toys.armed = true }
+    else if push > 0.75 && g.toys.armed {
+        g.toys.armed = false
+        sound |= S_TAP | S_MUSIC
+        g.buzz(by,0.6)
+    }
+    // Buddy likes a high five.
+    g.toys.boop = std.f32.max(0.0,g.toys.boop-dt)
+    for h in 0..2u32 {
+        let palm = g.pilot.palms[h.to_u64()]
+        if palm.tracked && g.toys.boop <= 0.0 && g.run.cups[0].owner != h && palm.velocity.length() > 0.35 && palm.at.distance(g.bar.buddy) < 0.24 {
+            g.toys.boop = 1.4
+            sound |= S_CHAT
+            g.buzz(h,0.7)
+        }
+    }
+    g.sound |= sound
+}
+
+/// Buddy leads the way in the lesson, and in the pub he keeps you company at arm's length and a bit.
+fn Game.host(mut g: Game) {
+    let lead = math.Vec3.ZERO
+    let head = g.legs.head
+    if g.pilot.xr && !g.pilot.ar && g.phase == LIVE {
+        if g.rules.mode == LESSON && g.lesson.step == L_WALK { lead = STROLL.add(v(-0.72,1.42,-0.36)) }
+        else if g.rules.mode == PUB && g.legs.away > 1.25 && g.bar.buddy.z != 0.0 {
+            let flat = v(g.bar.buddy.x-head.x,0.0,g.bar.buddy.z-head.z)
+            let far = flat.length()
+            let keep = std.f32.clamp(far,1.05,1.75)
+            lead = head.add((if far > 0.05 { flat.scale(1.0/far) } else { v(0.0,0.0,-1.0) }).scale(keep))
+            lead.y = std.f32.max(1.05,head.y-0.20)
+            // Not through the bar, and not through the walls.
+            lead.x = std.f32.clamp(lead.x,-4.0,4.0)
+            lead.z = std.f32.clamp(lead.z,-1.75,2.9)
+        }
+    }
+    g.bar.lead = lead
+    g.bar.eye = if g.pilot.xr { head } else { math.Vec3.ZERO }
+    g.bar.twirl = sat(g.toys.boop/1.4)
+}
+
+fn Toys.draw(t: Toys,mut w: bxr.World,time: f32) {
+    if !t.on { return }
+    for i in 0..BALLS { w.set_pos(t.bodies[i],t.balls[i].at) }
+    w.set_pos(t.button,v(JUKE_BUTTON.x,1.012-0.016*t.press,JUKE_BUTTON.z))
+    w.set_rot(t.record,math.Quat.from_rotation_z(-time*3.2))
+    for i in 0..t.lights.len() {
+        let hue = [0xff3b57u32,0xffa51f,0x33d6c4,0xb35cf0][(i/3+(time*1.6).to_u64())%4]
+        w.set_color(t.lights[i],tint(hue))
+    }
+}
+
+priv fn pub_game(mut w: bxr.World) -> Game {
+    let g = setup(mut w,Rules { mode: PUB },[])
+    g.pilot.xr = true
+    g.phase = LIVE
+    g.run.cups[0].stand(0.0,-0.43)
+    g.pilot.palms[1] = Palm { tight: true,tracked: true,at: rest_of(2),tip: rest_of(2),down: true,squeeze: true }
+    g
+}
+
+test "a ball is taken off the tray, thrown, scored and comes back" {
+    let w = bxr.World.new()
+    let g = pub_game(mut w)
+    g.play_about(mut w,TICK)
+    assert g.toys.balls[2].held == 1 && g.toys.holds(1) && !g.toys.holds(0)
+    g.pilot.palms[1].down = false
+    g.pilot.palms[1].at = v(0.1,1.5,1.2)
+    g.pilot.palms[1].velocity = v(0.0,1.0,3.4)
+    g.play_about(mut w,TICK)
+    g.pilot.palms[1].squeeze = false
+    for _ in 0..120u64 { g.play_about(mut w,TICK) }
+    assert g.toys.score >= 10 && g.toys.balls[2].stuck > 0.0
+    for _ in 0..1800u64 { g.play_about(mut w,TICK) }
+    assert g.toys.balls[2].home && g.toys.balls[2].at == rest_of(2) && g.toys.score == 0 && g.toys.best >= 10
+}
+
+test "a dropped ball stays in the room" {
+    let b = Toy { at: v(0.0,1.2,0.0),vel: v(9.0,3.0,-9.0) }
+    for _ in 0..600u64 { let _ = b.fly(TICK) }
+    assert b.at.x.abs() < 4.4 && b.at.z.abs() < 4.7 && b.at.y < 0.6 && b.at.y >= BALL
+}
+
+test "the jukebox and the tray can be walked up to" {
+    let w = bxr.World.new()
+    let g = setup(mut w,Rules { mode: PUB },[])
+    g.legs.survey(w,g.stage)
+    assert g.legs.stands(JUKE_BUTTON.x+0.55,JUKE_BUTTON.z)
+    assert g.legs.stands(0.0,1.3) && g.legs.stands(0.0,2.3) && !g.legs.stands(TRAY.x,TRAY.z) && !g.legs.stands(JUKE.x,JUKE.z)
+}

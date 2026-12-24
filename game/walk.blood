@@ -1,0 +1,371 @@
+/// Leaving the bar. Sticks, a teleport arc and bare-hand gestures come from
+/// Blood XR; this decides where there is a floor, keeps the drink in the hand
+/// when the view jumps, and fits the bar to whoever is standing at it.
+///
+/// Nothing here runs by itself. The view only moves when the player asks,
+/// except for one fade back to the counter when a round stops.
+namespace beer
+
+const CELL: f32 = 0.25
+/// Squares across the part of a venue that can be walked, centred on the bar stool.
+const SIDE: u64 = 40
+/// Its radius, and how far behind the counter's middle it sits.
+const DECK: math.Vec3 = math.Vec3 { x: 2.2, y: 0.0, z: 0.30 }
+const TALLEST: f32 = 0.45
+/// A grown-up's arm. Anyone shorter in the sleeve gets the difference added.
+const ARM: f32 = 0.66
+const LEVER: math.Vec3 = math.Vec3 { x: 0.24, y: 1.130, z: -0.36 }
+/// Where the lesson sends you: in sight of the stool, clear of the furniture.
+const STROLL: math.Vec3 = math.Vec3 { x: -1.90, y: 0.0, z: -1.40 }
+
+struct Legs {
+    gait: bxr.interact.Locomotion
+    built: bool = false
+    /// Out in space there is nothing to stand on, so a deck is brought along.
+    adrift: bool = false
+    deck: bxr.Entity
+    /// Squares of floor that can be reached.
+    floor: u64 = 0
+    /// How far the eyes were raised to look over the counter like everyone else.
+    base: f32 = 0.0
+    /// The hand that has hold of the height handle, and what it started from.
+    pull: u32 = 9
+    from: f32 = 0.0
+    lift: f32 = 0.0
+    still: f32 = 0.0
+    measured: f32 = 0.0
+    away: f32 = 0.0
+    head: math.Vec3 = math.Vec3.ZERO
+    sliding: bool = false
+    handle: bxr.Entity
+    knob: bxr.Entity
+    spot: bxr.Entity
+    /// Floats over the footprints, to be seen across the room.
+    beacon: bxr.Entity
+    ring: bxr.Entity
+}
+
+fn Legs.new(mut w: bxr.World,mut s: Stage) -> Legs {
+    let look = bxr.interact.Look.new(mut w)
+    let gait = bxr.interact.Locomotion.new(mut w,look)
+    gait.hint.on = false
+    gait.on_page = false
+    let top = s.parent
+    // The handle: a tap lever with a ball on top, and arrows for which way it goes.
+    let _ = s.group(mut w,LEVER.x,LEVER.y,LEVER.z)
+    let handle = s.parent
+    w.set_parent(handle,.None)
+    let drop = LEVER.y-TABLE
+    let _ = s.part(mut w,s.cap,s.paint,0x211b27,v(0.0,0.012-drop,0.0),v(0.13,0.024,0.13))
+    let _ = s.coin(mut w,0xffc04a,0.0,0.026-drop,0.0,0.10,0.010,0.10)
+    let _ = s.coin(mut w,0xd8a23c,0.0,-drop*0.5,0.0,0.030,drop-0.03,0.030)
+    let round = prMesh(mut w,"beer.prop.bead",|| bxr.geo.sphere(0.5,28,18))
+    let knob = s.part(mut w,round,s.paint,0xe23a35,math.Vec3.ZERO,math.Vec3.splat(0.078))
+    let up = s.cone(mut w,0xffc23d,0.088,0.036,0.0,0.034,0.040,0.034)
+    let down = s.cone(mut w,0xffc23d,0.088,-0.036,0.0,0.034,0.040,0.034)
+    s.tilt(mut w,down,std.f32.PI,0.0,0.0)
+    for e in [up,down] { w.set_material(e,s.neon) }
+    // Footprints on the floor, for places to go to.
+    s.parent = top
+    let _ = s.group(mut w,0.0,0.0,0.0)
+    let spot = s.parent
+    w.set_parent(spot,.None)
+    let ring = s.halo(mut w,0x58ff9c,0.0,0.016,0.0,0.72,0.30,0.72)
+    for d in [-1.0f32,1.0] {
+        let _ = s.bulb(mut w,0x58ff9c,0.075*d,0.012,-0.045,0.085,0.010,0.150)
+        let _ = s.bulb(mut w,0x58ff9c,0.070*d,0.012,0.070,0.065,0.010,0.075)
+    }
+    let beacon = s.cone(mut w,0x58ff9c,0.0,1.05,0.0,0.15,0.24,0.15)
+    s.tilt(mut w,beacon,std.f32.PI,0.0,0.0)
+    w.set_material(beacon,s.neon)
+    s.parent = top
+    let _ = s.group(mut w,0.0,0.0,DECK.z)
+    let deck = s.parent
+    w.set_parent(deck,.None)
+    let _ = s.can(mut w,0x2b3350,0.0,-0.045,0.0,DECK.x*2.0,0.08,DECK.x*2.0)
+    let _ = s.can(mut w,0x3b4669,0.0,-0.002,0.0,DECK.x*1.82,0.010,DECK.x*1.82)
+    let _ = s.can(mut w,0x323b59,0.0,0.002,0.0,DECK.x*1.20,0.006,DECK.x*1.20)
+    let rim = s.ring(mut w,0x5ce1ff,0.0,-0.02,0.0,DECK.x*2.06,0.6,DECK.x*2.06)
+    w.set_material(rim,s.neon)
+    s.parent = top
+    for e in [handle,spot,deck] { w.set_shown(e,false) }
+    Legs { gait,deck,handle,knob,spot,beacon,ring }
+}
+
+/// Is this point inside the part? Spheres and barrels count as their boxes.
+priv fn inside(w: bxr.World,e: bxr.Entity,p: math.Vec3,grow: f32) -> bool {
+    let q = w.world_rot(e).conjugate().mul_vec3(p.sub(w.world_pos(e)))
+    let (low,high) = w.mesh_bounds(w.mesh_of(e))
+    let size = w.world_scale(e)
+    q.x >= low.x*size.x-grow && q.x <= high.x*size.x+grow
+        && q.y >= low.y*size.y-0.01 && q.y <= high.y*size.y+0.01
+        && q.z >= low.z*size.z-grow && q.z <= high.z*size.z+grow
+}
+
+priv fn middle(i: u64) -> f32 { (i.to_f32()-SIDE.to_f32()*0.5+0.5)*CELL }
+
+/// Reads the floor plan off the scenery itself, so all 52 venues can be walked
+/// without anyone drawing 52 maps. A square is open when there is something to
+/// stand on, nothing at body height, and a way there from the bar.
+fn Legs.survey(mut l: Legs,w: bxr.World,s: Stage) {
+    l.built = true
+    let open: Vec<u8> = []
+    for _ in 0..SIDE*SIDE { open.push(0) }
+    let edge = SIDE.to_f32()*0.5*CELL
+    for slot in 0..s.built {
+        let e = w.entity_at(slot) ?? continue
+        // Rings are open in the middle, and what is hidden stops nobody.
+        if !w.shown(e) || w.mesh_of(e) == s.hoop || w.mesh_of(e) == s.empty { continue }
+        let (low,high) = w.mesh_bounds(w.mesh_of(e))
+        let size = w.world_scale(e)
+        let far = v(std.f32.max(low.x.abs(),high.x.abs())*size.x,std.f32.max(low.y.abs(),high.y.abs())*size.y,std.f32.max(low.z.abs(),high.z.abs())*size.z).length()
+        let at = w.world_pos(e)
+        if at.y-far > 1.62 || at.y+far < -0.40 || at.x.abs()-far > edge || at.z.abs()-far > edge { continue }
+        let x0 = std.f32.max(0.0,(at.x-far+edge)/CELL-1.0).to_u64()
+        let x1 = std.num.min(SIDE,std.f32.max(0.0,(at.x+far+edge)/CELL+1.0).to_u64()+1)
+        let z0 = std.f32.max(0.0,(at.z-far+edge)/CELL-1.0).to_u64()
+        let z1 = std.num.min(SIDE,std.f32.max(0.0,(at.z+far+edge)/CELL+1.0).to_u64()+1)
+        let wet = false
+        for sea in s.wet { if sea == e { wet = true; break } }
+        if wet { continue }
+        for zi in z0..z1 {
+            for xi in x0..x1 {
+                let k = zi*SIDE+xi
+                if open[k] >= 2 { continue }
+                let x = middle(xi)
+                let z = middle(zi)
+                let hit = false
+                for y in [0.34f32,0.62,0.95,1.28,1.58] { if inside(w,e,v(x,y,z),0.20) { hit = true; break } }
+                if hit { open[k] = 2; continue }
+                if open[k] == 0 {
+                    for y in [0.03f32,-0.02,-0.08,-0.16,-0.26] { if inside(w,e,v(x,y,z),0.01) { open[k] = 1; break } }
+                }
+            }
+        }
+    }
+    let near = 0u64
+    for zi in 0..SIDE { for xi in 0..SIDE { if open[zi*SIDE+xi] == 1 && std.f32.hypot(middle(xi),middle(zi)-DECK.z) < 1.5 { near += 1 } } }
+    l.adrift = near < 24
+    for zi in 0..SIDE {
+        for xi in 0..SIDE {
+            let x = middle(xi)
+            let z = middle(zi)
+            let k = zi*SIDE+xi
+            if l.adrift && open[k] == 0 && std.f32.hypot(x,z-DECK.z) < DECK.x-0.12 { open[k] = 1 }
+            // There is always a stool's worth of room at the bar, and never any through it.
+            if x.abs() < 0.56 && z > -0.24 && z < 0.62 { open[k] = 1 }
+            if x.abs() < 0.80 && z > -0.98 && z < -0.24 { open[k] = 2 }
+        }
+    }
+    // Only what can be walked to from the stool.
+    let queue: Vec<u64> = [(SIDE/2)*SIDE+SIDE/2]
+    open[queue[0]] = 3
+    let next = 0u64
+    while next < queue.len() {
+        let k = queue[next]
+        next += 1
+        let x = k%SIDE
+        let z = k/SIDE
+        if x > 0 && open[k-1] == 1 { open[k-1] = 3; queue.push(k-1) }
+        if x+1 < SIDE && open[k+1] == 1 { open[k+1] = 3; queue.push(k+1) }
+        if z > 0 && open[k-SIDE] == 1 { open[k-SIDE] = 3; queue.push(k-SIDE) }
+        if z+1 < SIDE && open[k+SIDE] == 1 { open[k+SIDE] = 3; queue.push(k+SIDE) }
+    }
+    l.floor = queue.len()
+    // Runs of squares become a few big rectangles.
+    l.gait.teleport.ground.clear()
+    for zi in 0..SIDE {
+        for xi in 0..SIDE {
+            if open[zi*SIDE+xi] != 3 { continue }
+            let wide = 0u64
+            while xi+wide < SIDE && open[zi*SIDE+xi+wide] == 3 { wide += 1 }
+            let deep = 1u64
+            while zi+deep < SIDE {
+                let full = true
+                for i in 0..wide { if open[(zi+deep)*SIDE+xi+i] != 3 { full = false; break } }
+                if !full { break }
+                deep += 1
+            }
+            for j in 0..deep { for i in 0..wide { open[(zi+j)*SIDE+xi+i] = 4 } }
+            let half = math.Vec2.new(wide.to_f32()*CELL*0.5,deep.to_f32()*CELL*0.5)
+            // A hair wider, so there is no seam to stop at between two of them.
+            l.gait.teleport.ground.push(bxr.interact.Ground {
+                center: v(xi.to_f32()*CELL-edge+half.x,0.0,zi.to_f32()*CELL-edge+half.y)
+                half: math.Vec2.new(half.x+0.002,half.y+0.002)
+            })
+        }
+    }
+}
+
+fn Legs.stands(l: Legs,x: f32,z: f32) -> bool {
+    for g in l.gait.teleport.ground { if (x-g.center.x).abs() <= g.half.x && (z-g.center.z).abs() <= g.half.y { return true } }
+    false
+}
+
+/// The view jumped. What a hand holds jumps with it, and never feels a thing.
+priv fn Cup.whisk(mut c: Cup,from: bxr.input.Rig,to: bxr.input.Rig) {
+    let q = math.Quat.from_rotation_y(to.yaw-from.yaw)
+    c.at = to.point_to_world(from.point_to_room(c.at))
+    c.rot = q.mul(c.rot).normalize_or_identity()
+    c.vel = q.mul_vec3(c.vel)
+    c.filtered = q.mul_vec3(c.filtered)
+    c.jerk = math.Vec3.ZERO
+    let sway = q.mul_vec3(v(c.offset.x,0.0,c.offset.y))
+    c.offset = xy(sway.x,sway.z)
+    let push = q.mul_vec3(v(c.wobble.x,0.0,c.wobble.y))
+    c.wobble = xy(push.x,push.z)
+}
+
+/// The counter doesn't care how tall you are. `tall` is what you like on top of that.
+fn Game.fit_height(mut g: Game,mut w: bxr.World,tall: f32) {
+    g.rules.tall = std.f32.clamp(tall,-TALLEST,TALLEST)
+    g.legs.gait.lift = g.legs.base+g.rules.tall
+    w.rig.pos = v(w.rig.pos.x,g.legs.gait.lift,w.rig.pos.z)
+}
+
+fn Game.fits(g: Game) -> bool { g.fitting || (g.rules.mode == LESSON && g.phase == LIVE && (g.lesson.step == L_HEIGHT || g.lesson.step == L_STRETCH)) }
+
+/// Pull the handle and the whole bar comes with it. Hold both arms out and the
+/// game learns how long they are.
+priv fn Game.fitting_room(mut g: Game,mut w: bxr.World,f: bxr.input.Frame,dt: f32) {
+    let on = g.fits()
+    if !on { g.legs.pull = 9; g.legs.still = 0.0; return }
+    if g.legs.pull < 2 {
+        let h = g.tracker.hands[g.legs.pull.to_u64()]
+        if !h.live || !(h.grab.held || h.select.held) { g.legs.pull = 9; g.sound |= S_TAP; return }
+        let y = f.rig.point_to_room(h.grip.pos).y
+        g.fit_height(mut w,g.legs.lift-(y-g.legs.from)-g.legs.base)
+        return
+    }
+    for i in 0..2u64 {
+        let palm = g.pilot.palms[i]
+        if !palm.tracked { continue }
+        let near = std.f32.min(palm.at.distance(LEVER),palm.tip.distance(LEVER)) < 0.10
+        let to = LEVER.sub(palm.aim.pos)
+        let along = to.dot(palm.aim.forward())
+        let far = palm.select && along > 0.1 && along < 1.6 && to.sub(palm.aim.forward().scale(along)).length() < 0.07
+        if !((palm.down && near) || far) { continue }
+        g.legs.pull = i.to_u32()
+        g.legs.from = f.rig.point_to_room(g.tracker.hands[i].grip.pos).y
+        g.legs.lift = g.legs.base+g.rules.tall
+        g.sound |= S_GRAB
+        g.buzz(i.to_u32(),0.5)
+        return
+    }
+    let a = g.tracker.hands[0]
+    let b = g.tracker.hands[1]
+    if !a.tracked || !b.tracked { g.legs.still = 0.0; return }
+    let da = std.f32.hypot(a.grip.pos.x-f.head.pos.x,a.grip.pos.z-f.head.pos.z)
+    let db = std.f32.hypot(b.grip.pos.x-f.head.pos.x,b.grip.pos.z-f.head.pos.z)
+    let level = a.grip.pos.y > f.head.pos.y-0.55 && b.grip.pos.y > f.head.pos.y-0.55
+    let calm = std.f32.max(a.velocity.length(),b.velocity.length()) < 0.32
+    if da > 0.40 && db > 0.40 && (da-db).abs() < 0.16 && level && calm {
+        g.legs.still += dt
+        g.legs.measured = std.f32.max(g.legs.measured,0.5*(da+db))
+        if g.legs.still > 0.8 && g.legs.still-dt <= 0.8 {
+            let k = std.f32.clamp(ARM/g.legs.measured,0.9,1.6)
+            // Close enough to an ordinary arm is an ordinary arm.
+            g.rules.reach = if (k-1.0).abs() < 0.07 { 1.0 } else { k }
+            g.sound |= S_CHEER
+            g.buzz(2,0.6)
+        }
+    } else { g.legs.still = 0.0; g.legs.measured = 0.0 }
+}
+
+/// Runs once a frame in a headset, after the hands are read.
+fn Game.walk(mut g: Game,mut w: bxr.World,f: bxr.input.Frame,dt: f32) {
+    g.legs.away = std.f32.hypot(f.head.pos.x,f.head.pos.z)
+    g.legs.head = f.head.pos
+    if !g.pilot.xr { return }
+    if !g.legs.built { g.legs.survey(w,g.stage) }
+    let r = g.rules
+    let gone = g.leaving != 0
+    let at_bar = g.legs.away < 0.55
+    let roaming = r.mode == PUB || r.mode == CHILL || (r.mode == LESSON && (g.lesson.step == L_WALK || g.lesson.step == L_BACK)) || !at_bar
+    g.legs.gait.settings = bxr.interact.Settings.from_numbers(if gone { 3.0 } else { r.travel.to_f32() },r.turning.to_f32(),1.7,if r.comfort > 0.02 { 1.0 } else { 0.0 },if roaming { 1.0 } else { 0.0 })
+    g.legs.gait.tunnel = r.comfort
+    // Bare hands talk to the bar first. Their walking gestures wait until there is somewhere to go.
+    g.legs.gait.hand_teleport = roaming
+    g.legs.gait.hand_turn = roaming
+    for h in 0..2u64 {
+        let palm = g.pilot.palms[h]
+        let full = g.legs.pull == h.to_u32() || (g.phase == LIVE && h.to_u32() != g.pilot.selected && (g.pilot.hooked || g.run.work.carried != NONE))
+        if g.toys.holds(h.to_u32()) { full = true }
+        for i in 0..2u64 { if g.run.cups[i].active && g.run.cups[i].owner == h.to_u32() { full = true } }
+        let busy = at_bar && palm.at.z < -0.10 && palm.at.y < 1.22
+        g.legs.gait.mute[h] = full || busy
+    }
+    let before = w.rig
+    let moved = g.legs.gait.step(mut w,g.tracker,f)
+    g.legs.sliding = moved.sliding
+    if moved.jumped && w.rig != before {
+        for i in 0..2u64 {
+            let c = g.run.cups[i]
+            if c.owner < 2 { c.whisk(before,w.rig); g.run.cups[i] = c }
+        }
+    }
+    if g.pilot.ar || g.legs.gait.going() { return }
+    g.fitting_room(mut w,f,dt)
+}
+
+/// Back to the stool through a moment of darkness.
+fn Game.come_back(mut g: Game) {
+    if g.pilot.xr && !g.pilot.ar && g.legs.away > 0.70 && !g.legs.gait.going() { g.legs.gait.go(math.Vec3.ZERO,0.0) }
+}
+
+fn Game.signpost(mut g: Game,mut w: bxr.World) {
+    let k = g.legs
+    let here = g.pilot.xr && !g.pilot.ar
+    w.set_shown(k.handle,here && g.fits() && g.lesson.step != L_STRETCH)
+    if here && g.fits() { w.set_color(k.knob,tint(if k.pull < 2 { 0x58ff9c } else { 0xe23a35 })) }
+    w.set_shown(k.deck,here && k.adrift)
+    let stroll = g.rules.mode == LESSON && g.phase == LIVE && g.lesson.step == L_WALK && g.lesson.cheer <= 0.0
+    let home = g.phase != CINEMA && k.away > 0.85
+    w.set_shown(k.spot,here && (stroll || home))
+    w.set_pos(k.spot,if stroll { STROLL } else { math.Vec3.ZERO })
+    let to = if stroll { STROLL } else { math.Vec3.ZERO }
+    w.set_shown(k.beacon,g.rules.mode == LESSON && std.f32.hypot(k.head.x-to.x,k.head.z-to.z) > 0.8)
+    w.set_pos(k.beacon,v(0.0,1.05+0.05*std.f32.sin(g.idle*3.4),0.0))
+    w.set_scale(k.ring,math.Vec3.splat(0.72+0.05*std.f32.sin(g.idle*4.0)))
+}
+
+test "a wall stops a walk, a gap lets it through, and the bar is never a way" {
+    let w = bxr.World.new()
+    let s = Stage.new(mut w)
+    let _ = s.box(mut w,0x333333,0.0,-0.05,0.0,9.0,0.1,9.0)
+    let _ = s.box(mut w,0x333333,1.6,1.0,0.0,0.2,2.0,9.0)
+    let _ = s.box(mut w,0x333333,-1.6,3.5,0.0,0.2,2.0,9.0)
+    s.built = w.slots()
+    let l = Legs.new(mut w,mut s)
+    l.survey(w,s)
+    assert l.stands(0.0,0.3) && l.stands(1.0,0.3) && l.stands(-3.0,2.0)
+    assert !l.stands(1.6,0.3) && !l.stands(3.0,0.3) && !l.adrift && !l.stands(0.0,-0.6)
+    assert !l.stands(0.0,4.9) && l.stands(0.0,-1.6) && l.gait.teleport.ground.len() < 12
+}
+
+test "a snap turn takes the drink along without spilling it" {
+    let c = Cup.new(Glass {},Recipe {},1,false)
+    let from = bxr.input.Rig {}
+    let to = from
+    to.turn_about(v(0.0,1.55,0.0),std.f32.HALF_PI)
+    let arm = c.at.distance(v(0.0,1.55,0.0))
+    c.whisk(from,to)
+    assert (c.at.distance(v(0.0,1.55,0.0))-arm).abs() < 0.0001 && c.at.x < -0.4
+    assert c.rot.mul_vec3(math.Vec3.Y).y > 0.9999
+}
+
+test "every venue has a floor to walk on" {
+    for id in 0..52u32 {
+        let w = bxr.World.new()
+        let g = setup(mut w,Rules { level: id },[])
+        g.legs.survey(w,g.stage)
+        assert g.legs.floor > 70
+    }
+}
+
+test "the lesson walks to a real place" {
+    let w = bxr.World.new()
+    let g = setup(mut w,Rules { mode: LESSON },[])
+    g.legs.survey(w,g.stage)
+    assert g.legs.stands(STROLL.x,STROLL.z)
+}

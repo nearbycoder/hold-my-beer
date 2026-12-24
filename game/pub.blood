@@ -1,0 +1,217 @@
+/// The bar you stand in between rounds, and the showing half of the lesson.
+/// The next disaster hangs behind the counter as a travel poster. Page through
+/// them with the buttons, then pick up your glass and you are there.
+namespace beer
+
+const STOPS: u32 = 52
+/// The first picture a world may use. The page fills it with the stop's still.
+const POSTER: u32 = 2
+
+/// What the signs need to know beyond the round itself.
+@derive(Copy)
+struct Scene {
+    phase: u32 = 0
+    count: f32 = 0.0
+    placed: bool = true
+    pick: u32 = 0
+    play: u32 = 0
+    lesson: Lesson = Lesson {}
+    fitting: bool = false
+    /// Where the reader is, for a sign that turns to someone who wandered off.
+    head: math.Vec3 = math.Vec3.ZERO
+    off_stool: bool = false
+    /// No controllers, so the words are about hands.
+    bare: bool = false
+}
+
+struct Coach {
+    poster: bxr.Entity
+    ghosts: [LiveGlove; 2]
+    pointer: bxr.Entity
+    halo: bxr.Entity
+    wave: bxr.Entity
+}
+
+fn Coach.new(mut w: bxr.World,mut s: Stage,r: Rules) -> Coach {
+    let top = s.parent
+    let ghost = w.material(bxr.Material { shade: bxr.abi.SHADE_UNLIT,flags: bxr.abi.MATF_BLEND | bxr.abi.MATF_NO_DEPTH_WRITE,
+        opacity: 0.40,color: v(0.35,2.6,2.3),layer: 7 })
+    let ghosts = [LiveGlove.new(mut s,mut w,true,0xffffff,0xffffff,.Some(ghost)),LiveGlove.new(mut s,mut w,false,0xffffff,0xffffff,.Some(ghost))]
+    for g in ghosts { w.set_shown(g.root,false) }
+    let _ = s.group(mut w,0.0,1.335,-0.93)
+    let poster = s.parent
+    if r.mode == PUB {
+        let picture = w.load_texture("poster")
+        assert picture == POSTER
+        let print = w.material(bxr.Material { shade: bxr.abi.SHADE_UNLIT,texture: picture,params: math.Vec4.new(1.0,0.0,0.0,0.0) })
+        s.tilt(mut w,poster,-0.10,0.0,0.0)
+        let _ = s.box(mut w,0x8a4a22,0.0,0.0,-0.018,0.690,0.402,0.024)
+        let _ = s.box(mut w,0xffc04a,0.0,0.0,-0.009,0.666,0.378,0.014)
+        let face = w.spawn(w.mesh(bxr.geo.quad(0.64,0.36)),print,v(0.0,0.0,0.002))
+        w.set_parent(face,.Some(poster))
+        for side in [-1.0f32,1.0] { let _ = s.box(mut w,0x4a2a22,0.27*side,-0.28,-0.030,0.030,0.22,0.024) }
+    }
+    s.parent = top
+    let pointer = s.cone(mut w,0xffc23d,0.0,1.2,-0.45,0.045,0.070,0.045)
+    w.set_material(pointer,s.neon)
+    let halo = s.halo(mut w,0xffc23d,0.0,1.0,-0.45,0.17,0.17,0.17)
+    let wave = s.halo(mut w,0x58ff9c,0.0,1.0,-0.45,0.17,0.17,0.17)
+    for e in [pointer,halo,wave,poster] { w.set_shown(e,false) }
+    Coach { poster,ghosts,pointer,halo,wave }
+}
+
+/// Points at the thing a step is about.
+priv fn Game.subject(g: Game) -> Option<math.Vec3> {
+    let c = g.run.cups[0]
+    let off = 1-g.pilot.selected
+    if g.fitting { return .None }
+    if g.phase == READY && g.pilot.xr && g.rules.mode != LESSON && !g.rules.pair() { return .Some(c.at) }
+    if g.phase == PAUSED && g.pilot.xr && c.active && c.owner == PARKED { return .Some(c.at) }
+    if g.phase != LIVE { return .None }
+    if g.rules.mode == PUB { return .Some(c.at) }
+    if g.rules.mode != LESSON || g.lesson.cheer > 0.0 { return .None }
+    match g.lesson.step {
+        L_SLAP => .Some(v(0.0,TABLE+0.02,-0.40))
+        L_GRAB => .Some(c.at)
+        L_RAIL => .Some(v(side(off)*0.27,RAIL_Y,if g.pilot.xr { RAIL_Z } else { -0.654 }))
+        L_THROW => if g.run.work.carried == NONE && g.pilot.xr { .Some(bowl_at(off)) } else { .None }
+        L_PARK => .Some(v(0.0,TABLE-0.02,-0.45))
+        _ => .None
+    }
+}
+
+fn Game.coach(mut g: Game,mut w: bxr.World,dt: f32) {
+    let t = g.idle
+    let hidden = g.pilot.ar && !g.placed
+    let k = g.coach
+    w.set_shown(k.poster,g.rules.mode == PUB && !hidden)
+    let d = g.demo()
+    for i in 0..2u64 {
+        k.ghosts[i].show(mut w,d.on && !hidden && d.left == (i == 0),d.at,d.rot,[d.curl*0.8,d.curl,d.curl,d.curl,d.curl])
+    }
+    let target = g.subject()
+    let on = target.is_some() && !hidden
+    w.set_shown(k.pointer,on)
+    // The rail is no place on the counter.
+    w.set_shown(k.halo,on && !(g.rules.mode == LESSON && g.lesson.step == L_RAIL))
+    if target is .Some(at) {
+        let glass = g.run.cups[0].active && at == g.run.cups[0].at
+        let lift = if glass { g.run.cups[0].glass.height-g.run.cups[0].glass.hold()+0.075 } else { 0.150 }
+        w.set_pos(k.pointer,at.add(v(0.0,lift+0.016*std.f32.sin(t*5.0),0.0)))
+        w.set_rot(k.pointer,math.Quat.from_rotation_x(std.f32.PI))
+        let low = if at.y < 1.10 { TABLE+0.006 } else { at.y }
+        w.set_pos(k.halo,v(at.x,if glass { TABLE+0.006 } else { low },at.z))
+        w.set_scale(k.halo,math.Vec3.splat((if glass { 0.17+2.0*g.run.cups[0].glass.bottom } else { 0.24 })+0.02*std.f32.sin(t*5.0)))
+    }
+    // A burst of green where something just went right.
+    let beat = sat(g.lesson.cheer)
+    w.set_shown(k.wave,beat > 0.0 && !hidden)
+    w.set_pos(k.wave,v(g.run.cups[0].at.x,TABLE+0.01,g.run.cups[0].at.z))
+    w.set_scale(k.wave,v(1.35-beat,0.5,1.35-beat))
+}
+
+/// Lays out the buttons for whatever is going on. Every label is short enough
+/// to read at arm's length, and nothing is ever more than one push away.
+fn Game.furnish(mut g: Game,mut w: bxr.World) {
+    let xr = g.pilot.xr && (!g.pilot.ar || g.placed)
+    let phase = g.phase
+    let mode = g.rules.mode
+    let step = g.lesson.step
+    let plan = if !xr || g.leaving != 0 { 0 }
+        else if g.fitting { 11 }
+        else if phase == PAUSED { 1 }
+        else if phase == RESULT { if g.tail > 0.75 { 0 } else if g.run.tally.success { 2 } else { 3 } }
+        else if phase == CINEMA { 4 }
+        else if phase == READY { if mode == LESSON { 0 } else { 5 } }
+        else if phase == LIVE && mode == PUB { 6 }
+        else if phase == LIVE && mode == LESSON { if step == L_SLAP { 7 } else if step >= L_DONE { 8 } else if step == L_HEIGHT { 12 } else { 9 } }
+        else if phase == LIVE { 10 }
+        else { 0 }
+    if !g.desk.lay(mut w,plan) { return }
+    let green = 0x35c768u32
+    let amber = 0xffa62bu32
+    let red = 0xe23a35u32
+    let blue = 0x3aa4e8u32
+    let cream = 0xffe6b0u32
+    match plan {
+        1 => {
+            g.desk.put(mut w,"RESUME",PAUSE,green,0.27,-0.47)
+            g.desk.put(mut w,"RESTART",AGAIN,amber,-0.27,-0.47)
+            g.desk.put(mut w,"THE PUB",TO_PUB,red,-0.47,-0.33)
+            g.desk.put(mut w,"FIT ME",FIT,cream,0.47,-0.33)
+        }
+        2 | 3 => {
+            if plan == 2 { g.desk.put(mut w,"NEXT STOP",NEXT,green,0.0,-0.42) } else { g.desk.put(mut w,"TRY AGAIN",AGAIN,green,0.0,-0.42) }
+            if plan == 2 { g.desk.put(mut w,"AGAIN",AGAIN,amber,-0.25,-0.40) }
+            g.desk.put(mut w,"REPLAY",REPLAY,blue,0.25,-0.40)
+            g.desk.put(mut w,"THE PUB",TO_PUB,red,-0.47,-0.30)
+        }
+        4 => { g.desk.put(mut w,"STOP",REPLAY,red,0.0,-0.36) }
+        5 => { g.desk.put(mut w,"THE PUB",TO_PUB,red,-0.47,-0.30) }
+        6 => {
+            g.desk.put(mut w,"BACK",PAGE_BACK,cream,-0.22,-0.50)
+            g.desk.put(mut w,"MORE",PAGE_ON,cream,0.22,-0.50)
+            g.desk.put(mut w,"DRINK",NEW_DRINK,amber,-0.41,-0.42)
+            g.desk.put(mut w,"GLASS",NEW_GLASS,blue,0.41,-0.42)
+            g.desk.put(mut w,"RULES",NEW_MODE,red,-0.56,-0.27)
+            g.desk.put(mut w,"TRAINING",TRAIN,green,0.56,-0.27)
+            g.desk.put(mut w,"FIT ME",FIT,cream,-0.36,-0.22)
+        }
+        7 => { g.desk.put(mut w,"SLAP ME",PLAY,green,0.0,-0.40) }
+        8 => {
+            g.desk.put(mut w,"START WORK",GRADUATE,green,0.0,-0.36)
+        }
+        9 => { g.desk.put(mut w,"SKIP",SKIP,0x7a6f80,0.58,-0.16) }
+        11 => {
+            g.desk.put(mut w,"REACH -",REACH_LESS,amber,-0.34,-0.40)
+            g.desk.put(mut w,"REACH +",REACH_MORE,amber,-0.16,-0.40)
+            g.desk.put(mut w,"RESET",FIT_RESET,red,-0.50,-0.27)
+            g.desk.put(mut w,"DONE",FIT_DONE,green,0.50,-0.27)
+        }
+        12 => {
+            g.desk.put(mut w,"THAT FITS",FIT_DONE,green,-0.10,-0.36)
+            g.desk.put(mut w,"SKIP",SKIP,0x7a6f80,0.58,-0.16)
+        }
+        10 => { g.desk.put(mut w,"BREAK",PAUSE,0x7a6f80,0.60,-0.15) }
+        _ => {}
+    }
+}
+
+/// What a button does when it isn't one the round already knows.
+fn Game.serve(mut g: Game,mut w: bxr.World,code: u32) {
+    match code {
+        0 => {}
+        PAUSE | AGAIN | REPLAY | PLAY => { g.pad.hit |= code }
+        PAGE_ON => { g.pick = (g.pick+1)%STOPS }
+        PAGE_BACK => { g.pick = (g.pick+STOPS-1)%STOPS }
+        NEW_MODE => {
+            // Everything one person can play in a headset.
+            let next = [ENDLESS,PERFECT,DOUBLE,DELIVERY,WEIGHTLESS,TINY,CHILL,CHILL,CHILL,CHILL,CHILL,DAILY,0]
+            g.play = next[std.num.min(g.play,12).to_u64()]
+        }
+        SKIP => {}
+        FIT => { g.fitting = true }
+        FIT_DONE => { g.fitting = false }
+        FIT_RESET => { g.rules.reach = 1.0; g.fit_height(mut w,0.0) }
+        REACH_LESS => { g.rules.reach = std.f32.max(0.8,g.rules.reach-0.05) }
+        REACH_MORE => { g.rules.reach = std.f32.min(1.6,g.rules.reach+0.05) }
+        _ => { g.leaving = code }
+    }
+}
+
+test "every way out of a round is one push away" {
+    let r = Rules {}
+    let w = bxr.World.new()
+    let g = setup(mut w,r,[])
+    g.pilot.xr = true
+    g.placed = true
+    for phase in [RESULT,PAUSED,READY] {
+        g.phase = phase
+        g.furnish(mut w)
+        let home = false
+        for i in 0..g.desk.count { if g.desk.knobs[i].code == TO_PUB { home = true } }
+        assert home
+    }
+    g.serve(mut w,TO_PUB)
+    assert g.leaving == TO_PUB
+}

@@ -76,7 +76,7 @@ priv fn choose_extra(mut d: Director, t: f32) {
     d.extra = (d.rng.roll()*18.0).to_u32()
 }
 
-priv fn Director.fire(mut d: Director, t: f32, kind: u32, power: f32) {
+fn Director.fire(mut d: Director, t: f32, kind: u32, power: f32) {
     d.weather.kind = kind
     d.weather.power = power
     d.weather.age = 0.0

@@ -4,13 +4,23 @@
 
 | | Status |
 |---|---|
-| VR and tabletop MR in an emulated Quest 3 | Automated. `npm run test:browser` grips the glass, spills it with a wrist turn, loses a controller, places the table and plays with hand tracking |
+| VR and tabletop MR in an emulated Quest 3 | Automated. `npm run test:browser` has a robot with two hands and no access to menus. It goes through the whole training, walks and turns, works the pub, throws balls, plays rounds, spills with a wrist turn, loses a controller, uses bare hands and places the table |
 | Desktop Chrome, phone-sized Chrome | Automated |
 | A real Quest 3 or 3S | **Not yet** |
 | A real Android XR headset | **Not yet** |
 | Safari and Firefox | **Not yet** |
 
 The emulator is [IWER](https://github.com/meta-quest/immersive-web-emulation-runtime), from Meta. It proves that the session, input and pause logic work. It can’t show what the frame rate, comfort or hand-tracking quality are like on a device. If you have a headset, a [device report](https://github.com/nearbycoder/hold-my-beer/issues/new?template=headset.yml) is the most useful thing you can send.
+
+## How it works in a headset
+
+**Everything is a thing.** The glass is taken by closing a hand on it, and wherever the wrist is at that moment counts as level, so no grab starts with a spill. Choices are buttons on the counter that go down when a hand pushes them. Pointing and pulling the trigger works for anyone who can’t reach. Pausing puts the glass on the counter and picking it up carries on.
+
+**Training** has fifteen short steps and waits for each move to be done for real: wave, fit the bar, stretch, slap a button, grab, carry, spill on purpose, swat, hold the rail, throw, swap hands, trust Buddy, set down, walk, come back. A ghost hand shows each one. Nothing in it can be failed and any step can be skipped.
+
+**Fit.** Pull the red handle and the bar comes to your height, up to 45 cm either way. Hold both arms out and the game measures them. Shorter arms get a longer virtual reach that grows from the chest, so nothing near the body feels off. Both are remembered.
+
+**Getting around.** The floor of every venue is read off its scenery, so all 52 can be walked without going through walls or the bar, or out over water. Walking by stick closes in the edges of the view as much as you like. A snap turn or a teleport carries the drink along without spilling it. Trouble follows whoever wanders off mid-round. When a round ends the game fades back to the bar.
 
 ## Try it on a headset
 
@@ -26,13 +36,16 @@ What to look for:
 
 1. Does the glass sit naturally in the hand, in both hands and with hand tracking?
 2. Does a still hand keep a full pint still?
-3. Do all four free-hand actions reach comfortably while seated?
-4. Does the frame rate hold at 90 in Last Call, Party Animal and Human Cannonball? Those have the most triangles.
-5. Does taking the headset off pause the game?
+3. Do the buttons, the rail and Buddy reach comfortably while seated? Does FIT ME help?
+4. Does walking feel right, and is the drink steady while you walk and turn?
+5. Do you feel each touch in the hand that did it?
+6. Does the frame rate hold at 90 in Last Call, Party Animal and Human Cannonball? Those have the most triangles.
+7. Does taking the headset off pause the game?
 
 ## Comfort rules
 
-- The game never moves the camera. Vehicles shake the scenery and the drink.
+- The view only moves when you walk, turn or teleport. Vehicles shake the scenery and the drink, never you. The one exception is a fade back to the bar when a round stops while you are away from it.
+- Walking, teleporting, both or neither, snap or smooth turns, and how far the edges close in are in Settings.
 - It is playable seated, with one hand on the drink, left or right.
 - Scene motion, vignette, reach, grip help and a miniature view are in Settings.
 - Losing tracking or leaving the headset pauses the round. It never drops the glass.

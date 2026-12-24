@@ -18,7 +18,7 @@ priv fn close(move lease: std.hot.BoxLease<State>,move s: State) {
     std.hot.box_restore<State>(move lease,move s)
 }
 
-priv fn start(mut cfg: [u32],rules: Rules) -> u64 {
+priv fn start(mut cfg: [u32],rules: Rules,data: [f32]) -> u64 {
     cfg[bxr.abi.CFG_VERSION] = bxr.abi.VERSION
     cfg[bxr.abi.CFG_MAX_INSTANCES] = 4096
     cfg[bxr.abi.CFG_MAX_DRAWS] = bxr.MAX_DRAWS.to_u32()
@@ -26,15 +26,15 @@ priv fn start(mut cfg: [u32],rules: Rules) -> u64 {
     cfg[bxr.abi.CFG_WANTS] = bxr.abi.WANT_VR | bxr.abi.WANT_HANDS | bxr.abi.WANT_AR | bxr.abi.WANT_PLANES | bxr.abi.WANT_NO_MENU
     cfg[bxr.abi.CFG_TARGET_HZ] = 90
     let world = bxr.World.new()
-    let game = setup(mut world,rules)
+    let game = setup(mut world,rules,data)
     std.hot.box_new<State>(State { world,game })
 }
 
 @export("bxr_boot")
-pub fn bxr_boot(mut cfg: [u32]) -> u64 { start(mut cfg,Rules {}) }
+pub fn bxr_boot(mut cfg: [u32]) -> u64 { start(mut cfg,Rules {},[]) }
 
 @export("bxr_boot_with")
-pub fn bxr_boot_with(mut cfg: [u32],data: [f32]) -> u64 { start(mut cfg,Rules.read(data)) }
+pub fn bxr_boot_with(mut cfg: [u32],data: [f32]) -> u64 { start(mut cfg,Rules.read(data),data) }
 
 @export("beer_pad")
 pub fn beer_pad(h: u64,data: [f32]) {
@@ -107,7 +107,7 @@ pub fn bxr_free(h: u64) { let _ = std.hot.box_take<State>(h) }
 priv fn bit(on: bool) -> f32 { if on { 1.0 } else { 0.0 } }
 
 /// Version 1 telemetry. See STATUS in site/protocol.js for offsets.
-priv fn report(g: Game,a: Run,mut out: [f32]) {
+priv fn report(g: Game,rig: bxr.input.Rig,a: Run,mut out: [f32]) {
     let r = g.rules
     let c = a.cups[0]
     let w = a.director.weather
@@ -195,6 +195,56 @@ priv fn report(g: Game,a: Run,mut out: [f32]) {
     out[75] = task.carried.to_f32()
     out[76] = if a.signal < 12 { a.danger[a.signal.to_u64()].target.x } else { 0.0 }
     out[77] = r.level.to_f32()
+    out[78] = g.pick.to_f32()
+    out[79] = g.play.to_f32()
+    // Handed to the next room, so changing scenes never turns or moves you.
+    out[80] = bit(g.mode != bxr.abi.MODE_FLAT && (g.mode == bxr.abi.MODE_VR || g.placed))
+    out[81] = rig.yaw
+    out[82] = rig.pos.x
+    out[83] = rig.pos.y
+    out[84] = rig.pos.z
+    out[85] = if g.rules.mode == LESSON && g.lesson.begun { g.lesson.step.to_f32() } else { -1.0 }
+    out[86] = g.lesson.cheer
+    let (n,of) = g.lesson.tally(a)
+    out[87] = n.to_f32()
+    out[88] = of.to_f32()
+    out[89] = g.shade.dark()
+    out[90] = c.at.y-TABLE-c.glass.foot()
+    out[91] = std.f32.max(0.0,task.offer)
+    // Kept in the profile, because they were set with a hand on the counter.
+    out[92] = r.tall
+    out[93] = r.reach
+    out[94] = g.legs.away
+    out[95] = g.legs.floor.to_f32()
+    // Where things sound from.
+    out[96] = g.bar.buddy.x
+    out[97] = g.bar.buddy.y
+    out[98] = g.bar.buddy.z
+    out[99] = g.legs.head.x
+    out[100] = g.legs.head.y
+    out[101] = g.legs.head.z
+    out[102] = g.pilot.look
+    out[103] = g.toys.score.to_f32()
+    out[104] = g.feel[0]
+    out[105] = g.feel[1]
+}
+
+/// The floor someone can walk on, as centres and half sizes. Returns how many rectangles there are.
+@export("beer_floor")
+pub fn beer_floor(h: u64,mut out: [f32]) -> u32 {
+    let (lease,s) = open(h)
+    if !s.game.legs.built { s.game.legs.survey(s.world,s.game.stage) }
+    let n = 0u64
+    for g in s.game.legs.gait.teleport.ground {
+        if n*4+4 > out.len() { break }
+        out[n*4] = g.center.x
+        out[n*4+1] = g.center.z
+        out[n*4+2] = g.half.x
+        out[n*4+3] = g.half.y
+        n += 1
+    }
+    close(move lease,move s)
+    n.to_u32()
 }
 
 @export("beer_status")
@@ -202,9 +252,9 @@ pub fn beer_status(h: u64,mut out: [f32]) {
     let (lease,s) = open(h)
     if s.game.phase == CINEMA && s.game.film.saved > 0 {
         let shot = s.game.film.read()
-        report(s.game,shot.run,mut out)
+        report(s.game,s.world.rig,shot.run,mut out)
     } else {
-        report(s.game,s.game.run,mut out)
+        report(s.game,s.world.rig,s.game.run,mut out)
     }
     close(move lease,move s)
 }

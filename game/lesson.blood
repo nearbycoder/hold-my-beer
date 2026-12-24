@@ -1,0 +1,248 @@
+/// First Shift. Buddy teaches one move at a time and waits for you to do it for
+/// real. A ghost hand shows each move. Nothing here can be failed: a broken
+/// glass is replaced, a missed pretzel is thrown again and any step can be
+/// skipped. Flat play runs the same steps without the ones about hands.
+namespace beer
+
+const L_WAVE: u32 = 0
+const L_HEIGHT: u32 = 1
+const L_STRETCH: u32 = 2
+const L_SLAP: u32 = 3
+const L_GRAB: u32 = 4
+const L_CARRY: u32 = 5
+const L_POUR: u32 = 6
+const L_SWAT: u32 = 7
+const L_RAIL: u32 = 8
+const L_THROW: u32 = 9
+const L_PASS: u32 = 10
+const L_BUDDY: u32 = 11
+const L_PARK: u32 = 12
+const L_WALK: u32 = 13
+const L_BACK: u32 = 14
+const L_DONE: u32 = 15
+
+@derive(Copy)
+struct Lesson {
+    step: u32 = 0
+    begun: bool = false
+    t: f32 = 0.0
+    hold: f32 = 0.0
+    /// Time left to enjoy having done it.
+    cheer: f32 = 0.0
+    beat: f32 = 0.0
+    from: Tally = Tally {}
+    ml: f32 = 0.0
+}
+
+/// Steps that only make sense with real hands.
+fn by_hand(step: u32) -> bool { step <= L_GRAB || (step >= L_PARK && step < L_DONE) }
+/// Steps for someone the game moves. At a real table your own legs do that.
+fn by_foot(step: u32) -> bool { step == L_HEIGHT || step == L_WALK || step == L_BACK }
+
+fn Lesson.title(l: Lesson) -> str {
+    if l.cheer > 0.0 {
+        return match l.step%4 { 0 => "NICE!", 1 => "BEAUTIFUL!", 2 => "YOU'RE A NATURAL!", _ => "THAT'S IT!" }
+    }
+    match l.step {
+        L_WAVE => "HI! I'M BUDDY."
+        L_HEIGHT => "MAKE IT FIT"
+        L_STRETCH => "REACH OUT"
+        L_SLAP => "SLAP THE BUTTON"
+        L_GRAB => "GRAB THE GLASS"
+        L_CARRY => "KEEP IT LEVEL"
+        L_POUR => "NOW SPILL SOME"
+        L_SWAT => "SWAT THE PRETZELS"
+        L_RAIL => "GRAB THE RAIL"
+        L_THROW => "THROW A BALL"
+        L_PASS => "SWAP HANDS"
+        L_BUDDY => "HAND IT TO ME"
+        L_PARK => "SET IT DOWN"
+        L_WALK => "TAKE A WALK"
+        L_BACK => "COME ON BACK"
+        _ => "YOU'RE HIRED!"
+    }
+}
+
+/// `bare` is for hands without controllers.
+fn Lesson.line(l: Lesson,bare: bool = false) -> str {
+    match l.step {
+        L_WAVE => "I run this bar. Lift a hand and wave."
+        L_HEIGHT => "Grab the red ball. Pull the bar up or down until it's at your elbows."
+        L_STRETCH => "Hold both arms straight out in front of you, and hold still."
+        L_SLAP => "Push the green button down with your hand."
+        L_GRAB => "Reach out, touch the glass and close your hand."
+        L_CARRY => "Bring the glass to the glowing ring and hold it there."
+        L_POUR => "Tip your wrist. Feel how easily it goes? Never do that again."
+        L_SWAT => "Slap them away with your empty hand. Protect the beer."
+        L_RAIL => "The floor is shaking! Squeeze the brass rail in front of you."
+        L_THROW => "Take a ball from the bowl and throw it at the target."
+        L_PASS => "Grab the glass with your other hand."
+        L_BUDDY => "Hold it out over the ring by me. Then take it back."
+        L_PARK => "Lower the glass to the counter and let go."
+        L_WALK => if bare { "Swing your arms like you're running, or make an L and close your hand. Go to the green footprints." } else { "Push the left stick to walk. Go to the green footprints." }
+        L_BACK => if bare { "Stick up a thumb and lean it to turn round. Then come back to the bar." } else { "Flick the right stick sideways to turn, forward to jump. Come back to the bar." }
+        _ => "Rule one: the world can end. Just don't spill the beer."
+    }
+}
+
+/// What still has to happen, as done and wanted. Drives the counter on the sign.
+fn Lesson.tally(l: Lesson,a: Run) -> (u32,u32) {
+    match l.step {
+        L_CARRY => (a.tally.served-l.from.served,2)
+        L_SWAT => (a.tally.blocked-l.from.blocked,2)
+        _ => (0,0)
+    }
+}
+
+fn Game.lecture(mut g: Game,step: u32) {
+    let n = step
+    while (!g.pilot.xr && by_hand(n)) || (g.pilot.ar && by_foot(n)) || (g.rules.travel == 3 && (n == L_WALK || n == L_BACK)) { n += 1 }
+    let first = !g.lesson.begun
+    g.lesson = Lesson { step: n,begun: true,from: g.run.tally,ml: g.run.cups[0].liquid.ml }
+    g.sound |= S_CHAT
+    g.run.work.dwell = 0.0
+    g.run.work.cooldown = 0.5
+    g.run.work.offer = 0.0
+    // Goals never complete on their own here, so the props stay out.
+    g.rules.quota = 99
+    g.rules.job = match n { L_CARRY => 11, L_THROW => 5, L_BUDDY => 8, _ => 99 }
+    if g.run.cups[0].owner == ROBOT { g.run.cups[0].stand(0.0,-0.45) }
+    if first || n == L_GRAB || n == L_SWAT { g.fresh_glass(n) }
+    if n < L_GRAB { g.run.cups[0].active = false }
+}
+
+fn Game.fresh_glass(mut g: Game,step: u32) {
+    let hand = g.pilot.selected
+    let old = g.run.cups[0]
+    let c = Cup.new(g.rules.glasses[0],g.rules.recipe,hand,false)
+    if g.pilot.xr && (step <= L_GRAB || old.owner >= 2) { c.stand(0.0,-0.45) }
+    else if old.owner < 2 {
+        c.owner = old.owner
+        c.last = old.last
+        c.at = old.at
+        c.rot = old.rot
+    }
+    g.run.cups[0] = c
+    g.sound |= S_POUR
+}
+
+fn Game.teach(mut g: Game,fired: u32,dt: f32) {
+    if g.rules.mode != LESSON || g.phase != LIVE { return }
+    if !g.lesson.begun { g.lecture(L_WAVE); return }
+    if fired == SKIP || g.pad.pressed(SKIP) { g.lecture(std.num.min(L_DONE,g.lesson.step+1)); return }
+    let l = g.lesson
+    l.t += dt
+    if l.cheer > 0.0 {
+        l.cheer -= dt
+        g.lesson = l
+        if l.cheer <= 0.0 { g.lecture(l.step+1) }
+        return
+    }
+    let c = g.run.cups[0]
+    let now = g.run.tally
+    // Accidents happen. Bring another.
+    let gone = c.owner == SHARDS || c.liquid.pct() < 12.0 || (c.owner == PARKED && c.at.y < TABLE)
+    if gone && l.step > L_GRAB && l.step != L_POUR {
+        l.beat += dt
+        if l.beat > 1.1 { l.beat = 0.0; g.lesson = l; g.fresh_glass(l.step); return }
+        g.lesson = l
+        return
+    }
+    let won = false
+    match l.step {
+        L_WAVE => {
+            for h in g.pilot.palms { if h.tracked && h.at.y > 1.12 && h.velocity.length() > 0.45 { l.hold += dt } }
+            won = l.hold > 0.45
+        }
+        L_HEIGHT => { won = fired == FIT_DONE }
+        L_STRETCH => { won = g.legs.still > 0.8 }
+        L_SLAP => { won = fired == PLAY }
+        L_GRAB => { won = c.owner < 2 }
+        L_CARRY => { won = now.served >= l.from.served+2 }
+        L_POUR => {
+            won = c.liquid.ml < c.liquid.initial*0.90
+        }
+        L_SWAT => {
+            l.beat -= dt
+            if l.beat <= 0.0 && l.t > 1.2 {
+                l.beat = 2.7
+                g.run.send(g.rules,(l.t*0.37).to_u64()%2,NONE)
+            }
+            won = now.blocked >= l.from.blocked+2
+        }
+        L_RAIL => {
+            l.beat -= dt
+            if l.beat <= 0.0 { l.beat = 2.9; g.run.director.fire(g.run.time,RATTLE,0.8) }
+            won = now.brace-l.from.brace > 1.6
+        }
+        L_THROW => { won = now.shots > l.from.shots }
+        L_PASS => { won = now.passed > l.from.passed }
+        L_BUDDY => { won = now.robot > l.from.robot }
+        L_PARK => { won = c.owner == PARKED && c.at.y > TABLE }
+        L_WALK => { won = std.f32.hypot(g.legs.head.x-STROLL.x,g.legs.head.z-STROLL.z) < 0.50 }
+        L_BACK => { won = g.legs.away < 0.50 && g.pilot.look.abs() < 0.75 && !g.legs.sliding }
+        _ => { if !g.pilot.xr && l.t > 2.4 { g.leaving = GRADUATE } }
+    }
+    if won {
+        l.cheer = if l.step == L_POUR { 1.7 } else { 1.15 }
+        g.sound |= S_CHEER
+        g.run.tap = 1.0
+    }
+    g.lesson = l
+}
+
+/// Where the ghost hand is and what it does, looped until you copy it.
+struct Demo { on: bool = false, left: bool = false, at: math.Vec3 = math.Vec3.ZERO, rot: math.Quat = math.Quat.IDENTITY, curl: f32 = 0.1 }
+
+fn palm_down(d: f32) -> math.Quat { math.Quat.from_rotation_z(d*std.f32.HALF_PI) }
+
+fn Game.demo(g: Game) -> Demo {
+    let l = g.lesson
+    if g.rules.mode != LESSON || !g.pilot.xr || g.phase != LIVE || l.cheer > 0.0 || l.t < 0.7 { return Demo {} }
+    let c = g.run.cups[0]
+    let u = fract((l.t-0.7)/2.1)
+    let go = std.f32.smoothstep(0.10,0.55,u)
+    let shut = std.f32.smoothstep(0.48,0.66,u)
+    let off = side(1-g.pilot.selected)
+    let main = side(g.pilot.selected)
+    match l.step {
+        L_WAVE => {
+            let q = math.Quat.from_rotation_z(0.42*std.f32.sin(l.t*7.0)).mul(math.Quat.from_rotation_y(-std.f32.HALF_PI)).mul(math.Quat.from_rotation_x(std.f32.HALF_PI))
+            Demo { on: true,at: v(0.27,1.40,-0.55),rot: q,curl: 0.02 }
+        }
+        L_HEIGHT => Demo { on: g.legs.pull > 1,at: v(LEVER.x+0.10,LEVER.y-0.09,LEVER.z+0.14).lerp(LEVER.add(v(0.045,0.0,0.01)),go).add(v(0.0,0.05*std.f32.sin(l.t*3.0)*shut,0.0)),curl: 0.08+0.62*shut }
+        L_STRETCH => Demo { on: true,left: std.f32.sin(l.t*3.0) < 0.0,at: v(if std.f32.sin(l.t*3.0) < 0.0 { -0.18 } else { 0.18 },1.36,mix(-0.35,-0.62,go)),curl: 0.04 }
+        L_SLAP => Demo { on: true,at: v(0.04,mix(1.17,TABLE+0.062,go),-0.36),rot: palm_down(1.0),curl: 0.05 }
+        L_GRAB => Demo { on: true,at: v(0.30,1.12,-0.27).lerp(c.at.add(v(0.062,0.0,0.01)),go),curl: 0.08+0.62*shut }
+        L_POUR => {
+            let q = math.Quat.from_rotation_z(-main*1.25*std.f32.smoothstep(0.25,0.7,u))
+            Demo { on: true,left: main < 0.0,at: c.at.add(v(main*0.20,0.02,-0.02)),rot: q,curl: 0.72 }
+        }
+        L_SWAT => {
+            let x = mix(off*0.33,off*0.02,std.f32.smoothstep(0.30,0.62,u))
+            Demo { on: true,left: off < 0.0,at: v(x,1.36,-0.62),rot: math.Quat.from_rotation_x(0.9),curl: 0.05 }
+        }
+        L_RAIL => Demo { on: true,left: off < 0.0,at: v(off*0.27,1.27,-0.42).lerp(v(off*0.27,1.082,-0.645),go),rot: palm_down(off),curl: 0.08+0.8*shut }
+        L_THROW => {
+            let bowl = bowl_at(1-g.pilot.selected)
+            let up = std.f32.smoothstep(0.55,0.95,u)
+            let near = v(off*0.36,1.25,-0.30).lerp(bowl.add(v(0.0,0.05,0.0)),std.f32.smoothstep(0.0,0.3,u))
+            Demo { on: true,left: off < 0.0,at: near.lerp(v(off*0.25,1.42,-0.72),up),rot: palm_down(off).slerp(math.Quat.from_rotation_x(0.8),up),
+                curl: if u < 0.3 { 0.1 } else if u < 0.86 { 0.66 } else { 0.05 } }
+        }
+        L_PASS => Demo { on: true,left: off < 0.0,at: v(off*0.27,1.22,-0.33).lerp(c.at.add(v(off*0.062,-0.012,0.01)),go),curl: 0.08+0.62*shut }
+        L_BUDDY => {
+            if c.owner == ROBOT { return Demo { on: true,left: main < 0.0,at: v(main*0.1,1.20,-0.34).lerp(c.at.add(v(main*0.07,0.0,0.03)),go),curl: 0.08+0.62*shut } }
+            Demo { on: true,left: main < 0.0,at: c.at.add(v(main*0.07,0.0,0.0)).lerp(offer_at(g.pilot.selected).add(v(main*0.07,0.0,0.0)),go),curl: 0.7 }
+        }
+        L_PARK => Demo { on: true,left: main < 0.0,at: v(main*0.16,mix(1.27,TABLE+0.09,go),-0.45),curl: 0.7-0.6*shut }
+        _ => Demo {}
+    }
+}
+
+test "every lesson step has something to say" {
+    for i in 0..=L_DONE {
+        let l = Lesson { step: i }
+        assert l.title().len() > 5 && l.line().len() > 10 && l.line(true).len() < 110
+    }
+}
