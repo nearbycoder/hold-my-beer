@@ -51,6 +51,8 @@ npm run profile        # draws, triangles and simulation cost of all 52 sets
 node tools/players.mjs # win rates of clumsy, regular and skilled bots
 ```
 
+Every push to `main` runs all of this and then publishes the tested build to GitHub Pages through the `gh-pages` branch.
+
 ## Find your way around
 
 | Folder | What’s in it |

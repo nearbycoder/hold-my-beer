@@ -1,4 +1,5 @@
-// End-to-end playtest of dist/ in Chrome, on desktop, phone and an emulated Quest 3.
+// End-to-end playtest in Chrome, on desktop, phone and an emulated Quest 3.
+// Plays dist/, or a published copy with SITE_URL=https://… node tools/playtest.mjs
 import assert from 'node:assert/strict'
 import {mkdirSync,readFileSync} from 'node:fs'
 import {fixture} from './browser.mjs'
@@ -10,6 +11,7 @@ let failed=0
 async function check(name,size,body,setup){
   if(only&&!name.includes(only))return
   const rig=await fixture(...size)
+  if(process.env.SITE_URL)rig.url=process.env.SITE_URL.replace(/\/$/,'')
   try{
     await setup?.(rig)
     await body(rig)
@@ -113,7 +115,7 @@ await check('videos load and dialogs close with Escape',[1280,720],async({page,u
 })
 await check('installed copy plays offline',[1100,720],async({page,url})=>{
   await page.goto(url)
-  await page.evaluate(()=>navigator.serviceWorker.register('/sw.js').then(()=>navigator.serviceWorker.ready))
+  await page.evaluate(()=>navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready))
   await page.waitForFunction(()=>navigator.serviceWorker.controller,null,{timeout:20000})
   await page.context().setOffline(true)
   await page.goto(url+'/?play&stage=39')

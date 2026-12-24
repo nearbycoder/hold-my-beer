@@ -6,7 +6,9 @@ import {campaign} from '../site/campaign.js'
 const BUDGET={draws:80,triangles:110_000,step:.5}
 const args=process.argv.slice(2),check=args.includes('--check')
 const wanted=args.filter(a=>/^\d+$/.test(a)).map(Number)
-const rig=await studio(1280,720)
+// Counts don't depend on the size of the picture, so a machine without a GPU draws a small one.
+const countsOnly=!!process.env.PROFILE_COUNTS_ONLY
+const rig=await studio(...(countsOnly?[160,90]:[1280,720]))
 const rows=[]
 try{
   for(const level of wanted.length?wanted:campaign.map(({id})=>id)){
@@ -32,7 +34,7 @@ try{
 console.log('stop  draws  triangles  step ms (mean / worst)  name')
 let over=0
 for(const r of rows){
-  const bad=r.draws>BUDGET.draws||r.triangles>BUDGET.triangles||!process.env.PROFILE_COUNTS_ONLY&&r.mean>BUDGET.step
+  const bad=r.draws>BUDGET.draws||r.triangles>BUDGET.triangles||!countsOnly&&r.mean>BUDGET.step
   if(bad)over++
   console.log(`${String(r.level+1).padStart(4)}  ${String(r.draws).padStart(5)}  ${String(Math.round(r.triangles)).padStart(9)}  ${r.mean.toFixed(3).padStart(8)} / ${r.worst.toFixed(1).padEnd(11)}  ${campaign[r.level].name}${bad?'  OVER':''}`)
 }
