@@ -81,11 +81,17 @@ fn dz_eyes(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, gap: f32, d: 
     }
 }
 
-// Origin at the bridge of the nose in Y. Leave the crown bare for the costume.
-fn dz_face(mut s: Stage, mut w: bxr.World, skin: u32, hair: u32, gaze: f32, worried: bool = true, eyewear: bool = false) {
+@derive(Copy, Eq)
+enum DzExpression { Shock, Smile, SkiGoggles, Sunglasses }
+
+// Origin at the bridge of the nose in Y. The costume supplies hats and eyewear.
+fn dz_face(mut s: Stage, mut w: bxr.World, skin: u32, hair: u32, gaze: f32, expression: DzExpression = .Shock) {
+    let worried = expression == .Shock || expression == .SkiGoggles
     let _ = s.ball(mut w, skin, 0.0,0.0,0.0, 0.55,0.56,0.48)
     let _ = s.ball(mut w, hair, 0.0,0.105,-0.08, 0.575,0.46,0.42)
-    if !eyewear { dz_eyes(mut s, mut w, 0.0,0.044,0.203, 0.193,0.155, gaze,0.08) }
+    if expression == .Shock || expression == .Smile {
+        dz_eyes(mut s, mut w, 0.0,0.044,0.203, 0.193,0.155, gaze,0.08)
+    }
     for side in [-1.0f32, 1.0] {
         let _ = s.ball(mut w, skin, side*0.27,-0.012,-0.014, 0.102,0.15,0.085)
         let _ = s.ball(mut w, hair, side*0.24,0.114,0.045, 0.071,0.185,0.121)

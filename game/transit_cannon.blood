@@ -171,6 +171,9 @@ priv fn tr_big_top(mut s: Stage, mut w: bxr.World) {
 fn tr_cannon(mut s: Stage, mut w: bxr.World) {
     s.sky(mut w, 0x24205a, 0x7f2137, 0x7f3527)
     tr_big_top(mut s, mut w)
+    let _ = s.can(mut w, 0xa24427, -0.164, 0.011, -4.526, 2.706, 0.01, 1.871)
+    let _ = s.can(mut w, 0x85352f, -0.206, 0.018, -4.508, 2.06, 0.011, 1.59)
+    let _ = s.can(mut w, 0xad4726, -1.848, 0.011, -3.918, 1.288, 0.011, 0.854)
     tr_launcher(mut s, mut w)
     tr_ringmaster(mut s, mut w)
     tr_rod(mut s, mut w, 0x2c1726, v(-1.447, 0.327, -3.837), v(-1.276, 0.114, -4.486), 0.056)

@@ -1,0 +1,57 @@
+// One small stroke set for both the arcade cabinet and the game.
+const paths = {
+  play:'<path fill="currentColor" stroke-width="1.6" d="M5 3 21 12 5 21Z"/>',
+  trailer:'<circle cx="12" cy="12" r="10"/><path d="M10 8 16 12 10 16Z" fill="currentColor" stroke-width="1.4"/>',
+  pause:'<path stroke-width="4" d="M8 5V19M16 5V19"/>',
+  menu:'M3 5H21M3 12H21M3 19H21',
+  close:'M5 5 19 19M19 5 5 19',
+  arrow:'M3 12H21M14 5 21 12 14 19',
+  back:'M21 12H3M10 5 3 12 10 19',
+  up:'M5 19 19 5M6 5H19V18',
+  down:'M5 9 12 16 19 9',
+  sound:'M2 9H6L11 5V19L6 15H2ZM15 8Q19 12 15 16M18 4Q26 12 18 20',
+  mute:'M2 9H6L11 5V19L6 15H2ZM16 9 22 15M22 9 16 15',
+  vr:'M6 5H18Q22 5 22 10V16Q22 19 19 19H17C14 19 14 15 12 15S10 19 7 19H5Q2 19 2 16V10Q2 5 6 5ZM7 10H8M16 10H17',
+  mobile:'<rect width="12" height="20" x="6" y="2" rx="2"/><path d="M11 18H13"/>',
+  desktop:'<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M12 17V21M8 21H16"/>',
+  star:'<path fill="currentColor" stroke-width="1" d="M12 1 15 8 23 9 17 14.5 19 22 12 18 5 22 7 14.5 1 9 9 8Z"/>',
+  burst:'<path fill="currentColor" stroke="none" d="M12 0 14.8 6.6 20.5 3.5 17.4 9.2 24 12 17.4 14.8 20.5 20.5 14.8 17.4 12 24 9.2 17.4 3.5 20.5 6.6 14.8 0 12 6.6 9.2 3.5 3.5 9.2 6.6Z"/>',
+  github:'<path fill="currentColor" stroke="none" d="M12 .7a11.55 11.55 0 0 0-3.65 22.51c.58.11.79-.25.79-.56v-2.21c-3.22.69-3.89-1.37-3.89-1.37-.52-1.34-1.27-1.68-1.27-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.77 2.68 1.26 3.35.96.1-.74.4-1.26.73-1.55-2.57-.29-5.27-1.28-5.27-5.72 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.47.12-3.06 0 0 .97-.31 3.18 1.18a11.35 11.35 0 0 1 5.79 0c2.21-1.49 3.18-1.18 3.18-1.18.64 1.59.24 2.77.12 3.06.74.81 1.19 1.84 1.19 3.1 0 4.45-2.71 5.42-5.29 5.71.42.36.79 1.06.79 2.14v3.23c0 .31.21.68.8.56A11.55 11.55 0 0 0 12 .7Z"/>',
+  route:'M5 11A4 4 0 1 1 9 7Q9 10 5 14Q1 10 1 7M5 7H5.1M5 17H12Q16 17 16 14Q16 11 13 11H12M17 18 22 21M22 18 17 21M16 3 21 8M21 3 16 8',
+  infinity:'M12 12C8 6 7 6 5 6C0 6 0 18 5 18C10 18 14 6 19 6C24 6 24 18 19 18C17 18 16 18 12 12Z',
+  droplet:'M12 2C9 7 5 10 5 15A7 7 0 0 0 19 15C19 10 15 7 12 2ZM9 14Q9 17 12 18',
+  pair:'M2 5H10L9 19H3ZM14 5H22L21 19H15ZM3 10H9M15 10H21',
+  bell:'M2 17H22M3 20H21M4 15A8 8 0 0 1 20 15M12 7V4M10 4H14',
+  planet:'<circle cx="12" cy="12" r="8"/><path d="M4 12C-8 23 26 11 22 7C21 6 20 6 19 6"/>',
+  cup:'M4 3H20L18 21H6L4 3ZM5 8H19M9 11 9.5 16',
+  group:'<circle cx="9" cy="8" r="4"/><path d="M2 20Q2 14 9 14Q16 14 16 20M16 4A4 4 0 0 1 16 12M18 14Q22 15 22 20"/>',
+  hands:'M3 8 7 4H10L13 6 16 4H19L22 8 19 14 13 20 4 13ZM12 6 8 10Q9 13 12 11L14 10 19 15M7 15 5 17M10 18 8 20',
+  trophy:'M6 3H18V10A6 6 0 0 1 6 10ZM6 6H2Q2 12 6 12M18 6H22Q22 12 18 12M12 16V21M7 21H17',
+  sliders:'M3 6H7M11 6H21M3 12H14M18 12H21M3 18H6M10 18H21M8 4V8M16 10V14M8 16V20',
+  sun:'<circle cx="12" cy="12" r="5"/><path d="M12 1V3M12 21V23M1 12H3M21 12H23M4 4 5 5M19 19 20 20M4 20 5 19M19 5 20 4"/>',
+  calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3V7M17 3V7M3 10H21M8 15H9M14 15H15"/>',
+  restart:'M3 4V10H9M3 10A9 9 0 1 1 5 18',
+  shield:'M12 2 21 6 20 13Q19 19 12 22Q5 19 4 13L3 6ZM8 12 11 15 16 9',
+  closeup:'M9 2H2V9M15 2H22V9M9 22H2V15M15 22H22V15',
+  check:'M4 12 9 17 20 6',
+  lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7A4 4 0 0 1 16 7V10M12 15V16"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6V12L16 14"/>',
+  question:'<circle cx="12" cy="12" r="10"/><path d="M9 9A3 3 0 1 1 14 11L12 13V14M12 17V17.1"/>',
+  movie:'M2 5H16V19H2ZM16 10 22 6V18L16 14Z',
+  save:'M12 2V16M6 10 12 16 18 10M3 16V21H21V16',
+  send:'M12 17V2M6 8 12 2 18 8M5 12H3V22H21V12H19',
+  pin:'M12 22Q4 14 4 10A8 8 0 1 1 20 10Q20 14 12 22ZM12 7A3 3 0 1 1 12 13 3 3 0 1 1 12 7Z',
+  grid:'M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM14 14H21V21H14Z',
+  bolt:'<path fill="currentColor" d="M14 2 3 14H11L10 22 21 10H13Z"/>',
+  mr:'M12 2 21 7 21 17 12 22 3 17 3 7ZM3 7 12 12 21 7M12 12V22',
+  tilt:'M6 7 13 5 17 16 11 18ZM2 14Q2 5 8 3M2 14 1 10M2 14 5 11M22 10Q22 19 16 21M22 10 19 13M22 10 23 14',
+  help:'M3 8 12 3 21 8 12 13ZM6 11V17Q12 22 18 17V11M21 8V16',
+  warning:'M12 3 22 21H2ZM12 10V14M12 17V17.1',
+}
+export function icon(name) {
+  const d=paths[name]??paths.burst
+  return '<svg class="ico i-'+name+'" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(d.startsWith('<')?d:'<path d="'+d+'"/>')+'</svg>'
+}
+export function icons(parent=document){
+  for(const el of parent.querySelectorAll('[data-i]'))el.outerHTML=icon(el.dataset.i)
+}

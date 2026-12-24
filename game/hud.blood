@@ -119,8 +119,8 @@ fn Signboard.draw(mut h: Signboard,mut w: bxr.World,a: Run,r: Rules,p: Pilot,pha
     if summary {
         if phase == READY {
             h.data.set(mut w,"HOLD MY BEER")
-            h.sub.set(mut w,if p.ar && !placed { "Aim at an empty table. Trigger to place." } else { "Keep the glass upright. Stay seated." })
-            h.buttons.set(mut w,if p.ar && !placed { "Virtual drinks only. Keep the area clear." } else { "Hold your wrist upright and grip or pinch to start." })
+            h.sub.set(mut w,if p.ar && !placed { "Aim at clear space. Trigger to place." } else { "Keep the glass upright. Stay in bounds." })
+            h.buttons.set(mut w,if p.ar && !placed { "Green: surface. Amber: floating table." } else { "Hold your wrist upright and grip or pinch to start." })
         } else if phase == COUNT {
             h.data.set_int(mut w,"",std.f32.ceil(count).to_i64())
             h.sub.set(mut w,"Keep it upright")

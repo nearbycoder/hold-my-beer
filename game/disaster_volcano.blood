@@ -138,7 +138,7 @@ priv fn dz_roast(mut s: Stage, mut w: bxr.World) {
         let _ = s.ball(mut w,0x462c47,side*0.175,-0.916,0.0,0.38,0.389,0.488)
         let _ = s.ball(mut w,0xfb753d,side*0.175,-1.466,0.1,0.262,0.163,0.38)
     }
-    dz_face(mut s,mut w,0xffb571,0x542640,0.0,false,true)
+    dz_face(mut s,mut w,0xffb571,0x542640,0.0,.Sunglasses)
     for side in [-1.0f32,1.0] {
         dz_disk(mut s,mut w,0x26142d,side*0.111,0.055,0.279,0.203,0.045)
         dz_hoop(mut s,mut w,0xeeb33a,side*0.111,0.055,0.291,0.228)

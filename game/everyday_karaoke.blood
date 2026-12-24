@@ -76,6 +76,15 @@ fn edKaraoke(mut s: Stage, mut w: bxr.World) {
         }
         edHalo(mut s, mut w, finish,0xde0c33, d * 0.756,2.141,-5.785, 2.266,0.986,0.735)
         edBooth(mut s, mut w, 0xb11940,4.361 * d,-0.925,-d * 1.571)
+        let side = edSideWall(mut s, mut w, d,4.879,-0.925)
+        let _ = s.can(mut w, 0x231136, 0.0,0.379,1.504, 0.224,0.758,0.218)
+        let _ = s.can(mut w, 0x7e134d, 0.0,0.752,1.504, 1.228,0.127,1.228)
+        let _ = s.ring(mut w, 0xffbd37, 0.0,0.754,1.504, 1.263,0.799,1.263)
+        edMug(mut s, mut w, 0.183,0.93,1.386,-1.0)
+        edMug(mut s, mut w, -0.244,0.93,1.592,1.0)
+        edStar(mut s, mut w, 0.0,2.069,0.068,wash,0.693)
+        edHalo(mut s, mut w, finish,wash, 0.0,2.069,0.09, 1.53,1.496,0.529)
+        s.parent = side
         edBooth(mut s, mut w, 0x70259a,1.917 * d,2.774,3.1416)
         for j in 0..7u64 {
             let x = d * (2.104 + j.to_f32() * 0.462)

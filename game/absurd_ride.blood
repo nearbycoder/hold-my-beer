@@ -407,8 +407,13 @@ fn absTourney(mut s: Stage, mut w: bxr.World) {
         }
         for i in 0..8u64 {
             let f = i.to_f32()
-            let p = s.ball(mut w,0xffefbe,side*(0.085+0.046*f),2.479+0.113*std.f32.sin(f*4.23),-3.939,0.061,0.081,0.061)
-            s.animate(w,p,0,0.12,4.95,0.538*f)
+            // Gather at the rim on contact, then splash up and out as the
+            // lances recoil. Each droplet lags the last by part of a stride.
+            let drop = s.group(mut w,side*(0.075+0.036*f),2.429+0.033*std.f32.sin(f*4.23),-3.939)
+            s.animate(w,s.parent,1,-side*(0.041+0.026*f),4.95,1.571-0.052*f)
+            let p = s.ball(mut w,0xffefbe,0.0,0.0,0.0,0.061,0.081,0.061)
+            s.animate(w,p,0,0.093+0.024*f,4.95,-0.081*f)
+            s.parent = drop
             let fleck = s.box(mut w,flag,side*(1.719+0.296*f),1.357,-4.64+1.02*std.f32.sin(f*2.7),0.109,0.188,0.023)
             s.animate(w,fleck,11,1.338,1.78,2.72*f)
             s.animate(w,fleck,8,1.0,3.03,f)

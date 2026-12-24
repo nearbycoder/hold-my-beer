@@ -128,6 +128,7 @@ fn edWharf(mut s: Stage, mut w: bxr.World) {
             if i < 4 { edRod(mut s, mut w, 0xbaa078, v(d * 4.166,0.805,z),v(d * 4.166,0.805,z + 2.411),0.051) }
         }
         edCatch(mut s, mut w, d)
+        edRegatta(mut s, mut w, d)
     }
     for d in [-1.0f32,1.0] {
         let _ = s.can(mut w, 0x68382a, -2.255 + d * 1.211,1.313,-3.907, 0.092,2.617,0.093)
@@ -187,5 +188,56 @@ priv fn edBoathouse(mut s: Stage, mut w: bxr.World) {
     }
     let _ = s.box(mut w, 0x123144, 0.0,2.822,0.409, 3.286,0.596,0.178)
     let _ = s.sign(mut w, "PIER  7", 0xffdb89, 0.0,2.824,0.536, 0.314)
+    s.parent = old
+}
+
+priv fn edRegatta(mut s: Stage, mut w: bxr.World, d: f32) {
+    let old = edSideWall(mut s, mut w, d,10.24,0.184)
+    for i in 0..4u64 {
+        let x = i.to_f32() * 6.767 - 9.419
+        let _ = s.ball(mut w, if i % 2 == 0 { 0x29746b } else { 0x285b6d }, x,-0.689,-12.436, 9.571,2.384 + i.to_f32() * 0.763,5.362)
+    }
+    edCloud(mut s, mut w, -5.463,5.074,-8.261,1.637)
+    edCloud(mut s, mut w, 4.936,4.316,-6.583,1.153)
+    for i in 0..18u64 {
+        let x = (i.to_f32() - 8.5) * 0.873
+        let z = 5.349 - ((i * 13) % 17).to_f32() * 0.614
+        let ripple = s.box(mut w, if i % 3 == 0 { 0xffe0a8 } else { 0x1b99ac }, x,-0.527,z, 0.96,0.027,0.094)
+        s.animate(w, ripple, 1, 0.276, 0.841, x + d)
+    }
+    for k in 0..2u64 {
+        let close = k == 0
+        let x = if close { d * 2.382 } else { -d * 4.176 }
+        let saved = s.group(mut w, x,-0.338,if close { 0.0 } else { -3.391 })
+        if !close { w.set_scale(s.parent,math.Vec3.splat(0.747)) }
+        s.animate(w, s.parent, 5, 0.072, 1.433, x)
+        let _ = s.ball(mut w, 0x17335c, 0.0,0.0,0.0, 3.591,0.847,1.051)
+        let _ = s.box(mut w, if close { 0xe52b24 } else { 0x19b0ab }, 0.0,0.293,0.0, 3.234,0.208,0.876)
+        let _ = s.box(mut w, 0xffebb2, 0.0,0.433,0.0, 3.292,0.097,0.908)
+        let _ = s.can(mut w, 0x361b31, 0.0,2.21,0.0, 0.081,3.714,0.083)
+        let _ = s.box(mut w, 0xd8182b, -0.348,3.921,0.0, 0.678,0.264,0.063)
+        let _ = s.cone(mut w, 0xffefcc, 0.647,2.046,0.0, 1.273,2.895,0.36)
+        let _ = s.cone(mut w, if d < 0.0 { 0xff9709 } else { 0xdf1535 }, -0.669,1.732,0.0, 1.291,2.301,0.379)
+        edBeam(mut s, mut w, 0x493543, v(0.0,3.724,0.0),v(0.661,3.454,0.0),0.049)
+        edBeam(mut s, mut w, 0x493543, v(0.0,3.599,0.0),v(-0.684,2.872,0.0),0.049)
+        edBeam(mut s, mut w, 0x51293a, v(-1.436,0.574,0.0),v(1.368,0.574,0.0),0.062)
+        for t in [-1.0f32,1.0] {
+            edBeam(mut s, mut w, 0x392739, v(0.0,3.667,-0.058),v(t * 1.582,0.399,-0.058),0.035)
+        }
+        s.parent = saved
+    }
+    for i in 0..5u64 {
+        let x = (i.to_f32() - 2.0) * 2.75 + d * 0.627
+        let z = 1.4 - (i % 3).to_f32() * 2.831
+        let bird = s.group(mut w, x,3.816 + std.f32.sin(x) * 0.477,z)
+        s.animate(w, s.parent, 1, 0.889, 0.433, x)
+        for t in [-1.0f32,1.0] {
+            let hinge = s.group(mut w, 0.0,0.0,0.0)
+            s.animate(w, s.parent, 5, t * 0.328, 3.275, x)
+            edLock(mut s, mut w, 0xffefd5, t * 0.297,0.103,0.0, 0.651,0.087,0.117,t * 0.341)
+            s.parent = hinge
+        }
+        s.parent = bird
+    }
     s.parent = old
 }

@@ -10,7 +10,6 @@
   },
   "scripts": {
     "build": "node tools/build.mjs",
-    "dev": "node tools/serve.mjs",
     "start": "node tools/serve.mjs",
     "check": "node tools/blood.mjs check",
     "test:blood": "node tools/blood.mjs test",

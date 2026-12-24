@@ -5,7 +5,7 @@ import {existsSync} from 'node:fs'
 import {serve} from './serve.mjs'
 export async function fixture(width=1280,height=720,flags=[]){
   const exe=[process.env.CHROME_PATH,'C:/Program Files/Google/Chrome/Application/chrome.exe','/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(p=>p&&existsSync(p))
-  const browser=await chromium.launch({executablePath:exe,headless:true,args:['--enable-webgl','--enable-unsafe-swiftshader','--disable-background-timer-throttling',...flags]})
+  const browser=await chromium.launch({executablePath:exe,headless:true,args:['--enable-webgl','--enable-unsafe-swiftshader','--disable-background-timer-throttling',...(process.env.SOFTWARE_GPU?['--use-angle=swiftshader']:[]),...flags]})
   const server=await serve()
   const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1})
   const errors=[]

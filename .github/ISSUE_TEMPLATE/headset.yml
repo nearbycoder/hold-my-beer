@@ -1,0 +1,26 @@
+name: Headset report
+description: Tell us how it plays on a real device
+labels: [headset]
+body:
+  - type: input
+    id: device
+    attributes:
+      label: Headset, system version and browser
+      placeholder: Quest 3S, v85, Meta Quest Browser
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: What did you try?
+      multiple: true
+      options: [VR with controllers, VR with hands, Tabletop MR with controllers, Tabletop MR with hands]
+    validations:
+      required: true
+  - type: textarea
+    id: feel
+    attributes:
+      label: How did it go?
+      description: Grip, reach, frame rate, comfort, tracking. Good news counts too. docs/HEADSETS.md has a checklist.
+    validations:
+      required: true

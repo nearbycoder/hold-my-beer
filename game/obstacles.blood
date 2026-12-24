@@ -10,7 +10,7 @@ fn prop_kind(r: Rules,i: u64) -> u32 {
     20
 }
 
-priv fn Run.send(mut a: Run,r: Rules,slot: u64,kind: u32,delay: f32 = 0.0) {
+fn Run.send(mut a: Run,r: Rules,slot: u64,kind: u32,delay: f32 = 0.0) {
     if a.danger[slot].live { return }
     let weather = a.director.weather
     let x = (a.director.rng.roll()-0.5)*2.0
@@ -95,7 +95,7 @@ priv fn Run.swat(mut a: Run, mut b: Hazard, i: u64, catch_it: bool) {
 
 priv fn Run.strike(mut a: Run,mut b: Hazard,which: u64) {
     let dir = b.vel.normalize_or_zero()
-    let hit = (1.25+0.47*b.scale)*std.f32.clamp(a.director.weather.pressure,0.69,1.6)
+    let hit = (1.25+0.47*b.scale)*std.f32.clamp(0.6+0.22*a.director.weather.pressure,0.69,0.98)
     a.cups[which].bonk(dir,hit)
     b.vel = v(dir.x*1.7+0.3,1.6,-1.8)
     b.gravity = 5.0

@@ -61,6 +61,41 @@ priv fn edLiftCab(mut s: Stage, mut w: bxr.World) {
     let _ = s.box(mut w, 0x113349, 0.0,1.739,3.317, 2.591,1.267,0.07)
     let hotel = s.sign(mut w, "GRAND HOTEL", 0xffbb53, 0.0,1.755,3.269, 0.207)
     s.tilt(mut w, hotel, 0.0,3.142,0.0)
+    let finish = edLightFinish(mut w)
+    let rear = edBehind(mut s, mut w, 3.257)
+    for d in [-1.0f32,1.0] {
+        for i in 0..3u64 {
+            let y = 1.75 + d * (0.263 + i.to_f32() * 0.089)
+            let _ = s.box(mut w, 0xf1ad45, 0.0,y,0.023, 1.761 - i.to_f32() * 0.397,0.023,0.046)
+        }
+        edSlant(mut s, mut w, 0xe5ac54, 0.0,1.75 + d * 0.402,0.069, 0.185,0.185,0.036,0.7854)
+    }
+    s.parent = rear
+    for d in [-1.0f32,1.0] {
+        let wall = edSideWall(mut s, mut w, d,2.026,-0.289)
+        for i in 0..7u64 {
+            let x = (i.to_f32() - 3.0) * 1.07
+            if i % 2 == 1 {
+                let _ = s.box(mut w, 0x572a25, x,1.747,0.021, 0.284,0.97,0.079)
+                for k in 0..3u64 {
+                    let height = if k == 1 { 0.662f32 } else { 0.505f32 }
+                    let _ = s.lamp(mut w, 0xffb34e, x + (k.to_f32() - 1.0) * 0.089,1.81,0.089, 0.072,height,0.065)
+                }
+                edHalo(mut s, mut w, finish,0xff6714, x,1.797,0.107, 0.689,1.151,0.49)
+                for t in [-1.0f32,1.0] {
+                    let _ = s.box(mut w, 0xecaa4c, x,1.812 + t * 0.34,0.127, 0.322,0.063,0.111)
+                    edSlant(mut s, mut w, 0xffcf6e, x,1.812 + t * 0.409,0.132, 0.138,0.138,0.086,0.7854)
+                }
+            } else {
+                for t in [-1.0f32,1.0] {
+                    edBeam(mut s, mut w, 0xd7903e, v(x,1.227,0.023),v(x + t * 0.324,1.733,0.023),0.023)
+                    edBeam(mut s, mut w, 0xd7903e, v(x,2.242,0.023),v(x + t * 0.324,1.733,0.023),0.023)
+                }
+                edSlant(mut s, mut w, 0xe7a744, x,1.733,0.029, 0.164,0.164,0.039,0.7854)
+            }
+        }
+        s.parent = wall
+    }
 }
 
 fn edLift(mut s: Stage, mut w: bxr.World) {

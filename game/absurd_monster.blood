@@ -35,7 +35,11 @@ priv fn crabClaw(mut s: Stage, mut w: bxr.World, side: f32) {
     if side < 0.0 { crabTrain(mut s,mut w) }
     for d in [-1.0f32,1.0] {
         let knuckle = s.group(mut w,d*0.296,0.208,0.0)
-        if side > 0.0 { s.animate(w,s.parent,5,d*0.249,3.171,1.652) }
+        if side > 0.0 {
+            // The ivory tips meet as the claw snaps shut.
+            s.tilt(mut w,s.parent,0.0,0.0,-d*0.153)
+            s.animate(w,s.parent,5,d*0.217,3.171,1.652)
+        }
         s.abOval(mut w,0xf72638,v(-0.101*d,-0.241,-0.035),v(d*0.261,0.568,0.042),0.403,0.529)
         s.abTip(mut w,0xff4a33,v(d*0.154,0.376,0.038),v(-d*0.21,0.91,0.046),0.355)
         s.abTip(mut w,0xffde97,v(-d*0.087,0.703,0.044),v(-d*0.227,0.952,0.05),0.167)
@@ -128,7 +132,9 @@ priv fn cityChopper(mut s: Stage, mut w: bxr.World) {
     s.parent = rotor
     for side in [-1.0f32,1.0] {
         s.box(mut w,0x1e1b2f,0.0,-0.211,side*0.119,0.466,0.027,0.029)
-        s.abBar(mut w,0x201b32,v(side*0.139,-0.089,0.0),v(side*0.139,-0.212,0.119),0.022,0.021)
+        for x in [-0.139f32,0.139] {
+            s.abBar(mut w,0x201b32,v(x,-0.089,0.0),v(x,-0.212,side*0.119),0.022,0.021)
+        }
     }
     s.parent = street
 }

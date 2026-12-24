@@ -85,6 +85,46 @@ priv fn siegeEngine(mut s: Stage, mut w: bxr.World) {
     s.parent = path
 }
 
+// A survivor rows away from the drawbridge on an upside-down banquet table.
+priv fn siegeMoat(mut s: Stage, mut w: bxr.World) {
+    for i in 0..13u64 {
+        let f = i.to_f32()
+        let (a,b) = std.f32.sin_cos((f-6.0)*0.291)
+        let h = 1.336+0.616*std.f32.sin(f*2.938)
+        s.ball(mut w,0x554766,12.313*a,0.0,11.935*b,5.211,h,5.521)
+        s.cone(mut w,0x295665,11.902*a,h,11.233*b,1.568,h*1.949,1.536)
+        s.ball(mut w,0x76a792,7.711*a,-0.058,7.465*b,1.373,0.062,0.121)
+    }
+    let water = s.group(mut w,0.239,0.017,4.789)
+    s.tilt(mut w,s.parent,0.0,2.838,0.0)
+    s.animate(w,s.parent,5,0.049,1.726,0.271)
+    s.animate(w,s.parent,1,0.482,0.519,1.041)
+    s.box(mut w,0x803927,0.0,0.0,0.0,2.307,0.222,1.681)
+    for side in [-1.0f32,1.0] {
+        for end in [-1.0f32,1.0] {
+            s.can(mut w,0x9e492b,side*0.974,0.452,end*0.707,0.145,0.787,0.147)
+            s.ball(mut w,0xd8a448,side*0.974,0.835,end*0.707,0.19,0.17,0.189)
+        }
+        let oar = s.group(mut w,side*1.131,0.284,0.0)
+        s.animate(w,s.parent,4,side*0.415,1.726,0.0)
+        s.abRod(mut w,0xfcb95f,v(-side*0.805,0.381,0.0),v(side*0.955,-0.538,0.0),0.076)
+        s.abOval(mut w,0xd96929,v(side*0.484,-0.253,0.0),v(side*1.109,-0.607,0.0),0.259,0.342)
+        s.parent = oar
+        for j in 0..6u64 {
+            let f = j.to_f32()
+            s.ball(mut w,0xaed5bc,side*(1.183+0.077*std.f32.sin(3.14*f+1.15)),-0.043,
+                -0.737+f*0.285,0.274,0.158,0.441)
+        }
+    }
+    s.abRod(mut w,0x6c2f27,v(0.974,0.74,-0.706),v(0.974,2.381,-0.706),0.053)
+    s.box(mut w,0xffedb9,1.375,2.037,-0.706,0.813,0.549,0.025)
+    let table = s.group(mut w,0.0,0.476,0.0)
+    w.set_scale(s.parent,math.Vec3.splat(0.807))
+    siegeChair(mut s,mut w,0x0e9897,false)
+    s.parent = table
+    s.parent = water
+}
+
 fn absSiege(mut s: Stage, mut w: bxr.World) {
     s.sky(mut w,0x413588,0xff825c,0x583151)
     w.env.lamp = bxr.Lamp { pos: v(-1.953,1.619,-6.892), reach: 3.98, color: v(5.364,1.986,0.437) }
@@ -147,6 +187,7 @@ fn absSiege(mut s: Stage, mut w: bxr.World) {
         siegeChair(mut s,mut w,if side<0.0 { 0x00aa86 } else { 0xd6582a },false)
         s.parent = chair
     }
+    siegeMoat(mut s,mut w)
     siegeEngine(mut s,mut w)
     let throne = s.group(mut w,0.798,1.107,-4.071)
     s.tilt(mut w,s.parent,-0.067,-0.314,-0.192)

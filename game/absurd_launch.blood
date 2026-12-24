@@ -24,8 +24,8 @@ priv fn launchExhaust(mut s: Stage, mut w: bxr.World, x: f32, y: f32, width: f32
 }
 
 priv fn launchRocket(mut s: Stage, mut w: bxr.World) {
-    let pad = s.group(mut w,-0.592,1.792,-5.934)
-    s.animate(w,s.parent,0,0.311,1.423,-1.045)
+    let pad = s.group(mut w,-0.592,1.864,-5.934)
+    s.animate(w,s.parent,0,0.236,1.423,-0.189)
     s.animate(w,s.parent,5,0.029,6.2,0.73)
     s.can(mut w,0xfde6b9,0.0,0.049,0.0,1.049,1.538,1.049)
     s.can(mut w,0xca142f,0.0,0.794,0.0,1.087,0.153,1.087)
@@ -142,8 +142,10 @@ fn absLaunch(mut s: Stage, mut w: bxr.World) {
             let r = 0.662+((i*3)%11).to_f32()*0.173
             let c: u32 = if r < 1.29 { 0xff9b43 } else if r < 1.94 { 0xffcf90 } else { 0xe2c7ba }
             let d = r*0.54
-            let steam = s.ball(mut w,c,r*a,0.06*std.f32.sin(f),r*b,d*1.47,d*0.86,d)
-            s.animate(w,steam,0,0.141,3.941,0.626*f)
+            // A low gap in the front bank keeps the engine bells visible.
+            let profile = 1.0-0.62*std.f32.max(0.0,b*b*b)
+            let steam = s.ball(mut w,c,r*a,0.06*std.f32.sin(f),r*b,d*1.47,d*0.86*profile,d)
+            s.animate(w,steam,0,0.141*profile,3.941,0.626*f)
         }
         s.parent = pad
     }

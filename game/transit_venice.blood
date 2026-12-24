@@ -203,8 +203,8 @@ fn tr_venice(mut s: Stage, mut w: bxr.World) {
     s.sky(mut w, 0x659fd3, 0xffb18e, 0x16667e)
     let _ = s.box(mut w, 0x147f94, 0.0, -0.121, -4.1, 24.0, 0.219, 39.0)
     for d in [-1.0f32, 1.0] {
-        for n in 1..5u64 { tr_palazzo(mut s, mut w, d, n) }
-        let _ = s.box(mut w, 0xda815b, 4.612 * d, 1.83, 2.819, 1.671, 3.751, 7.248)
+        for n in 0..5u64 { tr_palazzo(mut s, mut w, d, n) }
+        let _ = s.box(mut w, 0xda815b, 4.612 * d, 1.83, 5.161, 1.671, 3.751, 4.028)
         let _ = s.box(mut w, 0xf7ce97, d * 3.559, 0.142, 0.043, 0.686, 0.384, 16.821)
         for i in 0..3u64 {
             let x = d * 2.969
@@ -230,6 +230,16 @@ fn tr_venice(mut s: Stage, mut w: bxr.World) {
             s.animate(w, line, 1, 0.182, 1.453, k * 2.735 + d)
         }
     }
+    // Fresh washing across the canal, behind the player's boarding point.
+    tr_rod(mut s, mut w, 0x54353e, v(-3.897, 3.316, 2.682), v(3.897, 3.316, 2.682), 0.029)
+    let linen = [0xeee5cdu32, 0xc84342, 0x267185, 0xfbd160, 0xe2886f, 0xfffaf0]
+    for i in 0..6u64 {
+        let line = s.group(mut w, -2.476 + i.to_f32() * 0.991, 3.316, 2.682)
+        s.animate(w, s.parent, 3, 0.171, 1.563, i.to_f32() * 0.654)
+        let _ = s.box(mut w, linen[i], 0.0, -0.439, 0.0, 0.798, 0.882, 0.044)
+        let _ = s.box(mut w, linen[(i + 3) % 6], 0.0, -0.769, 0.0, 0.8, 0.054, 0.049)
+        s.parent = line
+    }
     tr_stone_bridge(mut s, mut w)
     let _ = s.box(mut w, 0xe2a562, 0.0, 1.307, -18.779, 5.112, 2.741, 1.626)
     let _ = s.can(mut w, 0xf5d194, 0.531, 3.218, -18.731, 2.711, 1.341, 2.709)
@@ -239,5 +249,7 @@ fn tr_venice(mut s: Stage, mut w: bxr.World) {
     let _ = s.box(mut w, 0xc65a3d, -2.04, 2.484, -18.674, 1.275, 5.098, 1.273)
     let _ = s.box(mut w, 0xf9d998, -2.04, 5.439, -18.674, 1.38, 0.947, 1.38)
     let _ = s.cone(mut w, 0x277e77, -2.04, 6.963, -18.674, 1.635, 2.213, 1.637)
+    let reflection = s.can(mut w, 0x14526b, -0.026, 0.002, -4.265, 4.879, 0.009, 1.532)
+    s.tilt(mut w, reflection, 0.0, -0.357, 0.0)
     tr_gondola(mut s, mut w)
 }

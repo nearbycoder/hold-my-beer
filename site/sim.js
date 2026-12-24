@@ -1,6 +1,7 @@
 import * as abi from '../host/abi.js'
 import {Experience,compile} from '../host/core.js'
 import {configure,makePad,S,K,PHASE} from './protocol.js'
+import {glasses} from './catalog.js'
 
 let modulePromise
 export function loadGame() {
@@ -49,6 +50,7 @@ export class Simulation {
     this.buffer=x.buffer
     // Reserved portion beyond the first 64 scratch words used by mesh sync.
     this.mail=new Float32Array(x.buffer,x.at.scratch+256,104)
+    this.snapshot=this.mail.subarray(24,104)
   }
   camera(aspect) {
     const b=this.x.input,s=this.state
@@ -61,9 +63,20 @@ export class Simulation {
       const arc=s[S.replay]*.18
       if(cut===1) lookAt(b,aspect,-.26-arc,1.57,-.15,x,y,z,phone?1.13:.93)
       else if(cut===2) lookAt(b,aspect,.08,1.79,-.27,x,y,z,phone?1.12:.91)
-      else lookAt(b,aspect,.39-arc,1.22,-.135,x,y,z,phone?1.3:1.04)
+      else{
+        // Low and across from the drinking arm, so the sleeve never hides the glass.
+        const side=this.config.hand===0?-1:1
+        lookAt(b,aspect,x-side*(.37-arc*.4),y-.13,z+.21,x,y+.025,z,phone?1.2:.98)
+      }
     } else if (this.config.preview) {
-      lookAt(b,aspect,0,1.49,-.113,.057,1.395,-.47,.77)
+      const g=glasses[this.config.glass]
+      const extent=Math.max(g.height+g.stem,g.rim*2.18,g.belly*2.3)
+      const fov=Math.max(.235,Math.min(1.23,Math.atan(extent*.00202)*2))
+      const center=(.18-.19*g.center)*g.height-.32*g.stem
+      const x=s[S.cupX]||.057,y=(s[S.cupY]||1.374)+center*.001
+      lookAt(b,aspect,x-.071,y+.102,-.129,x,y,s[S.tipX]||-.472,fov)
+    } else if(this.config.mini) {
+      writeView(b,aspect,0,1.55,phone?.13:.07,0,-.51,fov)
     } else {
       writeView(b,aspect,0,1.55,phone?.064:0,0,-.20944,fov)
     }
@@ -83,7 +96,7 @@ export class Simulation {
     x.frame()
     this.refresh()
     x.e.beer_status(x.h,x.at.scratch+352,80)
-    this.state.set(this.mail.subarray(24,104))
+    this.state.set(this.snapshot)
     return this.state
   }
   request(key){this.pad[1]|=key}

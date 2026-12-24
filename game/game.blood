@@ -9,6 +9,8 @@ struct Game {
     stage: Stage
     bar: Bar
     signs: Signboard
+    shade: bxr.interact.Shade
+    cursor: bxr.Entity
     mist: Mist
     film: Film
     pad: Pad = Pad {}
@@ -20,6 +22,7 @@ struct Game {
     fraction: f32 = 0.0
     idle: f32 = 0.0
     tail: f32 = 0.0
+    ending: f32 = 0.0
     lost_tracking: f32 = 0.0
     buttons: u32 = 0
     placed: bool = false
@@ -38,14 +41,22 @@ fn setup(mut w: bxr.World,r: Rules) -> Game {
         else if r.level < 26 { transit(mut s,mut w,r.level) }
         else if r.level < 39 { disaster(mut s,mut w,r.level) }
         else { absurd(mut s,mut w,r.level) }
+    } else {
+        s.sky(mut w,0xffbf51,0xf23c30,0xb31d2d)
+        w.env.sun_color = v(4.6,4.1,3.75)
+        w.env.lamp = bxr.Lamp { pos:v(0.22,1.55,-0.57),reach:0.58,color:v(2.3,2.8,3.3) }
     }
     s.parent = s.root
     let bar = Bar.new(mut w,mut s,r)
     let signs = Signboard.new(mut w,s)
+    let shade = bxr.interact.Shade.new(mut w)
+    let cursor = w.spawn(s.hoop,s.neon,math.Vec3.ZERO)
+    w.set_scale(cursor,math.Vec3.splat(0.22))
+    w.set_shown(cursor,false)
     let film = Film.new()
     let run = Run.new(r)
     Game { rules:r,tracker:bxr.input.Tracker.new(),run,pilot: Pilot {selected:r.hand},stage:s,
-        bar,signs,mist:Mist {},film,scene_lamp:w.env.lamp }
+        bar,signs,shade,cursor,mist:Mist {},film,scene_lamp:w.env.lamp }
 }
 
 fn Game.reset(mut g: Game,skip: bool) {
@@ -57,6 +68,7 @@ fn Game.reset(mut g: Game,skip: bool) {
     g.pilot.selected = g.rules.hand
     g.phase = if skip { LIVE } else { COUNT }
     g.tail = 0.0
+    g.ending = 0.0
     g.count = if skip { 0.0 } else { 2.55 }
     g.round += 1
     g.lost_tracking = 0.0
@@ -106,7 +118,7 @@ fn Game.controller(mut g: Game,f: bxr.input.Frame) {
     let b = (edge & bxr.abi.BTN_SECONDARY) != 0
     let x = (edge & (bxr.abi.BTN_PRIMARY<<8)) != 0
     let y = (edge & (bxr.abi.BTN_SECONDARY<<8)) != 0
-    if g.pilot.ar && !g.placed { return }
+    if g.pilot.ar && (!g.placed || g.pad.place) { return }
     if g.phase == READY {
         if pressed || grip || a { g.pad.hit |= PLAY }
     } else if g.phase == PAUSED {
@@ -205,6 +217,16 @@ fn Game.tick(mut g: Game,dt: f32) {
     g.run.pulse = 0.0
     while g.fraction+0.0000001 >= TICK {
         g.fraction -= TICK
+        if g.ending > 0.0 {
+            // The verdict is in. Let the shards land before the paperwork.
+            g.ending -= TICK
+            g.run.settle(TICK)
+            g.mist.step(mut g.run,g.rules,TICK)
+            let over = g.ending <= 0.0
+            g.film.capture(g.run,g.pilot,g.mist,over)
+            if over { g.phase = RESULT; g.tail = 1.1; g.ending = 0.0; break }
+            continue
+        }
         g.run.step(g.rules,mut g.pilot,g.pad,TICK)
         g.mist.step(mut g.run,g.rules,TICK)
         g.pad.hit = 0
@@ -214,8 +236,10 @@ fn Game.tick(mut g: Game,dt: f32) {
             g.pilot.palms[i].up = false
         }
         let done = g.run.tally.reason != END_NONE
-        if !g.rules.preview { g.film.capture(g.run,g.pilot,g.mist,done) }
-        if done {
+        let crash = done && g.run.tally.reason >= END_EMPTY && g.run.tally.reason <= END_DROP
+        if !g.rules.preview { g.film.capture(g.run,g.pilot,g.mist,done && !crash) }
+        if crash { g.ending = 0.95 }
+        else if done {
             g.phase = RESULT
             g.tail = 1.1
             break
@@ -229,6 +253,14 @@ fn Game.paint(mut g: Game,mut w: bxr.World,run: Run,p: Pilot,m: Mist) {
     let a = run
     if g.phase == READY || g.phase == COUNT { a.time = g.idle }
     g.stage.frame(mut w,g.rules,a,p)
+    let locating = p.ar && !g.placed
+    w.set_shown(g.stage.root,!locating)
+    w.set_shown(g.bar.root,!locating)
+    w.set_shown(g.cursor,locating && g.pad.anchored)
+    if locating && g.pad.anchored {
+        w.set_pos(g.cursor,w.rig.point_to_world(g.pad.anchor))
+        w.set_color(g.cursor,tint(if g.pad.floating { 0xffbb32 } else { 0x49ffa5 }))
+    }
     if w.env.lamp.reach == 0.0 { w.env.lamp = g.scene_lamp }
     g.bar.frame(mut w,g.rules,a,p,m,g.rules.cheap || g.pad.quality < 0.6)
     g.signs.draw(mut w,run,g.rules,p,g.phase,g.count,g.placed)
@@ -244,6 +276,7 @@ fn update(mut g: Game,mut w: bxr.World,f: bxr.input.Frame) {
     g.controller(f)
     g.commands()
     g.tick(dt)
+    g.shade.step(mut w,f.head,if g.pilot.xr && !g.pilot.ar { g.rules.vignette } else { 0.0 },false,dt)
     if g.phase == CINEMA && g.film.saved > 0 {
         let frame = g.film.read()
         let p = frame.pilot

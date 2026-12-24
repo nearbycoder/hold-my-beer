@@ -49,8 +49,9 @@ priv fn tr_skyline(mut s: Stage, mut w: bxr.World) {
 }
 
 priv fn tr_express(mut s: Stage, mut w: bxr.World) {
-    let owner = s.group(mut w, 1.82, 1.245, -6.81)
+    let owner = s.group(mut w, 1.82, 1.37, -6.81)
     s.animate(w, s.parent, 2, 1.06, 0.92, 0.45)
+    let _ = s.box(mut w, 0x142041, 0.0, -0.994, -2.441, 1.266, 0.011, 6.535)
     let hover = s.group(mut w, 0.0, 0.0, 0.0)
     s.animate(w, s.parent, 0, 0.04, 2.61, 0.76)
     for i in 0..3u64 {
@@ -59,6 +60,7 @@ priv fn tr_express(mut s: Stage, mut w: bxr.World) {
         let _ = tr_soft(s, mut w, 0x321c58, 0.0, 0.338, z, 2.01, 0.675, 4.17)
         let _ = s.ball(mut w, 0xe0f3ff, 0.0, 0.91, z, 1.983, 0.451, 4.44)
         let _ = s.box(mut w, 0x27204b, 0.0, -0.623, z, 1.83, 0.194, 4.16)
+        let _ = s.lamp(mut w, 0x139cef, 0.0, -0.722, z, 1.716, 0.021, 4.118)
         for d in [-1.0f32, 1.0] {
             let _ = s.lamp(mut w, 0x16d4ff, d * 0.987, -0.383, z, 0.069, 0.1, 4.118)
             for j in 0..5u64 {

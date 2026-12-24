@@ -89,6 +89,12 @@ fn edBirthday(mut s: Stage, mut w: bxr.World) {
             edBalloon(mut s, mut w, x,h,-4.842,colors[(i + 1) % 7])
         }
         edBooth(mut s, mut w, 0x187ba1,2.361 * d,2.748,3.142)
+        let old = edSideWall(mut s, mut w, d,4.345,-0.378)
+        edFestoon(mut s, mut w, 0.0,3.21,0.099,3.499,0.767,5)
+        edGift(mut s, mut w, -0.278,0.0,0.901,1.291,if d < 0.0 { 0x852581 } else { 0xa01430 },0xffb213)
+        let _ = s.cone(mut w, 0xffb213, 0.614,0.086,0.783, 0.202,0.172,0.187)
+        edBalloon(mut s, mut w, 0.614,1.754,0.783,if d < 0.0 { 0xed1b25 } else { 0x13879a })
+        s.parent = old
     }
     edFestoon(mut s, mut w, 0.0,3.429,-4.762,4.436,0.343,16)
     let _ = s.box(mut w, 0xe6931c, 0.196,2.424,-5.573, 4.083,0.869,0.092)

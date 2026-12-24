@@ -305,7 +305,7 @@ fn Bar.hazards(bar: Bar,mut w: bxr.World,a: Run,r: Rules,p: Pilot) {
     w.set_rot(bar.gauge,ang(1.54,0.0,0.0))
     w.set_scale(bar.gauge,math.Vec3.splat(0.25+0.10*work.fatigue))
     w.set_shown(bar.rail,!r.chill() && (r.job == 1 || p.brace))
-    w.set_shown(bar.table,!p.ar)
+    w.set_shown(bar.table,!p.ar && !r.preview)
     for i in 0..bar.course.len() {
         let active = a.work.route%r.points == i.to_u32()
         w.set_color(bar.course[i],tint(if active { 0xfcc437 } else { 0x5e6778 }))

@@ -27,6 +27,38 @@ priv fn edJet(mut s: Stage, mut w: bxr.World) {
     s.parent = old
 }
 
+priv fn edWorldTime(mut s: Stage, mut w: bxr.World, d: f32) {
+    let old = edSideWall(mut s, mut w, d,6.18,-0.482)
+    let west = ["SEATTLE","CHICAGO","BOSTON"]
+    let east = ["LONDON","ROME","TOKYO"]
+    let hours = [1.0f32,3.0,4.0,9.0,10.0,5.0]
+    let _ = s.box(mut w, 0x162641, 0.0,2.219,0.073, 7.596,2.403,0.141)
+    let _ = s.lamp(mut w, 0xfeb317, 0.0,3.373,0.161, 7.574,0.043,0.031)
+    for i in 0..3u64 {
+        let x = (i.to_f32() - 1.0) * 2.387
+        let city = if d < 0.0 { west[i] } else { east[i] }
+        let hour = if d < 0.0 { hours[i] } else { hours[i + 3] }
+        let _ = s.sign(mut w, city, 0xffc71b, x,1.429,0.162, 0.191)
+        let saved = s.group(mut w, x,2.402,0.201)
+        edDisc(mut s, mut w, 0xd39e4f, 0.0,0.0,0.0, 1.431,0.12)
+        edDisc(mut s, mut w, 0xe9f9eb, 0.0,0.0,0.069, 1.309,0.059)
+        for k in 0..4u64 {
+            let (sn,cs) = std.f32.sin_cos(k.to_f32() * 1.5708)
+            edDisc(mut s, mut w, 0x233651, sn * 0.552,cs * 0.552,0.109, 0.079,0.032)
+        }
+        let (sn,cs) = std.f32.sin_cos((hour + 0.55) * 0.523599)
+        edBeam(mut s, mut w, 0x163251, v(0.0,0.0,0.131),v(sn * 0.337,cs * 0.337,0.131),0.068)
+        edBeam(mut s, mut w, 0x163251, v(0.0,0.0,0.144),v(-0.148,-0.458,0.144),0.049)
+        let pivot = s.group(mut w, 0.0,0.0,0.181)
+        s.animate(w, s.parent, 8, 1.0, -0.10472, -1.9635)
+        let _ = s.box(mut w, 0xdf1625, 0.0,0.199,0.0, 0.021,0.691,0.022)
+        edDisc(mut s, mut w, 0xcd1239, 0.0,0.0,0.011, 0.119,0.044)
+        s.parent = pivot
+        s.parent = saved
+    }
+    s.parent = old
+}
+
 priv fn edLuggage(mut s: Stage, mut w: bxr.World, i: u64) {
     let hue = [0xac0e28u32,0x147989,0xe0781a,0x563e98,0x9e3933,0x145a9c,0xed3066]
     let t = i.to_f32()
@@ -124,12 +156,13 @@ fn edTerminal(mut s: Stage, mut w: bxr.World) {
     // Route markers and security ropes lead the eye toward the carousel.
     for d in [-1.0f32,1.0] {
         let extent = if d > 0.0 { -2.50f32 } else { -3.753f32 }
+        let lane = if d > 0.0 { 2.831f32 } else { -2.171f32 }
         for z in [-2.089f32,extent] {
-            let _ = s.can(mut w, 0x1d263f, 2.171 * d,0.043,z, 0.378,0.081,0.386)
-            let _ = s.can(mut w, 0x456177, 2.171 * d,0.544,z, 0.067,1.043,0.068)
-            let _ = s.can(mut w, 0x172040, 2.171 * d,1.019,z, 0.145,0.145,0.144)
+            let _ = s.can(mut w, 0x1d263f, lane,0.043,z, 0.378,0.081,0.386)
+            let _ = s.can(mut w, 0x456177, lane,0.544,z, 0.067,1.043,0.068)
+            let _ = s.can(mut w, 0x172040, lane,1.019,z, 0.145,0.145,0.144)
         }
-        let _ = s.box(mut w, 0xd20828, 2.171 * d,1.027,(extent - 2.089) * 0.5, 0.026,0.097,-extent - 2.089)
+        let _ = s.box(mut w, 0xd20828, lane,1.027,(extent - 2.089) * 0.5, 0.026,0.097,-extent - 2.089)
         for z in [-1.823f32,-2.42,-3.017] {
             edBeam(mut s, mut w, 0xf6b20f, v(d * 0.822,0.018,z),v(d * 0.977,0.018,z + 0.147),0.035)
             edBeam(mut s, mut w, 0xf6b20f, v(d * 0.822,0.018,z),v(d * 0.667,0.018,z + 0.147),0.035)
@@ -139,6 +172,7 @@ fn edTerminal(mut s: Stage, mut w: bxr.World) {
     edJet(mut s, mut w)
     edGates(mut s, mut w)
     edArrivals(mut s, mut w)
+    for d in [-1.0f32,1.0] { edWorldTime(mut s, mut w, d) }
     edActor(mut s, mut w, -1.588,1.571,-3.189,0.329,EdGuest {
         face: .Wince, dress: .Tie, style: .Balder, glasses: true
         shirt: 0x2b517e, trim: 0xfd213a, left: v(-0.392,-0.067,0.216), lprop: .Phone

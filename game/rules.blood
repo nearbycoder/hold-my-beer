@@ -158,6 +158,7 @@ struct Pad {
     aspect: f32 = 1.7
     anchor: math.Vec3 = math.Vec3.ZERO
     anchored: bool = false
+    floating: bool = false
     place: bool = false
     quality: f32 = 1.0
     camera: u32 = 0
@@ -168,7 +169,7 @@ fn Pad.read(p: [f32]) -> Pad {
     Pad { hold: p[0].to_u32(), hit: p[1].to_u32(), tilt: xy(p[2],p[3]), other: xy(p[4],p[5]),
         position: xy(p[6],p[7]), aim: xy(p[8],p[9]), replay: p[10], aim_live: p[11] > 0.5,
         zoom: p[12], aspect: p[13], anchor: v(p[14],p[15],p[16]), anchored: p[17] > 0.5,
-        place: p[18] > 0.5, quality: p[19], camera: p[20].to_u32() }
+        place: p[18] > 0.5, quality: p[19], camera: p[20].to_u32(),floating: p[21] > 0.5 }
 }
 
 fn Pad.pressed(p: Pad, key: u32) -> bool { (p.hit & key) != 0 }

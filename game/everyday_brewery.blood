@@ -99,9 +99,16 @@ priv fn edBrewHall(mut s: Stage, mut w: bxr.World) {
             let z = k.to_f32() * 2.459 - 5.829
             let _ = s.box(mut w, 0x12233d, d * 4.886,2.248,z, 0.334,4.546,0.328)
             let _ = s.lamp(mut w, 0xff991b, d * 4.713,1.996,z, 0.126,0.826,0.235)
-            edBarrel(mut s, mut w, d * 4.396,0.421,z + 0.461,0.0)
-            edBarrel(mut s, mut w, d * 4.396,1.238,z + 0.461,0.0)
+            let stack = edSideWall(mut s, mut w, d,4.396,z + 0.461)
+            edBarrel(mut s, mut w, 0.0,0.421,0.0,0.0)
+            edBarrel(mut s, mut w, 0.0,1.238,0.0,0.0)
+            s.parent = stack
         }
+        let wall = edSideWall(mut s, mut w, d,5.226,0.325)
+        let _ = s.box(mut w, 0xde832b, 0.0,2.293,0.109, 1.894,0.873,0.143)
+        let _ = s.box(mut w, 0x45182d, 0.0,2.293,0.202, 1.803,0.789,0.061)
+        let _ = s.sign(mut w, if d < 0.0 { "PALE ALE" } else { "STOUT" }, 0xffdb7b, 0.0,2.304,0.25, 0.198)
+        s.parent = wall
         let _ = s.box(mut w, 0x693122, d * 0.761,1.242,-6.318, 0.137,2.49,0.357)
         let _ = s.can(mut w, 0x773227, d * 0.777,2.082,-5.998, 0.124,1.877,0.124)
         let _ = s.can(mut w, 0xffc23f, d * 0.777,2.446,-5.998, 0.151,0.118,0.151)

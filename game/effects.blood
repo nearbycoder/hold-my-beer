@@ -44,7 +44,7 @@ fn Mist.burst(mut m: Mist,c: Cup,slot: u64,cheap: bool) {
     let broken = c.owner == SHARDS
     let origin = if broken { c.at } else { c.source() }
     m.budget[slot] += c.loss
-    let pieces = if broken { 34u64 } else { std.f32.min(9.0,m.budget[slot]*(if cheap { 0.45 } else { 1.07 })).to_u64() }
+    let pieces = if broken { if cheap { 40u64 } else { 66u64 } } else { std.f32.min(9.0,m.budget[slot]*(if cheap { 0.45 } else { 1.07 })).to_u64() }
     if pieces == 0 { return }
     let ml = if !broken && slot == 0 { m.budget[slot]/pieces.to_f32() } else { 0.0 }
     m.budget[slot] = 0.0
@@ -54,9 +54,13 @@ fn Mist.burst(mut m: Mist,c: Cup,slot: u64,cheap: bool) {
         let shard = broken && i%2 == 0
         let s = m.dice.roll()
         let scatter = v(m.dice.roll()-0.5,m.dice.roll()-0.29,m.dice.roll()-0.5)
-        let velocity = if broken { scatter.scale(3.5) } else { out.add(scatter.scale(1.13)).add(c.vel.scale(0.55)) }
+        let at = if broken {
+            // The whole vessel lets go at once, not just its middle.
+            origin.add(c.rot.mul_vec3(v(scatter.x*c.glass.rim*2.0,(m.dice.roll()-0.45)*c.glass.height,scatter.z*c.glass.rim*2.0)))
+        } else { origin }
+        let velocity = if broken { scatter.scale(if shard { 2.5 } else { 1.7 }).add(v(0.0,0.42,0.0)) } else { out.add(scatter.scale(1.13)).add(c.vel.scale(0.55)) }
         m.drops[m.index] = Drop {
-            at: origin, vel: velocity, radius: if shard { 0.014+0.028*s } else { 0.004+0.011*s },
+            at, vel: velocity, radius: if shard { 0.017+0.036*s } else if broken { 0.007+0.02*s*s } else { 0.004+0.011*s },
             life: 2.85, shard, ml
         }
         m.index = (m.index+1)%DROPS

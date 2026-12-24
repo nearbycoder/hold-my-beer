@@ -1,6 +1,21 @@
 /// The aquarium's first walk-in exhibit.
 namespace beer
 
+// A bright rim and a clear centre. Additive bubbles stay in one draw even
+// when they drift behind and between individually sorted shards of glass.
+priv fn dz_bubbles(mut w: bxr.World) -> bxr.MaterialId {
+    if w.find_material("dz:bubbles") is .Some(id) { return id }
+    let id = w.material(bxr.Material {
+        shade: bxr.abi.SHADE_GLOW
+        flags: bxr.abi.MATF_ADDITIVE | bxr.abi.MATF_NO_DEPTH_WRITE
+        emissive: v(0.21,0.33,0.45)
+        opacity: 0.52
+        params: math.Vec4.new(12.0,2.1,0.0,0.0)
+    })
+    w.name_material(id,"dz:bubbles")
+    id
+}
+
 priv fn dz_fish(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, size: f32, side: f32, hue: u32, phase: f32) {
     let old = s.group(mut w,x,y,z)
     s.animate(w,s.parent,1,0.535,1.025,phase)
@@ -192,13 +207,14 @@ fn dz_aquarium(mut s: Stage, mut w: bxr.World) {
         let spray = s.ball(mut w,0xb2f4ff,x,0.367,z+0.483,0.283,0.282,0.717)
         s.animate(w,spray,2,0.449,1.866,f*0.267)
     }
+    let bubbles = dz_bubbles(mut w)
     for i in 0..23u64 {
         let f = i.to_f32()
         let side: f32 = if i%2 == 0 { -1.0 } else { 1.0 }
         let d = 0.069+(i%5).to_f32()*0.029
         let bubble = s.group(mut w,side*(0.91+0.684*std.f32.sin(f*1.234)),1.56,-3.112-(i%3).to_f32()*1.066)
         s.animate(w,s.parent,11,1.603,-1.347-0.039*f,1.62*f)
-        let _ = s.part(mut w,s.orb,glass,0x65edff,math.Vec3.ZERO,math.Vec3.splat(d))
+        let _ = s.part(mut w,s.orb,bubbles,0x65edff,math.Vec3.ZERO,math.Vec3.splat(d))
         let _ = s.bulb(mut w,0xe3fffd,-0.193*d,0.235*d,0.361*d,d*0.263,d*0.187,d*0.173)
         s.parent = bubble
     }

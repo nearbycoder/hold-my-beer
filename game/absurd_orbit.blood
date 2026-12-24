@@ -33,7 +33,7 @@ fn Stage.abGalaxy(mut s: Stage, mut w: bxr.World, nebulae: bool) {
     for layer in 0..2u64 {
         let sky = s.group(mut w,0.0,1.48,0.0)
         let k = layer.to_f32()
-        s.tilt(mut w,s.parent,0.111-0.156*k,0.487*k,0.196+0.184*k)
+        s.tilt(mut w,s.parent,0.111-0.156*k,0.257*k,0.196+0.184*k)
         w.set_scale(s.parent,math.Vec3.splat(1.0+0.141*k))
         let color = if layer==0 { 0x77afe3u32 } else { 0xcf6bc7u32 }
         for quarter in 0..4u64 {

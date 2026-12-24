@@ -9,6 +9,12 @@ export const core=new WebAssembly.Module(readFileSync(new URL('../dist/site/tap.
 export function pilot(sim,technique='brace'){
   const s=sim.state,pad=sim.pad
   if(technique==='idle')return
+  if(technique==='dodge'){
+    const near=s[S.streak]<.8&&s[S.kind]>=0
+    pad[6]+=((near?(s[S.near]>0?-.95:.95):0)-pad[6])*.3
+    pad[0]=near?0:K.brace
+    return
+  }
   const danger=s[S.streak]<.5
   pad[0]=danger?K.guard:technique==='guard'?0:K.brace
   if(technique==='aim'){

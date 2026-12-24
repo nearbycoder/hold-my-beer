@@ -141,8 +141,8 @@ fn absTrial(mut s: Stage, mut w: bxr.World) {
     s.abStars(mut w,76)
     s.can(mut w,0x5f3b71,0.0,-0.127,-2.017,13.011,0.226,12.409)
     s.can(mut w,0xb37346,0.0,-0.086,-2.017,9.456,0.187,9.456)
-    s.can(mut w,0x773251,0.0,-0.072,-2.017,8.992,0.201,8.991)
-    s.box(mut w,0xc3293f,0.0,0.034,-1.272,1.737,0.032,8.03)
+    s.can(mut w,0x773251,0.0,-0.083,-2.017,8.992,0.201,8.991)
+    s.box(mut w,0xc3293f,0.0,0.024,-1.272,1.737,0.022,8.03)
     for i in 0..12u64 {
         let f = i.to_f32()
         let (a,b) = std.f32.sin_cos(f*0.523599+0.254)
@@ -180,21 +180,21 @@ fn absTrial(mut s: Stage, mut w: bxr.World) {
     }
     for d in [-1.0f32,1.0] {
         courtWatcher(mut s,mut w,d)
-        s.box(mut w,0xffc04c,d*0.855,0.053,-1.273,0.055,0.025,8.023)
+        s.box(mut w,0xffc04c,d*0.855,0.035,-1.273,0.055,0.019,8.023)
         s.abBar(mut w,0xffcc55,v(d*1.82,3.826,-6.722),v(d*2.497,2.695,-6.723),0.119,0.086,true)
         s.abBar(mut w,0xffcc55,v(d*2.51,2.695,-6.723),v(d*2.204,2.734,-6.723),0.107,0.088,true)
         s.abTip(mut w,0xffe568,v(d*2.22,2.749,-6.725),v(d*2.983,1.672,-6.726),0.166,true)
     }
     // Inlaid laurels guide the eye up the aisle to the witness stand.
     for side in [-1.0f32,1.0] {
-        s.box(mut w,0xa76f3b,1.487*side,0.035,-1.659,0.029,0.025,8.34)
+        s.box(mut w,0xa76f3b,1.487*side,0.024,-1.659,0.029,0.022,8.34)
         for i in 0..14u64 {
             let z = -4.114+i.to_f32()*0.449
             for d in [-1.0f32,1.0] {
-                let leaf = s.ball(mut w,0xffb64b,(1.488+d*0.153)*side,0.043,z,0.143,0.028,0.363)
+                let leaf = s.ball(mut w,0xffb64b,(1.488+d*0.153)*side,0.031,z,0.143,0.028,0.363)
                 s.tilt(mut w,leaf,0.0,-side*d*0.733,0.0)
             }
-            let gem = s.box(mut w,0xd55235,side*0.705,0.051,z,0.122,0.021,0.122)
+            let gem = s.box(mut w,0xd55235,side*0.705,0.036,z,0.122,0.019,0.122)
             s.tilt(mut w,gem,0.0,0.785,0.0)
         }
     }

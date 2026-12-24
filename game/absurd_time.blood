@@ -119,6 +119,53 @@ priv fn timeSphinx(mut s: Stage, mut w: bxr.World) {
     s.parent = sand
 }
 
+// Turn around and the same monument stands on both sides of the seam,
+// first cut in sandstone and then rebuilt as an array of neon lights.
+priv fn timeSands(mut s: Stage, mut w: bxr.World) {
+    for d in [-1.0f32,1.0] {
+        let stone: u32 = if d<0.0 { 0xbb642d } else { 0x212257 }
+        let trim: u32 = if d<0.0 { 0xffb431 } else { 0x2dcaef }
+        for i in 0..3u64 {
+            let f = i.to_f32()
+            let x = d*(2.214+3.716*f)
+            let z = 5.617-f*1.174
+            let h = 2.713+1.191*f
+            s.box(mut w,stone,x,0.237,z,1.334,0.541,1.334)
+            s.box(mut w,stone,x,h*0.5,z,0.928,h,0.934)
+            s.abTip(mut w,trim,v(x,h,z),v(x,h+0.843,z),1.229,d>0.0)
+            for j in 0..6u64 {
+                let y = 0.724+(h-0.845)*j.to_f32()*0.2
+                s.abBar(mut w,trim,v(x-0.196,y-0.079,z-0.476),
+                    v(x+0.151,y+0.077,z-0.476),0.066,0.061,d>0.0)
+            }
+        }
+    }
+    let road = s.group(mut w,0.0,1.379,3.914)
+    s.animate(w,s.parent,0,0.088,0.736,0.0)
+    s.animate(w,s.parent,7,1.0,0.127,0.372)
+    for d in [-1.0f32,1.0] {
+        s.can(mut w,0x5f2443,0.0,d*0.986,0.0,1.612,0.136,1.612)
+        s.can(mut w,0xfda932,0.0,d*1.059,0.0,1.652,0.048,1.652)
+        s.ring(mut w,0x68c3d9,0.0,d*0.859,0.0,1.212,0.487,1.212)
+        for i in 0..8u64 {
+            let (a,b) = std.f32.sin_cos(i.to_f32()*0.785398)
+            s.abRod(mut w,0x8cd5ed,v(0.538*a,d*0.859,0.538*b),v(a*0.066,0.0,b*0.066),0.022)
+            if i%2==0 {
+                s.abRod(mut w,0xfac057,v(0.706*a,0.0,0.706*b),v(0.706*a,d*0.966,0.706*b),0.086)
+                s.ball(mut w,0xffb02c,a*0.706,d*0.771,b*0.706,0.142,0.179,0.142)
+            }
+        }
+    }
+    s.abTip(mut w,0xff9824,v(0.0,0.584,0.0),v(0.0,-0.023,0.0),0.752)
+    s.abTip(mut w,0xffbb2d,v(0.0,-0.936,0.0),v(0.0,-0.479,0.0),1.061)
+    for i in 0..9u64 {
+        let f = i.to_f32()
+        let grain = s.bulb(mut w,0xffce42,0.024*std.f32.sin(2.141*f),-0.261,0.0,0.042,0.087,0.046)
+        s.animate(w,grain,11,0.263,4.787,0.698*f)
+    }
+    s.parent = road
+}
+
 fn absClock(mut s: Stage, mut w: bxr.World) {
     s.sky(mut w,0x483287,0xffb34e,0x653654)
     w.env.lamp = bxr.Lamp { pos: v(0.0,1.511,-5.073), reach: 4.129, color: v(0.448,2.567,6.224) }
@@ -180,6 +227,7 @@ fn absClock(mut s: Stage, mut w: bxr.World) {
         }
         s.ball(mut w,0xb96e3e,-0.621+0.244*std.f32.sin(z*5.218),0.0,z,0.231,0.063,0.102)
     }
+    timeSands(mut s,mut w)
     timeGate(mut s,mut w)
     fugitiveClock(mut s,mut w)
 }

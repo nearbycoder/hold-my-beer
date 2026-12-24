@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "Hold My Beer",
+  "short_name": "Hold My Beer",
+  "description": "A physics comedy party game in Blood XR.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#171318",
+  "theme_color": "#171318",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    {"src": "assets/art/icon192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "assets/art/icon512.png", "sizes": "512x512", "type": "image/png", "purpose":"any maskable"}
+  ]
+}

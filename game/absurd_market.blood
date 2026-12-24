@@ -109,6 +109,39 @@ priv fn marketTrolley(mut s: Stage, mut w: bxr.World) {
     s.parent = floor
 }
 
+// At the far end of the aisle, two more customers press their fingers
+// against the glass of the locked doors.
+priv fn marketExit(mut s: Stage, mut w: bxr.World) {
+    let aisle = s.group(mut w,0.0,0.0,5.593)
+    s.tilt(mut w,s.parent,0.0,std.f32.PI,0.0)
+    s.box(mut w,0x324956,0.0,1.811,-0.152,12.0,3.694,0.264)
+    s.box(mut w,0x122633,0.0,1.32,0.0,3.905,2.672,0.112)
+    s.lamp(mut w,0x49fa77,0.0,2.854,0.137,1.216,0.088,0.153)
+    for d in [-1.0f32,1.0] {
+        let x = 0.932*d
+        s.lamp(mut w,0x176e68,x,1.381,0.077,1.739,2.436,0.061)
+        let crowd = s.group(mut w,x,1.484+d*0.136,0.136)
+        s.animate(w,s.parent,5,0.149,1.423,d)
+        s.ball(mut w,0x182b3b,0.0,-0.583,0.0,1.185,1.087,0.091)
+        s.ball(mut w,0x122739,0.0,0.022,0.0,0.773,0.835,0.097)
+        for hand in [-1.0f32,1.0] {
+            let h = hand*0.563
+            s.bulb(mut w,0xffce27,hand*0.144,0.046,0.052,0.146,0.132,0.034)
+            s.abRod(mut w,0x172937,v(0.334*hand,-0.604,0.0),v(h,-0.097,0.0),0.105)
+            s.ball(mut w,0x172937,h,-0.008,0.0,0.221,0.223,0.079)
+            for j in [-1.0f32,0.0,1.0] {
+                s.abRod(mut w,0x172937,v(h+0.066*j,0.059,0.0),v(h+0.107*j,0.258-0.031*j*j,0.0),0.046)
+            }
+        }
+        s.parent = crowd
+        s.box(mut w,0x394350,x,0.412,0.207,1.84,0.762,0.086)
+        s.box(mut w,0xd89533,x,0.901,0.212,1.889,0.065,0.093)
+        s.box(mut w,0xbec1aa,d*0.106,1.279,0.248,0.055,0.481,0.071)
+        s.box(mut w,0x264450,d*5.809,1.803,6.714,0.159,3.611,13.483)
+    }
+    s.parent = aisle
+}
+
 fn absMarket(mut s: Stage, mut w: bxr.World) {
     s.sky(mut w,0x76a48c,0x32665c,0x3c473e)
     w.env.lamp = bxr.Lamp { pos: v(-1.389,2.448,-3.837), reach: 3.371, color: v(0.307,2.784,1.681) }
@@ -154,8 +187,8 @@ fn absMarket(mut s: Stage, mut w: bxr.World) {
             let y = 0.107+j.to_f32()*0.626
             s.box(mut w,0x789596,side*2.797,y,-1.96,0.714,0.108,12.188)
             s.box(mut w,0xf9b939,side*2.443,y,-1.96,0.054,0.061,12.185)
-            for k in 0..13u64 {
-                let z = 1.719-k.to_f32()*0.74
+            for k in 0..15u64 {
+                let z = 3.199-k.to_f32()*0.74
                 let c = goods[(j*2+k/2)%6]
                 let h = 0.281+((k+2*j)%3).to_f32()*0.09
                 if (j+k/3)%2==0 {
@@ -187,5 +220,6 @@ fn absMarket(mut s: Stage, mut w: bxr.World) {
         s.abBar(mut w,0xf7e0b3,v(0.158,-0.39,0.0),v(0.419,-0.57,0.0),0.02,0.27)
         s.parent = roll
     }
+    marketExit(mut s,mut w)
     marketTrolley(mut s,mut w)
 }

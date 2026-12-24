@@ -176,6 +176,8 @@ fn tr_bayou(mut s: Stage, mut w: bxr.World) {
     let _ = s.lamp(mut w, 0xff8a21, 0.0, 1.439, 0.741, 1.659, 0.55, 0.064)
     for x in [-0.419f32, 0.0, 0.419] { let _ = s.box(mut w, 0x493037, x, 1.452, 0.791, 0.068, 0.617, 0.064) }
     s.parent = shack
+    let _ = s.can(mut w, 0x10585e, 0.641, 0.002, -4.697, 3.484, 0.013, 3.514)
+    let _ = s.can(mut w, 0x0f6661, -1.719, 0.003, -3.531, 2.007, 0.014, 1.783)
     tr_swamp_taxi(mut s, mut w)
     tr_gator(mut s, mut w)
 }

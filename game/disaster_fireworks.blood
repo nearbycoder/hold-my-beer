@@ -52,11 +52,13 @@ priv fn dz_rocket(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, size: 
     }
     if hero {
         dz_eyes(mut s,mut w,0.0,0.144,0.366,0.333,0.291,0.151,-0.079)
+        let jet = s.bulb(mut w,0xffcd29,0.0,-0.902,0.0,0.221,0.915,0.272)
+        s.animate(w,jet,0,0.081,8.135,0.29)
         for side in [-1.0f32,1.0] {
             dz_slat(mut s,mut w,0x2f1632,side*0.174,0.352,0.389,0.253,0.053,0.064,-side*0.274)
-            for k in 0..3u64 {
+            for k in 1..3u64 {
                 let f = k.to_f32()
-                let flame = s.bulb(mut w,if k==0 { 0xffcd29 } else { 0xff620d },side*f*0.074,-0.902,0.0,0.221,0.915-0.203*f,0.272)
+                let flame = s.bulb(mut w,0xff620d,side*f*0.074,-0.902,0.0,0.221,0.915-0.203*f,0.272)
                 s.tilt(mut w,flame,0.0,0.0,0.166*side*f)
                 s.animate(w,flame,0,0.081,8.135,side*(f+0.29))
             }
@@ -72,8 +74,9 @@ priv fn dz_rocket(mut s: Stage, mut w: bxr.World, x: f32, y: f32, z: f32, size: 
         let spark = s.group(mut w,1.086,-0.089,0.311)
         s.animate(w,s.parent,8,1.0,2.939,0.0)
         for i in 0..5u64 {
-            let ray = s.lamp(mut w,if i%2 == 0 { 0xffdc4b } else { 0xff6207 },0.0,0.0,0.0,0.034,0.377-0.017*i.to_f32(),0.038)
-            s.tilt(mut w,ray,0.0,0.0,i.to_f32()*0.6283)
+            let f = i.to_f32()
+            let ray = s.lamp(mut w,if i%2 == 0 { 0xffdc4b } else { 0xff6207 },0.0,0.0,0.0,0.034,0.377-0.017*f,0.038)
+            s.tilt(mut w,ray,0.19*std.f32.sin(2.4*f),0.0,f*0.6283)
         }
         let _ = s.bulb(mut w,0xffffa7,0.0,0.0,0.0,0.141,0.141,0.141)
         s.parent = spark

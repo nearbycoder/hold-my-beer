@@ -154,3 +154,10 @@ fn edDoubleDoor(mut s: Stage, mut w: bxr.World, frame: u32, panel: u32, pane: u3
         }
     }
 }
+
+// Props on a side wall use the same inward-facing frame as the front ones.
+fn edSideWall(mut s: Stage, mut w: bxr.World, d: f32, half: f32, z: f32) -> bxr.Entity {
+    let old = s.group(mut w, d * half,0.0,z)
+    s.tilt(mut w, s.parent, 0.0,-d * 1.5708,0.0)
+    old
+}

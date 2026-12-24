@@ -44,7 +44,7 @@ priv fn dz_skier(mut s: Stage, mut w: bxr.World) {
     let person = dz_group(mut s,mut w,-0.128,0.038,0.951,1.284,0.143,-0.178)
     let _ = s.ball(mut w,0x2257a2,0.0,0.0,-0.019,0.798,0.754,0.417)
     let _ = s.ball(mut w,0xd92b45,0.0,-0.266,0.037,0.728,0.201,0.39)
-    dz_face(mut s,mut w,0xe79e63,0x462836,0.0,true,true)
+    dz_face(mut s,mut w,0xe79e63,0x462836,0.0,.SkiGoggles)
     let _ = s.ball(mut w,0xe23545,0.0,0.218,-0.038,0.694,0.364,0.574)
     let _ = s.ball(mut w,0xffbe38,0.0,0.458,-0.016,0.22,0.22,0.22)
     let _ = dz_soft(mut s,mut w,0x16234a,0.0,0.093,0.179,0.613,0.272,0.146)

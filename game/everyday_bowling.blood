@@ -109,6 +109,7 @@ fn edBowling(mut s: Stage, mut w: bxr.World) {
             edBeam(mut s, mut w, 0xb90d4c, v(d * 6.362,1.489,z + 1.472),v(d * 6.362,2.431,z + 2.96),0.137,true)
         }
         edBooth(mut s, mut w, 0x931140, d * 2.714,1.96,-2.57 * d)
+        edBallRack(mut s, mut w, d)
         let _ = s.box(mut w, 0x341345, 3.278 * d,0.346,-2.852, 0.695,0.674,2.466)
         for j in 0..4u64 {
             let palette = [0x8d1240u32,0xe97e1b,0x237668,0x432699]
@@ -154,5 +155,35 @@ priv fn edShoes(mut s: Stage, mut w: bxr.World) {
     let _ = s.box(mut w, 0x651041, 0.0,0.519,1.127, 3.283,1.038,0.669)
     let _ = s.box(mut w, 0xe28f3a, 0.0,1.062,1.12, 3.45,0.093,0.786)
     let _ = s.sign(mut w, "PAIRS ONLY", 0xffcc68, 0.0,0.716,1.482, 0.157)
+    s.parent = old
+}
+
+priv fn edBallRack(mut s: Stage, mut w: bxr.World, d: f32) {
+    let old = edSideWall(mut s, mut w, d,5.321,-0.205)
+    let colors = [0xb31d32u32,0x2449c7,0xd05313,0x5e1a9e,0x0d8e6c]
+    let _ = s.box(mut w, 0x291539, 0.0,0.125,0.0, 3.253,0.241,0.883)
+    for t in [-1.0f32,1.0] {
+        let _ = s.box(mut w, 0x5e1948, t * 1.547,0.851,0.0, 0.137,1.565,0.713)
+        let _ = s.lamp(mut w, 0xcb1345, t * 1.547,0.897,0.364, 0.037,1.396,0.031)
+        let _ = s.box(mut w, 0x281235, t * 0.723,1.974,-0.268, 0.077,1.992,0.088)
+    }
+    let _ = s.box(mut w, 0x201138, 0.0,2.711,-0.176, 3.231,0.812,0.199)
+    let _ = s.sign(mut w, if d < 0.0 { "LIGHT" } else { "HEAVY" }, 0xffde3f, 0.0,2.721,-0.051, 0.317)
+    for i in 0..2u64 {
+        let y = i.to_f32() * 0.714 + 0.302
+        let _ = s.box(mut w, 0x242245, 0.0,y,0.0, 3.034,0.091,0.649)
+        let _ = s.lamp(mut w, 0x0e95ba, 0.0,y,0.337, 2.939,0.032,0.034)
+        for j in 0..5u64 {
+            let x = (j.to_f32() - 2.0) * 0.588
+            let saved = s.group(mut w, x,y + 0.321,0.0)
+            s.tilt(mut w, s.parent, -0.37,x * 0.348 + i.to_f32() * 0.237,x * 1.682)
+            let _ = s.ball(mut w, colors[(j + i * 3) % 5], 0.0,0.0,0.0, 0.561,0.561,0.561)
+            for k in 0..3u64 {
+                let (sn,cs) = std.f32.sin_cos(k.to_f32() * 2.0944)
+                let _ = s.ball(mut w, 0x120e25, sn * 0.076,cs * 0.076,0.261, 0.064,0.064,0.037)
+            }
+            s.parent = saved
+        }
+    }
     s.parent = old
 }

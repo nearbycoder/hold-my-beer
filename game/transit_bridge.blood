@@ -168,6 +168,24 @@ priv fn tr_falls(mut s: Stage, mut w: bxr.World, d: f32) {
 fn tr_bridge(mut s: Stage, mut w: bxr.World) {
     s.sky(mut w, 0x12a8c9, 0xffcf83, 0x25565e)
     let _ = s.box(mut w, 0x18858b, 0.0, -4.934, -9.0, 35.94, 0.424, 32.0)
+    // Anchor the near posts in a shelf of rock. The boardwalk top is flush
+    // with the stage floor and the little step sits outside the hand space.
+    let _ = s.box(mut w, 0x975035, 0.0, -2.726, 2.334, 4.386, 5.062, 8.102)
+    let _ = s.box(mut w, 0x70943a, 0.0, -0.167, 2.335, 4.506, 0.236, 8.132)
+    for i in 0..13u64 {
+        let z = -1.081 + i.to_f32() * 0.389
+        let _ = s.box(mut w, if i % 2 == 0 { 0xb56c34 } else { 0xc98040 }, 0.0, -0.067, z, 2.143, 0.132, 0.379)
+    }
+    let _ = s.box(mut w, 0x914b2d, 0.0, 0.068, -1.376, 1.943, 0.295, 0.184)
+    for d in [-1.0f32, 1.0] {
+        tr_palm(mut s, mut w, 1.763 * d, -0.038, 2.754, 3.137 + 0.379 * d, 0.425 * d)
+        for i in 0..4u64 {
+            let z = 0.57 + 1.442 * i.to_f32()
+            let _ = s.ball(mut w, 0x225b43, d * 2.455, 0.178, z, 1.971, 1.479, 1.988)
+            let _ = s.ball(mut w, 0x6fa336, d * 2.099, 0.311, z, 1.094, 0.838, 1.521)
+            let _ = s.ball(mut w, 0xf66729, d * 1.749, 0.609, z, 0.218, 0.16, 0.215)
+        }
+    }
     let _ = s.bulb(mut w, 0xffde65, -5.328, 6.17, -23.0, 4.05, 4.05, 1.104)
     let stones = [0x654942u32, 0x855647, 0x9d5f42, 0xb67848]
     for d in [-1.0f32, 1.0] {

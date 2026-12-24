@@ -4,30 +4,69 @@
 
 **The world can end. Just don’t spill the beer.**
 
-Keep your drink upright from happy hour to the heat death of the universe. Bat away a flying pretzel, fix the time machine with your free hand and leave the bar with as much liquid as possible. Every mode can be played alcohol-free. All drinks and props are virtual. Never hold a real drink while wearing a headset.
+### [Play now in your browser](https://nearbycoder.github.io/hold-my-beer/)
 
-This open-source game uses [Blood](https://blood-lang.org) and [Blood XR](https://github.com/nearbycoder/blood-xr). The same fixed-step game runs in the browser through WebAssembly and in the headless test harness. The browser handles device input, rendering, persistent storage and media.
+You have one job. Keep the drink in the glass while pretzels, volcanoes, zombies and the heat death of the universe try to take it off you. Bat things away with your free hand, fix the time machine, hand the glass to a robot you shouldn’t trust, and watch the replay of how it went wrong.
 
-## Build the game
+- **52 places to spill a drink**, from a crowded pub to the end of the universe, in four chapters
+- **13 modes**, including Endless Chaos, Perfect Pint, Double Fisting, co-op, pass-the-device party games, a no-pressure sandbox and a Daily Spill shared by everyone
+- **24 drinks and 24 vessels** that slosh differently. A flute is not a bucket
+- **Headset, phone or desktop.** VR and tabletop MR in WebXR browsers, touch, mouse, keyboard or gamepad everywhere else
+- **Slow-motion replays** you can save as a clip
+- **Alcohol-free in every mode.** One switch in Settings. Getting drunk is never a mechanic
 
-Use Node 22.15 or newer. On Linux or Apple Silicon macOS install a C toolchain, Clang, LLD, curl and Bash. On Windows use WSL 2 with those packages and run the installer in WSL. The Node scripts can run on Windows.
+All drinks and props are virtual. Never hold a real drink while wearing a headset.
+
+![The trailer's title card](assets/art/poster.jpg)
+
+## Controls in ten seconds
+
+| | Tilt | Free hand |
+|---|---|---|
+| Headset | Your wrist | Swat, grab, throw, squeeze the rail |
+| Desktop | Drag, or the arrow keys | <kbd>Space</kbd> guard, <kbd>Shift</kbd> rail, <kbd>E</kbd> action |
+| Phone | Drag, or tilt the phone | On-screen buttons |
+
+The full guide is under **How to play** in the game.
+
+## Build it
+
+The game is written in [Blood](https://blood-lang.org) and runs on [Blood XR](https://github.com/nearbycoder/blood-xr). You need Node 22.13 or newer, Bash, curl, Clang and LLD 19 or newer. On Windows, install the compiler and Clang inside WSL 2. The Node scripts run on either side.
 
 ```sh
-sh tools/install-blood.sh
+sh tools/install-blood.sh   # the pinned compiler, checked against its hash
 npm ci
-npm run check
-npm run test:blood
-npm run build
-node tools/balance.mjs guard
+npm run build               # writes dist/
+npm start                   # serves it on localhost
 ```
 
-The compiler version is pinned in `workspace.blood`. The installer verifies both downloads, and Blood checks the package lock. The local build writes to `dist/`. Use `npm start` for a loopback origin. WebXR requires HTTPS outside localhost.
+WebXR needs HTTPS everywhere except localhost.
 
-## Source
+## Test it
 
-- [game](game) contains the 120 Hz simulation, scenes, gestures, objectives, replay and visual effects.
-- [engine](engine) and [host](host) contain Blood XR and its browser integration.
-- [site](site) contains the catalog, campaign, WebAssembly bridge and browser interface.
-- [tools](tools) contains build, capture and playtest tooling.
+```sh
+npm test               # Blood tests, build, then rules, content and simulation tests
+npm run test:browser   # plays the built game in Chrome, including an emulated Quest 3
+npm run profile        # draws, triangles and simulation cost of all 52 sets
+node tools/players.mjs # win rates of clumsy, regular and skilled bots
+```
 
-See [LICENSE](LICENSE) and [NOTICE](NOTICE) for reuse and third-party licenses.
+## Find your way around
+
+| Folder | What’s in it |
+|---|---|
+| [`game`](game) | The simulation, 52 sets, gestures, objectives and replays, in Blood |
+| [`site`](site) | The catalog, campaign, menus and the bridge to WebAssembly |
+| [`engine`](engine), [`host`](host) | Blood XR and its browser host |
+| [`tools`](tools) | Build, test, balance and film |
+| [`server`](server) | An optional shared board for the Daily Spill |
+
+- [Architecture](docs/ARCHITECTURE.md): how a wrist movement becomes a puddle
+- [Adding content](docs/CONTENT.md): drinks, vessels, stops, events, modifiers, jobs, characters and achievements
+- [Headsets](docs/HEADSETS.md): what has been tested, what hasn’t, and the route to native apps
+- [Performance and balance](docs/PERFORMANCE.md)
+- [Running a leaderboard](docs/LEADERBOARD.md)
+
+New drinks and terrible places to drink them are very welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
+
+MIT licensed. See [LICENSE](LICENSE), and [NOTICE](NOTICE) for fonts, media and Blood XR.

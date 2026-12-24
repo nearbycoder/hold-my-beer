@@ -98,6 +98,7 @@ priv fn tr_cabin(mut s: Stage, mut w: bxr.World) {
 priv fn tr_seat(mut s: Stage, mut w: bxr.World, x: f32, z: f32, yaw: f32, occupied: bool) {
     let owner = s.group(mut w, x, 0.0, z)
     s.tilt(mut w, s.parent, 0.0, yaw, 0.0)
+    let _ = s.can(mut w, 0x102340, 0.0, 0.008, 0.026, 1.059, 0.014, 1.013)
     let _ = s.box(mut w, 0x132c53, 0.0, 0.252, -0.03, 0.641, 0.5, 0.617)
     let _ = tr_soft(s, mut w, 0x214e8e, 0.0, 0.51, 0.016, 0.841, 0.2, 0.782)
     let _ = s.ball(mut w, 0x3d709f, 0.0, 0.587, 0.047, 0.864, 0.112, 0.842)
@@ -153,6 +154,14 @@ priv fn tr_seat(mut s: Stage, mut w: bxr.World, x: f32, z: f32, yaw: f32, occupi
 priv fn tr_service(mut s: Stage, mut w: bxr.World) {
     let crew = s.group(mut w, -1.386, 0.0, -3.222)
     s.tilt(mut w, s.parent, 0.0, 0.24, 0.0)
+    // Brace against the aisle floor. The far side of the cart is visible
+    // when the player leans left or inspects the miniature cabin.
+    for d in [-1.0f32, 1.0] {
+        tr_rod(mut s, mut w, 0x391e3c, v(0.108 * d, 0.688, 0.0), v(0.172 * d, 0.084, 0.094 * d), 0.143)
+        let _ = s.ball(mut w, 0x201635, 0.172 * d, 0.075, 0.094 * d + 0.054, 0.174, 0.147, 0.324)
+    }
+    let _ = s.can(mut w, 0xae193c, 0.0, 0.693, 0.0, 0.537, 0.227, 0.405)
+    let _ = s.can(mut w, 0xffb92a, 0.0, 0.596, 0.0, 0.54, 0.028, 0.41)
     let _ = s.ball(mut w, 0xd12647, 0.0, 0.837, 0.0, 0.56, 0.633, 0.434)
     let _ = s.ball(mut w, 0xbe1736, 0.0, 1.203, 0.0, 0.551, 0.736, 0.422)
     let _ = s.can(mut w, 0x3a1c3b, 0.0, 1.021, 0.0, 0.544, 0.079, 0.415)
@@ -193,6 +202,7 @@ priv fn tr_service(mut s: Stage, mut w: bxr.World) {
     s.parent = crew
     let cart = s.group(mut w, -1.16, 0.0, -2.48)
     s.tilt(mut w, s.parent, 0.0, 0.265, 0.0)
+    let _ = s.can(mut w, 0x122946, 0.0, 0.012, 0.0, 0.95, 0.01, 0.868)
     let _ = tr_soft(s, mut w, 0xafc3d1, 0.0, 0.573, 0.0, 0.729, 0.845, 0.616)
     let _ = s.box(mut w, 0x194581, 0.0, 0.578, 0.307, 0.63, 0.74, 0.032)
     let _ = s.box(mut w, 0xb61937, 0.0, 0.648, 0.335, 0.611, 0.328, 0.029)

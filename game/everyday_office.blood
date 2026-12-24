@@ -110,6 +110,42 @@ priv fn edDesk(mut s: Stage, mut w: bxr.World, x: f32, z: f32) {
     s.parent = old
 }
 
+priv fn edReports(mut s: Stage, mut w: bxr.World, d: f32) {
+    let old = edSideWall(mut s, mut w, d,5.042,-0.164)
+    let rising = d < 0.0
+    let hue: u32 = if rising { 0xe62f16 } else { 0x0ac991 }
+    let _ = s.box(mut w, 0x64788c, 0.0,2.043,0.069, 4.724,2.311,0.132)
+    let _ = s.box(mut w, 0x0a142e, 0.0,2.043,0.153, 4.568,2.17,0.061)
+    let _ = s.sign(mut w, if rising { "PAPER JAMS" } else { "COFFEE LEVEL" }, hue, 0.0,2.801,0.205, 0.231)
+    for i in 0..4u64 {
+        let _ = s.lamp(mut w, 0x133351, 0.0,1.16 + i.to_f32() * 0.417,0.198, 4.18,0.018,0.024)
+    }
+    let prev = v(-2.021,if rising { 1.186 } else { 2.512 },0.244)
+    for i in 1..=10u64 {
+        let x = i.to_f32() * 0.401 - 2.021
+        let off = i.to_f32() * 0.121 + (i % 2).to_f32() * 0.216
+        let y = if rising { 1.186 + off } else { 2.512 - off }
+        let next = v(x,y,0.244)
+        edBeam(mut s, mut w, hue, prev,next,0.049,true)
+        let point = s.bulb(mut w, hue, x,y,0.247, 0.082,0.082,0.062)
+        if i == 10 { s.animate(w, point, 13, 1.0, 3.56, 0.0) }
+        prev = next
+    }
+    let _ = s.box(mut w, 0x19243a, 0.0,0.353,0.445, 5.154,0.698,0.896)
+    let _ = s.box(mut w, 0x6f899a, 0.0,0.726,0.446, 5.266,0.113,0.952)
+    for i in 0..4u64 {
+        let x = (i.to_f32() - 1.5) * 1.264
+        let _ = s.box(mut w, 0x365069, x,0.359,0.931, 1.221,0.577,0.105)
+        let _ = s.box(mut w, 0x16233b, x,0.36,0.994, 0.788,0.271,0.042)
+        let _ = s.box(mut w, 0x16233b, x + 0.418,0.362,0.99, 0.072,0.137,0.033)
+        for k in 0..4u64 {
+            let light = s.lamp(mut w, if i == 0 { 0xed2917 } else { 0x0bbd89 }, x - 0.27 + k.to_f32() * 0.18,0.363,1.026, 0.132,0.159,0.033)
+            if i < k { s.animate(w, light, 13, 1.0, 1.212, -k.to_f32() * 0.852) }
+        }
+    }
+    s.parent = old
+}
+
 fn edOffice(mut s: Stage, mut w: bxr.World) {
     s.sky(mut w, 0x191449,0x7e3f71,0x172944)
     let _ = s.box(mut w, 0x253757, 0.0,-0.093,-1.527, 10.416,0.186,10.254)
@@ -138,6 +174,7 @@ fn edOffice(mut s: Stage, mut w: bxr.World) {
         for j in 0..4u64 {
             let _ = s.lamp(mut w, 0x92daca, d * 2.274,3.486,1.881 - j.to_f32() * 2.194, 3.516,0.061,0.353)
         }
+        edReports(mut s, mut w, d)
         edDesk(mut s, mut w, d * 1.275,-5.638)
         edDesk(mut s, mut w, d * 3.751,-5.638)
         edDesk(mut s, mut w, d * 3.71,-3.317)

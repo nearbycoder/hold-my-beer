@@ -65,10 +65,46 @@ fn Run.step(mut a: Run,r: Rules,mut p: Pilot,pad: Pad,dt: f32) {
     a.judge(r)
 }
 
+/// After the verdict only loose scenery moves. No tally can change here.
+fn Run.settle(mut a: Run,dt: f32) {
+    a.cups[0].loss = 0.0
+    a.cups[1].loss = 0.0
+    a.contact = std.f32.max(0.0,a.contact-dt)
+    a.signal = NONE
+    a.signal_time = 10.0
+    for i in 0..12u64 {
+        let b = a.danger[i]
+        if !b.live || b.held || b.age < 0.0 { continue }
+        b.cleared = true
+        b.age += dt
+        b.at = b.at.add(b.vel.scale(dt))
+        b.vel.y -= b.gravity*dt
+        if b.at.y < TABLE+0.084 && b.at.z > -0.90 && b.at.x.abs() < 0.68 && b.vel.y < 0.0 {
+            b.at.y = TABLE+0.084
+            b.vel.y *= -0.38
+        }
+        if b.at.y < 0.04 { b.live = false }
+        a.danger[i] = b
+    }
+}
+
 /// Where the disc of the tilted surface reaches the rim.
 fn Cup.source(c: Cup) -> math.Vec3 {
     let dir = c.liquid.direction
     c.at.add(c.rot.mul_vec3(v(c.glass.rim*dir.x,c.glass.height-c.glass.hold(),c.glass.rim*dir.y)))
+}
+
+test "the aftermath moves debris without touching the score" {
+    let r = Rules {}
+    let a = Run.new(r)
+    a.send(r,1,NONE)
+    a.cups[0].bonk(math.Vec3.X,9.0)
+    a.judge(r)
+    let before = a.tally
+    let from = a.danger[1].at
+    for _ in 0..60u64 { a.settle(TICK) }
+    assert a.tally.reason == END_BREAK && a.tally.points == before.points && a.tally.hits == before.hits
+    assert a.danger[1].at.distance(from) > 0.2 && a.cups[0].loss == 0.0
 }
 
 test "a second falling drink can be intercepted during its actual flight" {

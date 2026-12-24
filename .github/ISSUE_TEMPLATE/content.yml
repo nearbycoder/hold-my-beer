@@ -1,0 +1,17 @@
+name: Drink, vessel or disaster idea
+description: Pitch something new to spill
+labels: [content]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What is it, why is it funny, and how should it feel to hold or survive?
+    validations:
+      required: true
+  - type: checkboxes
+    id: build
+    attributes:
+      label: Building it
+      options:
+        - label: I'd like to add it myself (see docs/CONTENT.md)

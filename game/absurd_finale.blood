@@ -101,10 +101,13 @@ priv fn novaCorona(mut s: Stage, mut w: bxr.World, layer: u64) {
         let cold: u32 = if layer==2 && i%3==0 { 0x4946ef } else { colors[layer] }
         s.abTip(mut w,cold,v(a*radius,b*radius,0.0),v(a*length,b*length,z),width,true)
         if i%4==0 {
-            let p = length+0.228
-            let piece = s.lamp(mut w,cold,a*p,b*p,z,0.058,0.239,0.081)
-            s.tilt(mut w,piece,0.0,0.0,-angle)
-            s.animate(w,piece,2,0.468,1.213,f)
+            // Each streak starts inside its own ray and runs outwards.
+            let ray = s.group(mut w,0.0,0.0,z)
+            s.tilt(mut w,s.parent,0.0,0.0,-angle)
+            let reach = length*0.237
+            let piece = s.lamp(mut w,cold,0.0,length+reach*0.416,0.0,0.058,0.239,0.081)
+            s.animate(w,piece,11,reach,-1.724+0.236*layer.to_f32(),f*0.629)
+            s.parent = ray
         }
     }
     s.parent = band
@@ -189,6 +192,47 @@ priv fn brokenWorld(mut s: Stage, mut w: bxr.World) {
     s.parent = void
 }
 
+// The pilot made it out. A little ring-pull can doubles as an escape pod
+// behind the seat, with the lid peeled back and two paws on the rim.
+priv fn lastSurvivor(mut s: Stage, mut w: bxr.World) {
+    let space = s.group(mut w,-0.12,1.288,5.093)
+    s.tilt(mut w,s.parent,0.0,std.f32.PI,0.0)
+    s.animate(w,s.parent,1,1.726,0.301,0.157)
+    s.animate(w,s.parent,5,0.146,1.717,0.087)
+    let cabin = s.group(mut w,0.0,0.0,0.0)
+    s.animate(w,s.parent,0,0.211,1.573,0.0)
+    s.can(mut w,0xe62b39,0.0,-0.223,0.0,1.444,1.001,1.444)
+    s.can(mut w,0xffd04b,0.0,-0.213,0.0,1.463,0.473,1.463)
+    for d in [-1.0f32,1.0] {
+        s.can(mut w,0x93bed5,0.0,-0.223+d*0.477,0.0,1.541,0.111,1.541)
+        s.can(mut w,0x314369,d*0.327,-0.814,0.0,0.423,0.267,0.423)
+        s.abTip(mut w,0x24d6ff,v(d*0.327,-0.921,0.0),v(d*0.29,-1.754,0.0),0.387,true)
+        s.abTip(mut w,0xfffccc,v(d*0.327,-0.921,0.113),v(d*0.29,-1.543,0.121),0.183,true)
+        s.abHaze(mut w,0x21a9ff,d*0.327,-1.189,0.0,1.359)
+    }
+    let lid = s.group(mut w,0.0,0.251,-0.677)
+    s.tilt(mut w,s.parent,-0.494,0.0,0.0)
+    s.animate(w,s.parent,3,0.117,1.573,0.619)
+    s.abDisc(mut w,0x728da2,0.0,0.682,0.0,1.448,1.436,0.077)
+    s.abLoop(mut w,0xcbd6d9,0.0,0.682,0.05,1.311,1.303,0.59)
+    s.abLoop(mut w,0xffbc36,0.0,1.427,0.074,0.316,0.471,1.071)
+    s.parent = lid
+    // The can's label is a fish in silhouette.
+    s.ball(mut w,0xb11f42,0.053,-0.227,0.721,0.543,0.282,0.074)
+    s.abTip(mut w,0xb11f42,v(-0.389,-0.23,0.687),v(-0.119,-0.23,0.737),0.278)
+    s.bulb(mut w,0xffe8af,0.209,-0.19,0.755,0.055,0.066,0.031)
+    s.ball(mut w,0xf67423,0.0,0.293,0.0,0.92,0.523,0.819)
+    s.abPilot(mut w,0.0,0.841,0.103,1.413,false)
+    for d in [-1.0f32,1.0] {
+        s.ball(mut w,0xffb363,0.394*d,0.335,0.592,0.314,0.211,0.302)
+        for j in [-1.0f32,0.0,1.0] {
+            s.ball(mut w,0xffdec0,d*0.393+j*0.074,0.295,0.709-j*d*0.04,0.086,0.125,0.083)
+        }
+    }
+    s.parent = cabin
+    s.parent = space
+}
+
 fn absLastCall(mut s: Stage, mut w: bxr.World) {
     s.sky(mut w,0x080b36,0x3a103e,0x11072f)
     w.env.lamp = bxr.Lamp { pos: v(-1.056,1.428,-5.173), reach: 4.962, color: v(6.747,1.091,0.308) }
@@ -200,4 +244,5 @@ fn absLastCall(mut s: Stage, mut w: bxr.World) {
     novaStar(mut s,mut w)
     brokenWorld(mut s,mut w)
     lastReaper(mut s,mut w)
+    lastSurvivor(mut s,mut w)
 }

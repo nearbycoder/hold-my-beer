@@ -82,6 +82,25 @@ priv fn tr_fender(mut s: Stage, mut w: bxr.World) {
 priv fn tr_arena(mut s: Stage, mut w: bxr.World) {
     let _ = s.box(mut w, 0x9e5030, 0.0, -0.145, -2.41, 31.2, 0.289, 26.5)
     let _ = s.box(mut w, 0x311c40, 0.0, 1.403, -10.426, 19.616, 2.838, 0.371)
+    // A second bank of fans, pit tunnel and chequered gantry on the return.
+    let garages = s.group(mut w, 0.0, 0.0, 6.268)
+    s.tilt(mut w, s.parent, 0.0, std.f32.PI, 0.0)
+    let _ = s.box(mut w, 0x221636, 0.0, 1.487, -1.723, 5.169, 3.011, 0.27)
+    for d in [-1.0f32, 1.0] {
+        let _ = s.box(mut w, 0x40213a, d * 5.434, 0.63, 0.0, 6.023, 1.266, 1.676)
+        let _ = s.box(mut w, 0x49223f, d * 2.491, 1.505, -0.324, 0.264, 3.031, 2.769)
+        let _ = s.lamp(mut w, 0xf33e33, d * 2.49, 1.622, 1.069, 0.096, 2.535, 0.046)
+        tr_gallery(mut s, mut w, d * 5.364, 1.801, 0.14, 8, false)
+        for i in 0..3u64 {
+            let _ = s.ring(mut w, 0x241e30, d * 2.942, 0.193 + 0.366 * i.to_f32(), 1.36, 1.127, 3.83, 1.125)
+        }
+    }
+    let _ = s.box(mut w, 0xa81e36, 0.0, 3.13, -0.33, 5.358, 0.884, 2.796)
+    for i in 0..24u64 {
+        let c = if i % 2 == (i / 12) { 0xffefc9u32 } else { 0x221832 }
+        let _ = s.box(mut w, c, (i % 12).to_f32() * 0.413 - 2.272, 2.931 + (i / 12).to_f32() * 0.411, 1.093, 0.413, 0.411, 0.082)
+    }
+    s.parent = garages
     for d in [-1.0f32, 1.0] {
         tr_gallery(mut s, mut w, d * 4.143, 1.602, -9.113, 12, false)
         let _ = s.box(mut w, 0x422038, d * 8.412, 0.927, -1.771, 0.383, 1.881, 16.668)
@@ -126,10 +145,13 @@ fn tr_truck(mut s: Stage, mut w: bxr.World) {
     tr_arena(mut s, mut w)
     let truck = s.group(mut w, 0.06, 0.0, -5.377)
     s.tilt(mut w, s.parent, 0.0, -0.542, 0.0)
+    let _ = s.can(mut w, 0x6a342a, 0.0, 0.003, 0.0, 3.966, 0.011, 3.091)
+    let _ = s.can(mut w, 0x492637, 0.0, 0.009, 0.0, 3.367, 0.012, 2.844)
     for z in [-1.051f32, 1.051] {
         tr_rod(mut s, mut w, 0x432838, v(-1.607, 0.796, z), v(1.607, 0.796, z), 0.169)
         let _ = s.ball(mut w, 0x222037, 0.0, 0.795, z, 0.576, 0.422, 0.389)
         for d in [-1.0f32, 1.0] {
+            let _ = s.can(mut w, 0x592d2d, d * 1.574, 0.009, z, 1.053, 0.016, 1.158)
             tr_tyre(mut s, mut w, d, z)
             tr_rod(mut s, mut w, 0xf4b328, v(d * 0.781, 0.784, z), v(d * 0.22, 1.423, z), 0.104)
             let _ = s.can(mut w, 0x7598ab, d * 0.637, 1.047, z, 0.131, 0.721, 0.131)
