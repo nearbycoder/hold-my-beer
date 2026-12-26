@@ -21,6 +21,10 @@ const S_OOH: u32 = 8192
 const S_BELL: u32 = 16384
 const S_HUSH: u32 = 32768
 const S_PARTY: u32 = 65536
+/// A cake in flight, cream on contact, and the spare actually caught.
+const S_FLY: u32 = 131072
+const S_SPLAT: u32 = 262144
+const S_SPARE: u32 = 524288
 
 const END_NONE: u32 = 0
 const END_TIME: u32 = 1

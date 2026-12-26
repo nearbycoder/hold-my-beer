@@ -29,7 +29,7 @@ export class Screens{
     const off=this.profile.prefs.silent
     for(const b of all('[data-sound]')){
       b.innerHTML=icon(off?'mute':'sound')
-      b.title=off?'Unmute effects':'Mute effects'
+      b.title=off?'Unmute all sound':'Mute all sound'
       b.setAttribute('aria-label',b.title)
     }
   }

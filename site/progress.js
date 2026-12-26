@@ -8,8 +8,8 @@ const key='hold-my-beer.v1'
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n))
 const integer=(x,max=1e8)=>Number.isInteger(x)&&x>=0&&x<=max
 const counts=['runs','wins','ml','stamps','perfect','catches','blocked','time']
-const settingsBounds={hand:[0,1],reach:[.65,1.6],tall:[-.45,.45],travel:[0,3],turning:[0,2],comfort:[0,1],motion:[0,1],assist:[0,1],inputScale:[.42,1.7],volume:[0,1],music:[0,3],players:[2,8],vignette:[0,.9],intensity:[.2,2]}
-const switches=['gripLock','mini','standing','cheap','silent','noAlcohol','tilt','haptic','showHints','highContrast']
+const settingsBounds={hand:[0,1],reach:[.65,1.6],tall:[-.45,.45],travel:[0,3],turning:[0,2],comfort:[0,1],motion:[0,1],assist:[0,1],inputScale:[.42,1.7],volume:[0,1],music:[0,defaults.music],musicVolume:[0,1],voiceVolume:[0,1],effectsVolume:[0,1],players:[2,8],vignette:[0,.9],intensity:[.2,2]}
+const switches=['gripLock','mini','standing','cheap','silent','captions','noAlcohol','tilt','haptic','showHints','highContrast']
 export const badges=[
  ['Not a Single Drop','Win without a measurable spill.',r=>r.win&&r.ml===0],
  ['The Beer Survived, I Didn’t','Win with under 20% glass health.',r=>r.win&&r.health<20],

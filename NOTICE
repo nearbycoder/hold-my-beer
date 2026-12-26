@@ -16,10 +16,12 @@ are distributed under the SIL Open Font License 1.1. See the copyright
 notices and license files alongside the fonts in assets/font.
 
 The scene models, characters, vector illustrations and lettering were made
-for this project. Sound effects and trailer music were generated for this
-project using OpenAI Sound. The jukebox tunes
-and the live slosh, wind, crowd and room sounds are written in code. Project media is included under the project
-license to the extent the contributors hold rights in it.
+for this project. OpenAI Sound generated the original instrumental Loose
+Tap Swing, the trailer music, the barkeep's five lines using a VoiceCaster
+catalog voice, and the recorded effects. The three other jukebox tunes,
+Buddy's chirps and the continuous slosh, wind, crowd and room sounds are
+written in code. Project media is included under the project license to
+the extent the contributors hold rights in it.
 
 The pub-swat, seaside-lift, minecart-spill and last-call-forever stills
 are captures of the game playing with the Designated Driver drink.

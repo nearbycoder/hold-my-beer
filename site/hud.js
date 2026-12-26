@@ -35,11 +35,12 @@ export class HUD {
     this.node.innerHTML='<div class="readouts">'+bar(0)+(pair?bar(1):'')+'<div class="health">'+icon('shield')+'<span>100%</span></div></div>'+
       '<div class="timer">'+icon('clock')+'<b></b></div>'+
       '<div class="objective" '+(noTask?'hidden':'')+'><div><em>'+(cfg.mode===MODE.delivery?'Goal':'Bonus')+'</em> '+task(cfg)+' <b></b></div><span></span></div>'+
-      '<div class="cues"><div class="callout" role="status"></div><div class="action-note"></div></div><div class="combo"></div>'+
+      '<div class="cues"><div class="callout" role="status"></div><div class="action-note"></div><div class="barkeep" role="status"></div></div><div class="combo"></div>'+
       '<div class="reticle" aria-hidden="true"><i></i><b></b></div>'+
       '<div class="hotbar">'+tools.join('')+'</div><div class="countdown"></div>'
     if(cfg.mode===MODE.lesson){$('.hotbar',this.node).insertAdjacentHTML('beforeend','<button class="hotkey" data-cmd="step">'+icon('arrow')+' Skip step</button>');$('.objective',this.node).hidden=true;$('.timer',this.node).hidden=true}
     this.pair=pair
+    this.node.classList.toggle('paired',pair)
     this.solo=solo
     this.cups=[...this.node.querySelectorAll('.liquid-readout')].map(el=>({el,n:$('b',el),bar:$('i',el)}))
     this.health=$('.health span',this.node)
@@ -48,6 +49,7 @@ export class HUD {
     this.tip=$('.objective span',this.node)
     this.warning=$('.callout',this.node)
     this.note=$('.action-note',this.node)
+    this.caption=$('.barkeep',this.node)
     this.combo=$('.combo',this.node)
     this.count=$('.countdown',this.node)
     this.toss=$('[data-act="toss"] span',this.node)
@@ -70,7 +72,7 @@ export class HUD {
     text(this.note,won?'':line)
     for(const b of this.node.querySelectorAll('.hotkey'))b.classList.toggle('wanted',!won&&b.dataset.act===tool&&!!tool)
   }
-  update(now,s,pad){
+  update(now,s,pad,caption=''){
     if(this.node.hidden||now<this.next)return
     this.next=now+33
     const c=this.cfg
@@ -85,6 +87,7 @@ export class HUD {
     text(this.timer,clock(s[S.timer]))
     const waiting=s[S.phase]===PHASE.count
     text(this.count,waiting?String(Math.max(1,Math.ceil(s[S.count]))):'')
+    text(this.caption,caption?'Barkeep  “'+caption+'”':'')
     this.node.classList.toggle('waiting',waiting)
     if(waiting)return
     if(c.mode===MODE.lesson)return this.teach(s)
@@ -135,7 +138,8 @@ export class HUD {
     this.pass?.classList.toggle('wanted',hot&&!catching)
     const next=s[S.near]>0?'Then dodge left!':'Then dodge right!'
     const secondary=cue!==incoming&&danger?(s[S.freeze]>0?props[s[S.kind]]+' on thaw!':s[S.catchTime]>0?next:catching?'':incoming):''
-    text(this.note,secondary||moveHint||(s[S.noticeTime]>0&&!catching&&!danger?notes[s[S.notice]]||'':''))
+    const saved=caption&&s[S.notice]===25
+    text(this.note,secondary||moveHint||(s[S.noticeTime]>0&&!catching&&!danger&&!saved?notes[s[S.notice]]||'':''))
     text(this.combo,s[S.combo]>=3?'×'+s[S.combo]+' streak':'')
     this.cross.hidden=!c.showHints||c.mode===MODE.chill
     if(!this.cross.hidden){

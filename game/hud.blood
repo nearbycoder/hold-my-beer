@@ -255,7 +255,7 @@ priv fn verdict(reason: u32) -> str {
     }
 }
 
-fn Signboard.draw(mut h: Signboard,mut w: bxr.World,g: Scene,a: Run,r: Rules,p: Pilot) {
+fn Signboard.draw(mut h: Signboard,mut w: bxr.World,g: Scene,a: Run,r: Rules,p: Pilot,caption: u32) {
     let on = p.xr
     let phase = g.phase
     let locating = p.ar && !g.placed
@@ -281,6 +281,8 @@ fn Signboard.draw(mut h: Signboard,mut w: bxr.World,g: Scene,a: Run,r: Rules,p: 
     }
     h.call(mut w,g,a,r,p)
     if !on { return }
+    // Four stage strings precede the captions in the sign book. Keep urgent cues free.
+    let speaking = caption > 0 && caption <= 5 && r.mode != PUB && r.mode != LESSON
     if board {
         h.swivel(mut w,g)
         if locating {
@@ -308,7 +310,7 @@ fn Signboard.draw(mut h: Signboard,mut w: bxr.World,g: Scene,a: Run,r: Rules,p: 
         } else if phase == COUNT {
             h.title.set(mut w,"YOUR BONUS")
             h.line.set(mut w,if r.mode == PERFECT { "Not one drop." } else { advice(r.job,a.work.side) })
-            h.foot.set(mut w,h.page(0))
+            h.foot.set(mut w,h.page(if speaking { 3+caption } else { 0 }))
         } else if phase == PAUSED {
             h.title.set(mut w,"ON A BREAK")
             h.line.set(mut w,"Your drink is safe on the counter. The universe will wait.")
@@ -317,7 +319,8 @@ fn Signboard.draw(mut h: Signboard,mut w: bxr.World,g: Scene,a: Run,r: Rules,p: 
             h.title.set(mut w,if a.tally.success { "DELIVERED!" } else { verdict(a.tally.reason) })
             h.line.set_int(mut w,"You saved ",(a.pct(r)+0.5).to_i64(),"%")
             // The clean glass is the quickest way on.
-            if g.fresh && g.now-g.done > 3.0 { h.foot.set(mut w,if a.tally.success { "Grab the fresh glass for the next stop" } else { "Grab the fresh glass to try again" }) }
+            if speaking { h.foot.set(mut w,h.page(3+caption)) }
+            else if g.fresh && g.now-g.done > 3.0 { h.foot.set(mut w,if a.tally.success { "Grab the fresh glass for the next stop" } else { "Grab the fresh glass to try again" }) }
             else { h.foot.set_int(mut w,if a.tally.goal { "Bonus earned!   " } else { "" },a.tally.points.to_i64()," points") }
         }
         return
@@ -349,7 +352,8 @@ fn Signboard.draw(mut h: Signboard,mut w: bxr.World,g: Scene,a: Run,r: Rules,p: 
     }
     else { urgent = false; h.notice.set(mut w,if r.pair() || a.work.spare > 0.0 { "Keep both upright" } else if a.tally.progress(r.job,pct) >= r.quota { "Keep it upright" } else { advice(r.job,a.work.side) }) }
     h.notice.set_color(mut w,if urgent { 0xff7a4a } else { 0xffd789 })
-    if r.pair() || r.chill() { h.todo.set(mut w,"") }
+    if speaking && phase == LIVE { h.todo.set(mut w,h.page(3+caption)) }
+    else if r.pair() || r.chill() { h.todo.set(mut w,"") }
     else if a.tally.progress(r.job,pct) >= r.quota { h.todo.set(mut w,"Bonus done") }
     else { h.todo.set_int(mut w,if r.mode == DELIVERY { "To serve: " } else { "Bonus: " },(r.quota-a.tally.progress(r.job,pct)).to_i64(),if r.job == 9 { "% to go" } else { " to go" }) }
     w.set_scale(h.gauge,v(std.f32.max(0.001,0.0058*pct),0.008,0.004))

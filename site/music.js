@@ -1,5 +1,4 @@
-// The jukebox. Three short tunes, written as numbers and played by oscillators,
-// so there is nothing to license and nothing to download.
+// Keep the three oscillator tunes in their original slots for saved profiles.
 // Steps are sixteenths. A lead is scale steps above the chord, and '.' is a rest.
 export const tunes=[
   {name:'Last Orders',bpm:112,swing:.16,roots:[48,53,45,50,48,53,43,48],minor:[0,0,1,1,0,0,0,0],
@@ -9,6 +8,9 @@ export const tunes=[
   {name:'Slow Pour',bpm:84,swing:.22,roots:[50,43,48,45,50,43,48,48],minor:[1,0,0,1,1,0,0,0],
     bass:'0.....4.0...2...',lead:['4.....7...4.....','....2...4.....7.','9.....7.....4...','2...4...........'],kick:'x.......x.x.....',snap:'....x.......x...',hat:'x...x...x...x..x'},
 ]
+// Sixteen 4/4 bars. Both loop points are inside the file, clear of MP3 padding.
+export const band={name:'Loose Tap Swing',clip:'loose-tap-swing',start:.25,end:32.25}
+export const songs=[...tunes,band]
 const major=[0,2,4,5,7,9,11],natural=[0,2,3,5,7,8,10]
 export const pitch=(root,minor,step)=>root+12*Math.floor(step/7)+(minor?natural:major)[step%7]
 const hertz=n=>440*2**((n-69)/12)
@@ -16,17 +18,43 @@ const hertz=n=>440*2**((n-69)/12)
 export class Jukebox {
   constructor(){this.pick=-1;this.step=0}
   // `out` is where the music goes: a panner in the pub, a quiet filter during a round.
-  play(ctx,out,pick){
-    if(this.ctx===ctx&&this.out===out&&this.pick===pick&&this.timer)return
-    const same=this.pick===pick&&this.timer
-    clearInterval(this.timer);this.timer=null
-    this.ctx=ctx;this.out=out;this.pick=pick
+  play(ctx,out,pick,buffer){
+    if(this.ctx===ctx&&this.pick===pick&&this.out){
+      // Take the tune with you from the physical speaker to the round.
+      if(this.dest!==out){
+        this.out.disconnect()
+        this.out.connect(out)
+        this.dest=out
+      }
+      return
+    }
+    this.stop()
+    this.ctx=ctx;this.dest=out;this.pick=pick
+    // A short fade also silences notes already scheduled by the sequencer.
+    this.out=ctx.createGain()
+    this.out.connect(out)
+    if(songs[pick]===band&&buffer){
+      const source=this.loop=ctx.createBufferSource()
+      source.buffer=buffer
+      source.loop=true;source.loopStart=band.start;source.loopEnd=band.end
+      source.connect(this.out)
+      source.onended=()=>source.disconnect()
+      source.start()
+      return
+    }
     if(!tunes[pick])return
-    if(!same)this.step=0
+    this.step=0
     this.next=ctx.currentTime+.08
     this.timer=setInterval(()=>this.fill(),90)
   }
-  stop(){clearInterval(this.timer);this.timer=null;this.pick=-1}
+  stop(){
+    clearInterval(this.timer);this.timer=null;this.pick=-1
+    if(!this.out)return
+    const now=this.ctx.currentTime
+    this.out.gain.setTargetAtTime(0,now,.006)
+    this.loop?.stop(now+.035)
+    this.loop=this.out=this.dest=null
+  }
   fill(){
     const {ctx}=this,t=tunes[this.pick]
     if(ctx.state!=='running'||performance.now()-(this.fed??0)>600)return

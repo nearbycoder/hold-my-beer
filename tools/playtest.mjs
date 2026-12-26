@@ -52,6 +52,150 @@ const enter=async(page,url)=>{
   await page.keyboard.press('Enter')
   await page.waitForSelector('#hud:not([hidden])')
 }
+// Tap the actual post-compressor output. Record levels and clip names only.
+const listen=page=>page.addInitScript(()=>{
+  const meter=window.meter={plays:[],loops:0,max:0,outputs:0}
+  const connect=AudioNode.prototype.connect
+  AudioNode.prototype.connect=function(out,...args){
+    if(out===this.context.destination){
+      meter.outputs++
+      meter.ceiling=this.curve
+      meter.tap=this.context.createAnalyser()
+      connect.call(this,meter.tap)
+    }
+    return connect.call(this,out,...args)
+  }
+  const start=AudioBufferSourceNode.prototype.start
+  AudioBufferSourceNode.prototype.start=function(...args){
+    const bank=window.__beer?.sound.samples??{}
+    const name=Object.keys(bank).find(k=>bank[k]===this.buffer)
+    if(name)meter.plays.push(name)
+    if(name&&this.loop){
+      meter.max=Math.max(meter.max,++meter.loops)
+      this.addEventListener('ended',()=>meter.loops--)
+    }
+    return start.call(this,...args)
+  }
+  meter.peak=async()=>{
+    const data=new Float32Array(meter.tap.fftSize)
+    let peak=0
+    for(let i=0;i<15;i++){
+      await new Promise(r=>setTimeout(r,16))
+      meter.tap.getFloatTimeDomainData(data)
+      for(const v of data)peak=Math.max(peak,Math.abs(v))
+    }
+    return peak
+  }
+})
+const audible=async(page,on)=>{
+  if(!on)await page.waitForTimeout(300)
+  const level=await page.evaluate(()=>meter.peak())
+  assert.ok(on?level>.0005&&level<1:level<.0001,'peak '+level+' while '+(on?'playing':'silent'))
+}
+check('sound: a gesture starts one mix, the sliders isolate it and breaks silence it',[1100,690],async({page,url})=>{
+  await listen(page)
+  await page.goto(url+'/?play')
+  await brief(page)
+  assert.equal(await page.evaluate(()=>!!window.__beer.sound.ctx),false)
+  await page.click('.brief [data-cmd=start]')
+  await until(page,()=>window.__beer.sound.box.loop,10000)
+  await page.evaluate(()=>window.__beer.sound.ready)
+  const decoded=await page.evaluate(()=>Object.values(window.__beer.sound.samples).map(b=>{
+    const data=b.getChannelData(0)
+    let peak=0
+    for(const v of data)peak=Math.max(peak,Math.abs(v))
+    return [b.duration,peak]
+  }))
+  assert.equal(decoded.length,17)
+  assert.ok(decoded.every(([length,peak])=>length>.15&&peak>.01&&peak<=1),JSON.stringify(decoded))
+  // The master should pass ordinary sounds unaltered and leave peak headroom
+  // even if spatial impacts arrive together before the compressor reacts.
+  assert.ok(await page.evaluate(()=>meter.ceiling.every((level,i,curve)=>{
+    const input=i*2/(curve.length-1)-1
+    return Math.abs(input)<.63?Math.abs(input-level)<.0001:Math.abs(level)<.9&&input*level>0
+  })))
+  await until(page,()=>window.__beer.player.phase===2,12000)
+  await audible(page,true)
+  const mix=(musicVolume,effectsVolume,voiceVolume)=>page.evaluate(prefs=>{
+    const sound=window.__beer.sound
+    Object.assign(sound.prefs,prefs);sound.set()
+  },{musicVolume,effectsVolume,voiceVolume})
+  await mix(0,0,0);await audible(page,false)
+  await mix(1,0,0);await audible(page,true)
+  await page.keyboard.press('KeyR')
+  await until(page,()=>window.__beer.player.phase===1,5000)
+  await audible(page,true)
+  assert.equal(await page.evaluate(()=>meter.max),1)
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('#curtain.paused')
+  await audible(page,false)
+  await mix(0,1,0)
+  await page.keyboard.press('Escape')
+  await until(page,()=>window.__beer.player.phase===2,6000)
+  await audible(page,true)
+  await page.click('#session-bar [data-sound]')
+  await audible(page,false)
+  await page.click('#session-bar [data-sound]')
+  await audible(page,true)
+  await page.evaluate(()=>window.dispatchEvent(new Event('blur')))
+  await page.waitForSelector('#curtain.paused')
+  await audible(page,false)
+  assert.equal(await page.evaluate(()=>meter.outputs),1)
+})
+check('sound: the barkeep can play alone, with captions on a narrow screen',[390,780],async({page,url})=>{
+  await listen(page)
+  await saved(page,{trained:true,prefs:{effectsVolume:0,musicVolume:0}})
+  await page.goto(url)
+  await page.click('#play-now');await brief(page)
+  await page.evaluate(()=>window.__beer.sound.ready)
+  await page.click('.brief [data-cmd=start]')
+  await until(page,()=>document.querySelector('.barkeep')?.textContent.includes('Loose Tap'),8000)
+  await audible(page,true)
+  assert.deepEqual(await page.evaluate(()=>meter.plays),['bar-welcome'])
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('#curtain.paused')
+  await audible(page,false)
+  await page.keyboard.press('KeyR')
+  await until(page,()=>window.__beer.player.phase===1,5000)
+  await page.waitForTimeout(650)
+  assert.deepEqual(await page.evaluate(()=>meter.plays),['bar-welcome'])
+  await audible(page,false)
+})
+check('sound: a direct link prepares the welcome and both glasses fit by the timer',[320,640],async({page,url})=>{
+  await listen(page)
+  await page.goto(url+'/?play')
+  await brief(page)
+  assert.ok(await page.evaluate(async()=>!window.__beer.sound.ctx&&(await window.__beer.sound.welcome)?.ok))
+  await page.click('.brief [data-cmd=start]')
+  await until(page,()=>meter.plays.includes('bar-welcome'),8000)
+  const clear=()=>page.evaluate(()=>{
+    const boxes=Array.from(document.querySelectorAll('.liquid-readout,.health,.timer,#session-bar'),el=>el.getBoundingClientRect())
+    return boxes.every((a,i)=>boxes.slice(i+1).every(b=>a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top))
+  })
+  assert.ok(await clear())
+  await page.evaluate(()=>window.__beer.player.open({mode:3}))
+  await brief(page)
+  await page.click('.brief [data-cmd=start]')
+  await page.waitForSelector('#hud:not([hidden]) [data-cup="1"]')
+  for(const [width,height] of [[320,640],[390,780],[741,390],[844,390]]){
+    await page.setViewportSize({width,height});await frames(page,2)
+    assert.ok(await clear(),'overlap at '+width+'px')
+  }
+  assert.equal(await page.evaluate(()=>meter.plays.filter(n=>n==='bar-welcome').length),1)
+})
+check('sound: missing samples leave captions and an oscillator tune, missing Web Audio still plays',[1000,630],async({page,url})=>{
+  await page.addInitScript(()=>{if(window.AudioContext)AudioContext.prototype.decodeAudioData=async()=>{throw Error('no codec')}})
+  await page.goto(url+'/?play');await brief(page)
+  await page.click('.brief [data-cmd=start]')
+  await until(page,()=>document.querySelector('.barkeep')?.textContent.includes('Loose Tap'),8000)
+  await until(page,()=>window.__beer.sound.box.pick===0,8000)
+  assert.equal(await page.evaluate(()=>Object.keys(window.__beer.sound.samples).length),0)
+  await page.addInitScript(()=>{window.AudioContext=undefined})
+  await page.goto(url+'/?play&stage=1');await brief(page)
+  await page.click('.brief [data-cmd=start]')
+  await until(page,()=>document.querySelector('.barkeep')?.textContent.includes('Loose Tap'),8000)
+  await until(page,()=>window.__beer.player.phase===2,9000)
+})
 check('pause stops the clock, restart and home work',[1280,720],async({page,url})=>{
   await enter(page,url)
   await page.waitForFunction(()=>document.querySelector('.countdown')?.textContent==='',null,{timeout:9000*patience})
@@ -69,18 +213,22 @@ check('pause stops the clock, restart and home work',[1280,720],async({page,url}
   assert.equal(await page.evaluate(()=>document.body.classList.contains('playing')),false)
 })
 check('desktop round, report, replay and progress',[1280,720],async({page,url})=>{
+  await listen(page)
   await enter(page,url)
   await page.waitForSelector('.paper-slip',{timeout:45000*patience})
   const p=await profile(page)
   assert.equal(p.runs,1);assert.equal(p.records.length,1)
+  assert.ok((await page.textContent('.incident')).includes('Glass survived!'))
   await page.click('[data-cmd=replay]')
   await page.waitForSelector('#curtain.cinema')
+  await audible(page,false)
   await page.click('[data-cmd=cut]')
   // Seek near the end and let it run out.
   await page.locator('#seek').evaluate(e=>{e.dispatchEvent(new Event('pointerdown'));e.value=900;e.dispatchEvent(new Event('input'))})
   await frames(page,8)
   await page.locator('#seek').evaluate(e=>e.dispatchEvent(new Event('change')))
   await page.waitForSelector('.paper-slip',{timeout:25000*patience})
+  assert.deepEqual(await page.evaluate(()=>meter.plays.filter(n=>['bar-survived','toast'].includes(n))),['bar-survived','toast'])
   await page.keyboard.press('KeyR')
   await page.waitForSelector('#hud:not([hidden])')
   await page.click('#session-bar [data-cmd=home]')
@@ -147,6 +295,7 @@ check('phone layout has no overflow and plays by touch',[390,780],async({page,ur
   await page.screenshot({path:shots+'/phone.png'})
 })
 check('portrait touch: catch a spare and dodge left from the edge of the screen',[390,780],async({page,url})=>{
+  await listen(page)
   await page.goto(url+'/?play&stage=5')
   await brief(page);await page.click('[data-cmd=start]')
   const cdp=await page.context().newCDPSession(page)
@@ -166,6 +315,7 @@ check('portrait touch: catch a spare and dodge left from the edge of the screen'
   const after=await read()
   await press('touchEnd')
   assert.ok(after[0]===hits&&after[1]===dodges+1&&after[4]<-.12,JSON.stringify(after))
+  assert.deepEqual(await page.evaluate(()=>meter.plays.filter(n=>['spare','cake-pass','splat'].includes(n))),['spare','cake-pass'])
 })
 check('landscape touch: a drag down from Move clears the pole',[852,393],async({page,url})=>{
   await page.goto(url+'/?play&stage=40')
@@ -199,6 +349,8 @@ check('installed copy plays offline',[1100,720],async({page,url})=>{
   await brief(page)
   await page.click('[data-cmd=start]')
   await page.waitForSelector('#hud:not([hidden])')
+  await page.evaluate(()=>window.__beer.sound.ready)
+  assert.equal(await page.evaluate(()=>Object.keys(window.__beer.sound.samples).length),17)
   await page.context().setOffline(false)
 })
 check('first shift on a screen, by keyboard',[1280,720],async({page,url})=>{
@@ -437,6 +589,7 @@ check('VR connected controller with no poses cannot walk or take the pint',vr,as
   assert.deepEqual(result.back,result.held,why)
 },({page})=>install(page))
 check('VR tracking gap, handoff, automatic break and desk resume',vr,async rig=>{
+  await listen(rig.page)
   const {page}=rig,go=as(page)
   await wear(rig,{mode:0,level:0})
   const result=await go(async()=>{
@@ -465,11 +618,16 @@ check('VR tracking gap, handoff, automatic break and desk resume',vr,async rig=>
     return {stopped,back,held,paused,resumed:read()}
   })
   assert.deepEqual(result,{stopped:true,back:[2,1,0,0,0],held:[2,0,0,0,1],paused:true,resumed:[2,0,0,0,1]},JSON.stringify(result))
+  await audible(page,true)
+  assert.equal(await go(()=>meter.plays.filter(n=>n==='bar-welcome').length),1)
   await go(async()=>{await me.push(.60,-.15,'right');await me.until(s=>s[me.S.phase]===5,3);await window.__beer.player.headset.end()})
   await page.waitForSelector('#curtain.paused')
+  await audible(page,false)
   await page.keyboard.press('Escape')
   await until(page,()=>me.state()[me.S.phase]===2,5000)
   await played(page,.35)
+  await audible(page,true)
+  assert.deepEqual(await go(()=>[meter.outputs,meter.max,meter.loops,window.__beer.sound.xr]),[1,1,1,false])
   assert.equal(await go(()=>me.state()[me.S.holder]),0,'the same hand resumes on desktop')
 },({page})=>install(page))
 check('VR round: win by holding on, then next stop, break and back to the pub',vr,async rig=>{

@@ -117,7 +117,7 @@ fn Run.use_hands(mut a: Run,r: Rules,p: Pilot,pad: Pad,dt: f32) {
             a.cups[1].rescued = true
             a.tally.caught += 1
             a.tally.streak(92)
-            a.sound |= S_DING
+            a.sound |= S_DING|S_SPARE
             a.work.spare = 2.65
             a.work.catch_time = 0.0
             a.note(10)

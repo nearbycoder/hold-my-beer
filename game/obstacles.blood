@@ -211,6 +211,9 @@ fn Run.move_props(mut a: Run, r: Rules, p: Pilot, pad: Pad, dt: f32) {
         }
         if !b.cleared {
             let left = b.due-b.age
+            // Use the actual projectile, even when another throw has the warning ring.
+            let cake = prop_kind(r,i) == 6
+            if cake && left <= 0.44 && left+dt > 0.44 { a.sound |= S_FLY }
             let near_hand = b.at.distance_sq(open) < sq(size+0.071*b.scale)
                 || (p.xr && b.at.distance_sq(free_hand.tip) < sq(0.05+0.071*b.scale))
             let intercept = guard && near_hand && left < 0.42 && left > -0.15
@@ -218,6 +221,7 @@ fn Run.move_props(mut a: Run, r: Rules, p: Pilot, pad: Pad, dt: f32) {
             let slap = manual && near_hand
             if intercept || slap {
                 a.swat(mut b,i,pad.down(USE) || (manual && free_hand.squeeze),if manual { free_hand.velocity } else { math.Vec3.ZERO })
+                if cake { a.sound |= S_SPLAT }
                 if manual { a.buzz(1-p.selected,0.65) }
             } else {
                 for k in 0..2u64 {
@@ -230,7 +234,10 @@ fn Run.move_props(mut a: Run, r: Rules, p: Pilot, pad: Pad, dt: f32) {
                     let radius = cup.glass.radius(sat((span+cup.glass.hold())/cup.glass.height))
                     let air = nearest.length()-0.072*b.scale-radius
                     if air < 0.0 {
-                        if a.damage_cd <= 0.0 { a.strike(mut b,k) }
+                        if a.damage_cd <= 0.0 {
+                            a.strike(mut b,k)
+                            if cake { a.sound |= S_SPLAT }
+                        }
                         else { b.cleared = true }
                         continue
                     }

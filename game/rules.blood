@@ -207,6 +207,8 @@ struct Pad {
     seated: bool = false
     yaw: f32 = 0.0
     seat: math.Vec3 = math.Vec3.ZERO
+    /// One-based index into the barkeep's lines. Zero leaves the usual sign up.
+    caption: u32 = 0
 }
 
 fn Pad.read(p: [f32]) -> Pad {
@@ -215,7 +217,7 @@ fn Pad.read(p: [f32]) -> Pad {
         position: xy(p[6],p[7]), aim: xy(p[8],p[9]), replay: p[10], aim_live: p[11] > 0.5,
         zoom: p[12], aspect: p[13], anchor: v(p[14],p[15],p[16]), anchored: p[17] > 0.5,
         place: p[18] > 0.5, quality: p[19], camera: p[20].to_u32(),floating: p[21] > 0.5
-        seated: p[22] > 0.5, yaw: p[23], seat: v(p[24],p[25],p[26]) }
+        seated: p[22] > 0.5, yaw: p[23], seat: v(p[24],p[25],p[26]), caption: p[27].to_u32() }
 }
 
 fn Pad.pressed(p: Pad, key: u32) -> bool { (p.hit & key) != 0 }

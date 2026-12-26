@@ -485,7 +485,7 @@ fn Game.paint(mut g: Game,mut w: bxr.World,run: Run,p: Pilot,m: Mist,dt: f32) {
     let shown = g.rules
     if p.xr && (g.phase == PAUSED || g.phase == RESULT) { shown.job = 99 }
     g.bar.frame(mut w,shown,a,p,m,g.pad,dt)
-    let quiet = g.phase == LIVE && (a.incoming() || a.bar.live || a.work.catch_time > 0.0 || a.freeze > 0.0 || a.heat > 0.0)
+    let quiet = g.pad.caption != 0 || (g.phase == LIVE && (a.incoming() || a.bar.live || a.work.catch_time > 0.0 || a.freeze > 0.0 || a.heat > 0.0))
     // Don't flash the last few letters of a joke as the pole clears.
     if quiet && g.chat.left < 0.8 { g.chat.left = 0.0 }
     a.talk = if !quiet && g.chat.left > 0.4 && g.phase != CINEMA && g.chat.pop < 2.4 { 1.0 } else { 0.0 }
@@ -510,7 +510,7 @@ fn Game.paint(mut g: Game,mut w: bxr.World,run: Run,p: Pilot,m: Mist,dt: f32) {
     g.chat.draw(mut w,w.pos(g.bar.robot),view,!locating && g.phase != CINEMA && !quiet)
     let play_side = if g.rules.chill() { 0.0 } else { run.work.side.to_f32()*(if g.rules.job == 8 { -1.0 } else { 1.0 }) }
     let scene = Scene { now: g.idle,fresh: g.fresh,done: g.idle-g.after,play_side,phase: g.phase,count: g.count,placed: g.placed || !p.ar,pick: g.pick,play: g.play,lesson: g.lesson,fitting: g.fitting,head: g.legs.head,off_stool: p.xr && !p.ar && g.legs.away > 0.85,bare: g.tracker.hands[0].source == .Hand || g.tracker.hands[1].source == .Hand }
-    g.signs.draw(mut w,scene,run,g.rules,p)
+    g.signs.draw(mut w,scene,run,g.rules,p,g.pad.caption)
     g.signpost(mut w)
     g.toys.draw(mut w,g.idle)
     g.desk.draw(mut w,p.xr && !locating)

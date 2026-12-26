@@ -48,7 +48,7 @@ export function clipControls(g){
 }
 export function report(g){
   const {result:r,party,awards,sim:{config:c}}=g
-  const incident=r.win?(r.pct>=87?'An unreasonable amount of liquid survived.':'The mop department has a few questions.'):c.stage.incident
+  const incident=g.caption?'Barkeep  “'+g.caption+'”':r.win?(r.pct>=87?'An unreasonable amount of liquid survived.':'The mop department has a few questions.'):c.stage.incident
   const win=r.win
   const title=win?(r.ml===0?'Spotless!':'Still standing!'):reason[r.reason]
   const shots=r.avoided+r.blocked

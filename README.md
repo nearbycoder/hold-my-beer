@@ -13,6 +13,7 @@ It is made for VR first. Reach out and take the glass. Swat, catch and throw wit
 - **Beer that behaves like beer.** It sloshes two ways, foams, clings to the glass and pours over the low side. A spill is always your fault
 - **A house rule at every stop.** Each one moves the drink in its own way, and some give orders: duck, lift, freeze, or swap hands before it burns
 - **An audience.** The crowd gasps, winces and cheers, and Buddy has notes. Lose the glass and a fresh one is one press away
+- **The house band.** The jukebox plays *Loose Tap Swing* and three synth tunes. Set the music, barkeep and effects separately in Settings. Captions work with sound off
 - **52 places to spill a drink**, from a crowded pub to the end of the universe, in four chapters
 - **13 modes**, including Endless Chaos, Perfect Pint, Double Fisting, co-op, pass-the-device party games, a no-pressure sandbox and a Daily Spill shared by everyone
 - **24 drinks and 24 vessels** that slosh differently. A flute is not a bucket

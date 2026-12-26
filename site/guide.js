@@ -12,6 +12,7 @@ const tips={
     ['Freeze!','Flying props stop too. Hold your hand in place and keep your wrist steady until the room starts moving again.'],
     ['Hot glass!','Swap hands as soon as you see the warning. Press Q or tap Pass. Buddy and the counter don’t count.'],
     ['Saves & close calls','Bring the beer to the very rim and back without losing any, or let something miss by a finger. Both pay, and both feed your streak.'],
+    ['Sound','Set the band, barkeep and effects separately in Settings. The barkeep’s captions work even when muted. Slap the jukebox in the pub to change tunes.'],
     ['Bar tricks','Pass, catch a falling toss or take the glass back from Buddy for one trick bonus between disasters. Job moves still count. A big spill breaks your streak.'],
   ],
   Desktop:[
@@ -70,7 +71,7 @@ export function records(p){
     }).join('')+'</div></section><section class="block"><h4>House ranks</h4><ol>'+ranks.map(x=>'<li>'+x+'</li>').join('')+'</ol></section>'+
     '<div class="sheet-actions">'+button('loadout','View unlocks','cup')+'</div>'
 }
-export const info='<h4>An independent Blood XR game</h4><p>Hold My Beer is open source. The world, glassware and characters are built from original geometry. The game uses Blood and Blood XR, with sound effects and trailer music made with OpenAI Sound. The jukebox plays its tunes from code. Typefaces include B612, DM Sans, Anton and Barlow Condensed.</p>'+
+export const info='<h4>An independent Blood XR game</h4><p>Hold My Beer is open source. The world, glassware and characters are built from original geometry. The game uses Blood and Blood XR. The barkeep’s lines, Loose Tap Swing, trailer music and recorded effects were made with OpenAI Sound. Three jukebox tunes and the sounds of the room are played from code. Typefaces include B612, DM Sans, Anton and Barlow Condensed.</p>'+
   '<p><a href="https://github.com/nearbycoder/hold-my-beer" target="_blank" rel="noopener">Source and contributions ↗</a> · <a href="https://github.com/nearbycoder/hold-my-beer/blob/main/NOTICE" target="_blank" rel="noopener">Licenses ↗</a></p>'+
   '<h4>Privacy</h4><p>Your settings, local player names, unlocks and records stay in this browser. The site caches game files for offline play. Your browser may grant access to motion and XR inputs. The game uses them in memory and never uploads hand tracking, camera video or room geometry.</p>'+
   '<p>Replay clips are made locally from the virtual game camera. Only you can save or share them. Public daily scores are optional. Check the submission screen for the data that is sent. Hosting providers may keep ordinary request logs.</p>'+
