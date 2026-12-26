@@ -98,6 +98,37 @@ test('the spare warning cannot toss the main drink and Catch lights on the first
     sim.dispose()
   }
 })
+test('a delayed portrait dodge clears both glasses, a move after impact earns nothing',()=>{
+  const displays=[[.1],[1/30],[1/90],[1/60,.1,1/24,1/45]]
+  for(const hand of [0,1])for(const steps of displays)for(const delay of [.6,1]){
+    const sim=new Simulation(core,{level:5,mode:MODE.sandbox,hand})
+    sim.start(true)
+    const s=sim.step(0,.5)
+    let ready,cue,dir,hits,dodges,style
+    for(let i=0;i<1200&&s[S.time]<=10;i++){
+      const dt=steps[i%steps.length],t=s[S.time]
+      if(s[S.catchReady]){
+        ready??=t
+        if(t-ready>=.099)sim.request(K.toss)
+      }
+      if(!cue&&s[S.spare]&&s[S.streak]<1.12){
+        cue=t;dir=s[S.near]>0?-1:1
+        hits=s[S.hit];dodges=s[S.dodge];style=s[S.style]
+      }
+      // Same eased Move axis as the touch control, mirrored for a left-handed player.
+      if(cue&&t-cue>=delay-.0001)sim.pad[6]+=(dir-sim.pad[6])*(1-Math.exp(-dt*11))
+      sim.step(dt,.5)
+    }
+    const late=delay===1
+    assert.equal(dir,hand?-1:1)
+    assert.ok(s[S.catch]===1&&s[S.spare]>0&&s[S.extra]&&s[S.percent]>0&&s[S.second]>50)
+    assert.equal(s[S.hit]-hits,late?1:0)
+    assert.equal(s[S.dodge]-dodges,late?0:1)
+    if(late)assert.deepEqual([s[S.style],s[S.combo]],[style,0])
+    else assert.ok(s[S.cupX]*dir>.12&&s[S.style]>style&&s[S.combo]>=2)
+    sim.dispose()
+  }
+})
 test('Move ducks and lifts both glasses together until the pole has passed',()=>{
   for(const [level,order,dy] of [[33,19,-.84],[40,18,.84]]){
     let clear=false

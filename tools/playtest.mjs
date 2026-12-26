@@ -344,40 +344,61 @@ check('phone layout has no overflow and plays by touch',[390,780],async({page,ur
 })
 check('portrait touch: catch a spare and dodge left from the edge of the screen',[390,780],async({page,url})=>{
   await listen(page)
+  await page.clock.install()
   await page.goto(url+'/?play&stage=5')
   await brief(page);await page.click('[data-cmd=start]')
+  // On a busy software renderer the round trips for a tap and a drag can
+  // take a whole second. Advance the browser one slow display frame at a
+  // time so the delay is measured from the visible cue, even on a fast GPU.
+  await page.clock.pauseAt(new Date(Date.now()+10000))
+  await page.evaluate(()=>window.__beer.sound.ready)
   const cdp=await page.context().newCDPSession(page)
   const press=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:x?[{x,y}]:[]})
   const move=await page.locator('[data-act=move]').boundingBox()
   const toss=await page.locator('[data-act=toss]').boundingBox()
-  // Capture the first direction shown, including "Then dodge" during the
-  // catch. The ring appears before the usual 0.8 s swat cue.
-  await page.evaluate(()=>{
-    const hud=document.querySelector('#hud')
-    const first=new MutationObserver(()=>{
-      const s=window.__beer.player.sim.state
-      if((s[59]||s[62])&&/dodge left/i.test(hud.textContent)){
-        window.dodgeLead=s[74]
-        first.disconnect()
-      }
-    })
-    first.observe(hud,{subtree:true,childList:true,characterData:true})
+  const frame=()=>page.clock.fastForward(100)
+  const read=()=>page.evaluate(()=>{
+    const s=window.__beer.player.sim.state
+    const shown=selector=>{
+      const node=document.querySelector(selector)
+      if(!node?.checkVisibility())return ''
+      const r=node.getBoundingClientRect()
+      return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight?node.textContent:''
+    }
+    return {cue:shown('.callout'),next:shown('.action-note'),catching:!!shown('[data-act=toss].wanted'),
+      time:s[1],lead:s[74],hits:s[15],dodges:s[16],caught:s[17],spare:s[59],x:s[25],
+      first:s[3],second:s[4],both:s[50],style:s[21],combo:s[51]}
   })
-  await until(page,()=>document.querySelector('[data-act=toss].wanted'),20000)
+  const advance=async(test,limit)=>{
+    let state
+    for(let i=0;i<limit;i++){
+      await frame()
+      state=await read()
+      if(test(state))return state
+    }
+    assert.fail('missed the cue '+JSON.stringify(state))
+  }
+  const ready=await advance(s=>s.catching&&s.cue==='Catch now!',200)
+  await frame()
+  const tap=await read()
   await press('touchStart',toss.x+toss.width/2,toss.y+toss.height/2)
   await press('touchEnd')
-  await until(page,()=>document.querySelector('.callout')?.textContent.includes('Dodge left'),5000)
-  const read=()=>page.evaluate(()=>{const s=window.__beer.player.sim.state;return [s[15],s[16],s[17],s[59],s[25]]})
-  const [hits,dodges,catches,spare]=await read()
-  assert.ok(catches===1&&spare>0)
-  await press('touchStart',move.x+move.width/2,move.y+move.height/2)
-  await press('touchMove',6,move.y+move.height/2)
-  await until(page,()=>window.__beer.player.sim.state[1]>10,6000)
-  const after=await read()
-  await press('touchEnd')
-  assert.ok(after[0]===hits&&after[1]===dodges+1&&after[4]<-.12,JSON.stringify(after))
-  const lead=await page.evaluate(()=>window.dodgeLead)
+  const cue=await advance(s=>s.cue.includes('Dodge left'),5)
+  const lead=tap.next.includes('dodge left')?tap.lead:cue.lead
   assert.ok(lead>.8&&lead<=1.12,'dodge lead '+lead)
+  assert.ok(cue.caught===1&&cue.spare>0&&cue.style>ready.style,JSON.stringify(cue))
+  // React for half a second, then slide to the screen edge over 100 ms.
+  for(let i=0;i<5;i++)await frame()
+  await press('touchStart',move.x+move.width/2,move.y+move.height/2)
+  await frame()
+  await press('touchMove',6,move.y+move.height/2)
+  const drag=await read()
+  assert.ok(Math.abs(drag.time-cue.time-.6)<.01,JSON.stringify({cue,drag}))
+  const after=await advance(s=>s.time>10,15)
+  await press('touchEnd')
+  assert.ok(after.hits===cue.hits&&after.dodges===cue.dodges+1&&after.x<-.12,JSON.stringify({cue,drag,after}))
+  assert.ok(after.caught===1&&after.spare>0&&after.both&&after.first>0&&after.second>50,JSON.stringify(after))
+  assert.ok(after.style>cue.style&&after.combo>cue.combo,JSON.stringify(after))
   assert.deepEqual(await page.evaluate(()=>meter.plays.filter(n=>['spare','cake-pass','splat'].includes(n))),['spare','cake-pass'])
 })
 check('landscape touch: a drag down from Move clears the pole',[852,393],async({page,url})=>{
