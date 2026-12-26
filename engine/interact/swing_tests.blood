@@ -471,6 +471,17 @@ test "looking about while running doesn't bend the way" (seed: u64) {
     }
 }
 
+test "looking to the side as the arms lift still starts a jog" {
+    for seed in [601u64, 1147, 3092] {
+        for hz in RATES {
+            let told = watch(person(seed), .Jog, 6.0, hz, Sight {}, 1.2)
+            assert (told.started ?? 99.0) < 1.5
+            assert told.runs == 1 && told.astray < 0.3
+            assert watch(person(seed), .Turn, 6.0, hz, Sight {}).runs == 0
+        }
+    }
+}
+
 test "a run survives hands that vanish behind the hips" (seed: u64) {
     for hz in RATES {
         let told = watch(person(seed), .Jog, 6.0, hz, Sight { drops: 0.01, behind: -0.06 })

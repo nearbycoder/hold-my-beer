@@ -372,9 +372,11 @@ priv fn Swing.measure(s: Swing, to: End, path: Travel, fwd: math.Vec3, k: f32, l
     out.keeps = length > KEEP * k && opposite && side < forward && rise < 1.8 * forward && top < -0.12 * k
         && head < 2.0 * ON_THE_SPOT && path.drift < 0.35 * length
     // Turning round carries both hands and the head by the same angle.
+    // A glance can line up with the sweep too. Yaw alone cannot lift the
+    // forward hand relative to the one coming back.
     let swept = bxr.input.wrap_angle(facing_of(second) - facing_of(first))
     let looked = bxr.input.wrap_angle(to.head_yaw - s.from.head_yaw)
-    let turning = looked.abs() > 0.15 && looked * swept > 0.0 && looked.abs() > 0.45 * swept.abs()
+    let turning = looked.abs() > 0.15 && looked * swept > 0.0 && looked.abs() > 0.45 * swept.abs() && line.y < 0.14 * length
     out.starts = out.keeps && length > least * k && share > SHARE && side < 0.5 * forward && dips < 0.12 * length && rise < 1.3 * forward
         && drift < 0.22 * length && path.drift < 0.25 * length && parted && !turning && on_the_spot
         && time > QUICKEST && time < SLOWEST && length > BRISK * k * time && length < FRANTIC * time
