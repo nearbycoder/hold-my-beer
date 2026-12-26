@@ -240,6 +240,11 @@ priv fn report(g: Game,rig: bxr.input.Rig,a: Run,mut out: [f32]) {
     out[115] = a.tally.close.to_f32()
     out[116] = a.tally.orders.to_f32()
     out[117] = bit(g.fresh)
+    if out.len() >= 120 {
+        let approaching = a.bar.live && !a.bar.passed
+        out[118] = if approaching { (if a.bar.over { OVER } else { UNDER }).to_f32() } else { 0.0 }
+        out[119] = bit(approaching && a.clear_now(r))
+    }
 }
 
 /// The floor someone can walk on, as centres and half sizes. Returns how many rectangles there are.

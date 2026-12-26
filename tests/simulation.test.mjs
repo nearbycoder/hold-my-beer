@@ -18,6 +18,34 @@ test('the same inputs always give the same round',()=>{
   const a=run({level:13},'aim'),b=run({level:13},'aim')
   assert.deepEqual(a,b)
 })
+test('the first heat warning accepts a handoff, never Buddy or a mode without a free hand',()=>{
+  for(const [mode,mask,key,orders] of [[0,0,K.pass,1],[0,0,K.lend,0],[MODE.double,0,0,0],[MODE.sandbox,512,0,0]]){
+    let warned=false
+    const sim=play({level:29,mode,mask},(sim,s)=>{
+      if(s[S.warning]===21&&!warned){
+        warned=true
+        sim.request(key)
+      }
+    },3.5)
+    assert.equal(warned,!!key)
+    assert.equal(sim.state[S.orders],orders)
+    if(key!==K.lend)assert.equal(sim.state[S.heat],0)
+    sim.dispose()
+  }
+})
+test('Move ducks and lifts both glasses together until the pole has passed',()=>{
+  for(const [level,order,dy] of [[33,19,-.84],[40,18,.84]]){
+    let clear=false
+    const sim=play({mode:MODE.double,level},(sim,s)=>{
+      if(s[S.warning]===order)sim.pad[7]=dy
+      if(s[S.pole]===order&&s[S.clear])clear=true
+    },6.5)
+    assert.ok(clear)
+    assert.equal(sim.state[S.pole],0)
+    assert.equal(sim.state[S.orders],1)
+    sim.dispose()
+  }
+})
 test('all 13 modes run to a sensible finish',()=>{
   for(const m of modes){
     const sim=play({mode:m.id,level:0},(sim,s)=>{sim.pad[0]=s[S.streak]<.5?K.guard:K.brace},40,30)

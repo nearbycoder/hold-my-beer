@@ -35,7 +35,7 @@ export class HUD {
     this.node.innerHTML='<div class="readouts">'+bar(0)+(pair?bar(1):'')+'<div class="health">'+icon('shield')+'<span>100%</span></div></div>'+
       '<div class="timer">'+icon('clock')+'<b></b></div>'+
       '<div class="objective" '+(noTask?'hidden':'')+'><div><em>'+(cfg.mode===MODE.delivery?'Goal':'Bonus')+'</em> '+task(cfg)+' <b></b></div><span></span></div>'+
-      '<div class="callout" role="status"></div><div class="action-note"></div><div class="combo"></div>'+
+      '<div class="cues"><div class="callout" role="status"></div><div class="action-note"></div></div><div class="combo"></div>'+
       '<div class="reticle" aria-hidden="true"><i></i><b></b></div>'+
       '<div class="hotbar">'+tools.join('')+'</div><div class="countdown"></div>'
     if(cfg.mode===MODE.lesson){$('.hotbar',this.node).insertAdjacentHTML('beforeend','<button class="hotkey" data-cmd="step">'+icon('arrow')+' Skip step</button>');$('.objective',this.node).hidden=true;$('.timer',this.node).hidden=true}
@@ -51,6 +51,8 @@ export class HUD {
     this.combo=$('.combo',this.node)
     this.count=$('.countdown',this.node)
     this.toss=$('[data-act="toss"] span',this.node)
+    this.move=$('[data-act="move"]',this.node)
+    this.pass=$('[data-act="pass"]',this.node)
     this.guard=$('[data-act="guard"]',this.node)
     this.hold=$('[data-act="brace"]',this.node)
     this.cross=$('.reticle',this.node)
@@ -100,18 +102,31 @@ export class HUD {
     }
     const danger=s[S.streak]<.8&&s[S.kind]>=0
     const warning=events[s[S.warning]]
-    let cue=''
-    if(s[S.freeze]>0)cue='Freeze!'
-    else if(s[S.heat]>0)cue='Hot glass! Pass it!'
+    const order=s[S.pole]||s[S.warning]
+    const pole=order===18||order===19
+    const hot=s[S.heat]>0||order===21
+    const incoming=danger?props[s[S.kind]]+' · '+(this.solo||s[S.assist]>0?(s[S.near]>0?'Dodge left!':'Dodge right!'):'Guard!'):''
+    let cue='',moveHint=''
+    if(s[S.freeze]>0)cue=s[S.freeze]>1.8?'Freeze!':'Stay still!'
     else if(catching)cue=s[S.holder]===4?'Pick up your glass!':s[S.catchTime]>.89?'Get ready to catch':'Catch now!'
+    else if(hot)cue=touch?'Hot! Tap Pass!':'Hot! Pass · Q'
+    else if(pole){
+      const lift=order===19
+      cue=s[S.clear]?'Hold it there!':this.pair?(lift?'Lift both!':'Lower both!'):events[order].warning
+      if(!s[S.clear])moveHint=touch?(lift?'Drag Move up':'Drag Move down'):(lift?'Hold W':'Hold S')
+    }
     else if(s[S.palm]<12)cue='Action to throw!'
-    else if(danger)cue=props[s[S.kind]]+' · '+(this.solo||s[S.assist]>0?(s[S.near]>0?'Dodge left!':'Dodge right!'):'Guard!')
+    else if(danger)cue=incoming
     else if(warning)cue=warning.warning
     else if(s[S.assist]>0)cue='Let your arm rest'
     else if(s[S.time]<2.3&&c.showHints)cue=this.pair?'Drag each side to tilt':'Drag gently to tilt'
     text(this.warning,cue)
-    this.warning.classList.toggle('alert',danger||catching)
-    text(this.note,s[S.noticeTime]>0&&!catching?notes[s[S.notice]]||'':'')
+    this.warning.classList.toggle('alert',catching||hot||cue===incoming&&danger)
+    this.warning.classList.toggle('clear',!!s[S.clear]&&!catching&&!hot)
+    this.move.classList.toggle('wanted',pole&&!catching)
+    this.pass?.classList.toggle('wanted',hot&&!catching)
+    const secondary=cue!==incoming&&danger&&!catching?(s[S.freeze]>0?props[s[S.kind]]+' on thaw!':incoming):''
+    text(this.note,secondary||moveHint||(s[S.noticeTime]>0&&!catching?notes[s[S.notice]]||'':''))
     text(this.combo,s[S.combo]>=3?'×'+s[S.combo]+' streak':'')
     this.cross.hidden=!c.showHints||c.mode===MODE.chill
     if(!this.cross.hidden){

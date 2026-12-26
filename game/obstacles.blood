@@ -158,6 +158,13 @@ priv fn Run.strike(mut a: Run,mut b: Hazard,which: u64) {
     a.note(2,0.86)
 }
 
+priv fn Run.warn_prop(mut a: Run,i: u64,left: f32) {
+    if left < a.signal_time && left > -0.1 {
+        a.signal_time = left
+        a.signal = i.to_u32()
+    }
+}
+
 fn Run.move_props(mut a: Run, r: Rules, p: Pilot, pad: Pad, dt: f32) {
     a.signal = NONE
     a.signal_time = 10.0
@@ -169,6 +176,11 @@ fn Run.move_props(mut a: Run, r: Rules, p: Pilot, pad: Pad, dt: f32) {
     for i in 0..12u64 {
         if !a.danger[i].live { continue }
         let b = a.danger[i]
+        // Nobody has to dodge while being told to keep still.
+        if a.freeze > 0.0 && !b.held {
+            if !b.cleared && b.age >= 0.0 { a.warn_prop(i,a.freeze+b.due-b.age) }
+            continue
+        }
         b.age += dt
         if b.age < 0.0 { a.danger[i] = b; continue }
         if b.stun > 0.0 { b.stun -= dt; a.danger[i] = b; continue }
@@ -193,10 +205,7 @@ fn Run.move_props(mut a: Run, r: Rules, p: Pilot, pad: Pad, dt: f32) {
         }
         if !b.cleared {
             let left = b.due-b.age
-            if left < a.signal_time && left > -0.1 {
-                a.signal_time = left
-                a.signal = i.to_u32()
-            }
+            a.warn_prop(i,left)
             let near_hand = b.at.distance_sq(open) < sq(size+0.071*b.scale)
                 || (p.xr && b.at.distance_sq(free_hand.tip) < sq(0.05+0.071*b.scale))
             let intercept = guard && near_hand && left < 0.42 && left > -0.15

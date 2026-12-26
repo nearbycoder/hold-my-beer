@@ -3,12 +3,12 @@
 import {readFileSync} from 'node:fs'
 const iwer=readFileSync(new URL('../node_modules/iwer/build/iwer.min.js',import.meta.url),'utf8')
 
-export const install=page=>page.addInitScript({content:iwer+`;
+export const install=(page,height=1.62)=>page.addInitScript({content:iwer+`;
   const {buttons}=IWER.metaQuest3.controllerConfig.layout.left.gamepad
   if(buttons.length===7)buttons.push({id:'menu',type:'binary'})
   window.headset=new IWER.XRDevice(IWER.metaQuest3)
   headset.installRuntime({forceInstall:true})
-  headset.position.set(0,1.62,0)`})
+  headset.position.set(0,${height},0)`})
 
 // Runs in the page. Positions are in the game's world; the headset wants them in the room.
 export const embody=page=>page.evaluate(async()=>{

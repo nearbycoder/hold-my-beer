@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import test from 'node:test';
-import { fileURLToPath } from 'node:url';
 import * as abi from '../abi.js';
+
+// Passed to import() in a child process. A drive letter isn't a URL scheme.
+const controlsURL = new URL('./controls.js', import.meta.url).href;
+const abiURL = new URL('../abi.js', import.meta.url).href;
 
 // A page reduced to what the controls touch, so frames can be counted in millions.
 const PAGE = `
@@ -40,7 +43,7 @@ test('a warm frame of flat controls allocates nothing', () => {
   // A semi-space larger than any plausible leak, so no collection hides one.
   const out = execFileSync(process.execPath, [
     '--expose-gc', '--max-semi-space-size=512', '--min-semi-space-size=512', '--input-type=module', '-e', PROGRAM,
-    fileURLToPath(new URL('./controls.js', import.meta.url)),
+    controlsURL,
   ], { encoding: 'utf8' });
   const { bytesPerFrame, us } = JSON.parse(out.trim().split('\n').at(-1));
   console.log(`  ${bytesPerFrame.toFixed(3)} bytes and ${us.toFixed(2)} µs a frame`);
@@ -54,7 +57,7 @@ test('the first flat frame after a headset session is a flat page again', () => 
     input[abi.IN_REFRESH_HZ] = 90;
     controls.write(input, 800, 600, 0);
     console.log(JSON.stringify([input[abi.IN_BLEND], input[abi.IN_REFRESH_HZ]]));
-  `, fileURLToPath(new URL('./controls.js', import.meta.url)), fileURLToPath(new URL('../abi.js', import.meta.url))], { encoding: 'utf8' });
+  `, controlsURL, abiURL], { encoding: 'utf8' });
   assert.deepEqual(JSON.parse(out), [abi.BLEND_OPAQUE, 0]);
 });
 
@@ -70,6 +73,6 @@ test('Enter and P reach the world, also when they are let go before the next fra
       seen.push(input[abi.IN_DESKTOP + abi.DESK_KEYS]);
     }
     console.log(JSON.stringify(seen));
-  `, fileURLToPath(new URL('./controls.js', import.meta.url)), fileURLToPath(new URL('../abi.js', import.meta.url))], { encoding: 'utf8' });
+  `, controlsURL, abiURL], { encoding: 'utf8' });
   assert.deepEqual(JSON.parse(out), [abi.KEY_ENTER, 0, abi.KEY_ENTER, 0, abi.KEY_P, 0]);
 });

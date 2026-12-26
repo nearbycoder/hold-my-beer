@@ -177,10 +177,10 @@ priv fn warning(kind: u32) -> str {
         15 => "Take cover!"
         16 => "Overload!"
         17 => "Hold on!"
-        UNDER => "Duck it under!"
-        OVER => "Lift it over!"
+        UNDER => "Lower the glass!"
+        OVER => "Lift the glass!"
         FREEZE => "Get ready to freeze!"
-        HOT => "Getting hot!"
+        HOT => "Hot! Swap hands!"
         _ => "Steady"
     }
 }
@@ -214,13 +214,18 @@ priv fn Signboard.call(mut h: Signboard,mut w: bxr.World,g: Scene,a: Run,r: Rule
     let hue = 0xff7a4au32
     if counting { text = "${std.num.max(1i64,std.f32.ceil(g.count).to_i64())}"; hue = 0xffc84c }
     else if g.phase != LIVE || r.mode == LESSON || r.mode == PUB || g.fitting {}
-    else if a.freeze > 0.0 { text = "FREEZE!"; hue = 0x8fe6ff }
-    else if a.heat > 0.0 { text = "HOT! Other hand!" }
+    else if a.freeze > 0.0 { text = if a.freeze > FREEZE_TIME-0.55 { "FREEZE!" } else { "Stay still!" }; hue = 0x8fe6ff }
     else if a.work.catch_time > 0.0 { text = "Catch the spare!" }
     else if cup == LOOSE { text = "Catch it!" }
+    else if cup == PARKED { text = "Pick it up!" }
+    else if a.heat > 0.0 { text = if a.hot == 1 { "HOT! Left hand!" } else { "HOT! Right hand!" } }
     else if a.time < 0.8 && !r.chill() { text = "GO!"; hue = 0x7dffa0 }
+    else if a.bar.live && !a.bar.passed {
+        if a.clear_now(r) { text = "Hold it there!"; hue = 0x7dffa0 }
+        else if r.pair() { text = if a.bar.over { "Lift both!" } else { "Lower both!" } }
+        else { text = warning(if a.bar.over { OVER } else { UNDER }) }
+    }
     else if f.warning != NONE { text = warning(f.warning) }
-    else if a.bar.live && !a.bar.passed { text = warning(if a.bar.over { OVER } else { UNDER }) }
     else if a.note_for > 0.0 && cry(a.notice) != "" { text = cry(a.notice); hue = if a.notice == 21 || a.notice == 24 { 0xff7a4a } else { 0x7dffa0 } }
     if text != h.called {
         h.since = g.now

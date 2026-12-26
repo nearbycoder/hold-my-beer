@@ -209,7 +209,8 @@ fn Pilot.actions(mut p: Pilot, mut pad: Pad, r: Rules, holder: u32) {
         for i in 0..2u64 {
             let k = i.to_u32()
             let axis = if two && k != r.hand { pad.other } else { pad.tilt }
-            let shift = if two && k != r.hand { math.Vec2.ZERO } else { pad.position }
+            // One Move pad raises or lowers both drinks. Their tilt stays independent.
+            let shift = if two && k != r.hand { xy(0.0,pad.position.y) } else { pad.position }
             let strength = r.input_scale
             let narrow = std.f32.clamp(pad.aspect*0.93,0.51,1.0)
             let rest = home(k,two)

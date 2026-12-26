@@ -74,7 +74,9 @@ export class Input {
     if(!p)return
     const radius=Math.min(innerHeight,innerWidth)*.32
     p.dx=limit((e.clientX-p.x)/radius,1.32)
-    p.dy=limit((e.clientY-p.y)/radius,1.32)
+    // In landscape the Move button can be less than a thumb's width from the edge.
+    const down=p.kind==='move'&&e.clientY>p.y?Math.min(radius,Math.max(12,(innerHeight-p.y)*.8)):radius
+    p.dy=limit((e.clientY-p.y)/down,1.32)
   }
   async enableSensor(){
     const sensor=window.DeviceOrientationEvent

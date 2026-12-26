@@ -195,7 +195,11 @@ struct Run {
     /// The scenery's own clock. It stops when everyone has to hold still.
     show: f32 = 0.0
     bar: Barrier = Barrier {}
+    /// Height of the glass when the warning first appeared, before the player could react.
+    rest_y: f32 = 0.0
     freeze: f32 = 0.0
+    still_at: [math.Vec3; 2] = [math.Vec3.ZERO; 2]
+    still_up: [math.Vec3; 2] = [math.Vec3.Y; 2]
     twitch: f32 = 0.0
     /// 0 cool, 1 dropped, and the hand that is being cooked.
     heat: f32 = 0.0

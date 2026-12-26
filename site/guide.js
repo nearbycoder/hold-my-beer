@@ -7,10 +7,10 @@ import {campaign} from './campaign.js'
 const tips={
   Orders:[
     ['House rules','Every stop moves the glass in its own way, and Buddy tells you how before it starts. Learn the rhythm and lean against it.'],
-    ['Duck it under!','A striped pole is coming at glass height. Lower the glass below it. Press S, or drag Move down.'],
-    ['Lift it over!','The same pole, lower. Raise the glass above it. Press W, or drag Move up.'],
-    ['Freeze!','Everything stops, music too. Keep the glass still until it starts again.'],
-    ['Hot glass!','It glows and buzzes harder and harder. Swap hands before it jumps out of yours. Press Q, or tap Pass.'],
+    ['Lower the glass!','Duck the drink under the striped pole. Hold S or drag Move down. Keep it there until the pole passes.'],
+    ['Lift the glass!','Raise the drink over the pole. Hold W or drag Move up. In Double Fisting, Move raises or lowers both drinks.'],
+    ['Freeze!','Flying props stop too. Hold your hand in place and keep your wrist steady until the room starts moving again.'],
+    ['Hot glass!','Swap hands as soon as you see the warning. Press Q or tap Pass. Buddy and the counter don’t count.'],
     ['Saves & close calls','Bring the beer to the very rim and back without losing any, or let something miss by a finger. Both pay, and both feed your streak.'],
   ],
   Desktop:[

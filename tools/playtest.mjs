@@ -138,6 +138,20 @@ check('phone layout has no overflow and plays by touch',[390,780],async({page,ur
   await page.dispatchEvent('[data-act=guard]','pointerdown',{pointerId:5,pointerType:'touch',bubbles:true}).catch(()=>{})
   await page.screenshot({path:shots+'/phone.png'})
 })
+check('landscape touch: a drag down from Move clears the pole',[852,393],async({page,url})=>{
+  await page.goto(url+'/?play&stage=40')
+  await brief(page);await page.click('[data-cmd=start]')
+  await until(page,()=>document.querySelector('.callout')?.textContent==='Lower the glass!',14000)
+  const b=await page.locator('[data-act=move]').boundingBox()
+  const cdp=await page.context().newCDPSession(page)
+  const touch=(type,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:y?[{x:b.x+b.width/2,y}]:[]})
+  await touch('touchStart',b.y+b.height/2)
+  await touch('touchMove',page.viewportSize().height-6)
+  await until(page,()=>document.querySelector('.callout')?.textContent==='Hold it there!',7000)
+  await until(page,()=>window.__beer.player.sim.state[116]===1,7000)
+  await touch('touchEnd')
+  await until(page,()=>!document.querySelector('.callout.clear'),3000)
+})
 check('videos load and dialogs close with Escape',[1280,720],async({page,url})=>{
   await page.goto(url)
   for(const name of ['trailer','spill']){
@@ -280,6 +294,21 @@ check('VR pub: posters, drink, glass, rules, fitting, and a glass that takes you
   assert.ok(Math.abs((await prefs()).reach-old.reach-.05)<.001,'REACH + is remembered')
   await go(async()=>{await me.rest(50);await me.take('right')});await mode(page,1)
 },({page})=>install(page))
+check('VR pub: a seated player can lift at the warning and hold until the pole passes',vr,async rig=>{
+  const {page}=rig,go=as(page)
+  await wear(rig,null,{trained:true,trainedVR:true,cleared:Array.from({length:33},(_,i)=>i)})
+  await mode(page,14)
+  await go(()=>me.take('right'));await mode(page,0)
+  await go(async()=>{
+    await me.grip('right',false);await me.rest(78);await me.take('right')
+    await me.move('right',.13,1.18,-.455)
+    await me.move('left',-.03,1.23,-.64)
+  })
+  assert.ok(await go(()=>me.until(s=>s[me.S.warning]===19,9)),'lift warning')
+  await go(()=>me.move('right',.13,1.28,-.455,50))
+  assert.ok(await go(()=>me.until(s=>s[me.S.clear]===1,4)),'10 cm clears the stripe')
+  assert.ok(await go(()=>me.until(s=>s[me.S.orders]===1,4)),'the pole passed cleanly')
+},({page})=>install(page,1.18))
 check('VR pub: throw balls, slap the jukebox, high five Buddy',vr,async rig=>{
   const {page}=rig,go=as(page)
   await wear(rig);await mode(page,14)

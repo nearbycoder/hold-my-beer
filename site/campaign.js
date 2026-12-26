@@ -8,7 +8,7 @@ export const events = [
  ['SPIN','Watch the spin'],['CATCH','Catch the spare!'],['BOT','Robo-intern inbound'],
  ['SEATS','Musical chairs!'],['RIFT','Portal opening'],['FLIP','Gravity tipping'],['RAIN','Incoming!'],
  ['SURGE','Machine overload'],['DIVE','Take cover!'],
- ['UNDER','Duck it under!'],['OVER','Lift it over!'],['FREEZE','Get ready to freeze'],['HOT','Getting hot!'],
+ ['UNDER','Lower the glass!'],['OVER','Lift the glass!'],['FREEZE','Get ready to freeze'],['HOT','Hot! Swap hands!'],
 ].map(([code,warning],id)=>({id,code,warning}))
 
 // The bonus goal never gates a campaign clear. The delivery mode changes that rule.

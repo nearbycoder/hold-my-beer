@@ -116,76 +116,172 @@ fn feel_of(level: u32,t: f32,echo: f32) -> Feel {
     f
 }
 
-/// A striped pole across the room, coming your way at the height of the glass.
+/// The stripe is a cylinder 52 mm across. Judge the same edge we draw.
+const POLE_RADIUS: f32 = 0.026
 @derive(Copy)
-struct Barrier { live: bool = false, over: bool = false, passed: bool = false, clean: bool = false, age: f32 = 0.0, y: f32 = 1.3, z: f32 = -4.4 }
+struct Barrier {
+    live: bool = false
+    over: bool = false
+    passed: bool = false
+    clean: bool = true
+    crossed: [bool; 2] = [false; 2]
+    age: f32 = 0.0
+    y: f32 = 1.3
+    z: f32 = -4.4
+    origin: math.Vec3 = STOOL
+    turn: math.Quat = math.Quat.IDENTITY
+}
 
-fn Run.orders(mut a: Run,r: Rules,dt: f32) {
-    let fired = a.director.fired
+/// Take the reference before any response, even a pass on the exact tick of the warning.
+fn Run.prepare_orders(mut a: Run,r: Rules,xr: bool) {
+    let d = a.director
     let c = a.cups[0]
+    let kind = if d.fired != NONE { d.fired } else { d.weather.warning }
+    if (kind == UNDER || kind == OVER) && a.rest_y == 0.0 {
+        let y = home(1,false).y
+        if xr && c.owner < 2 {
+            // Ask for a small movement from a comfortable hold. Leave room above the counter.
+            y = c.at.y
+            if r.pair() {
+                let other = a.cups[1].at.y
+                y = if kind == OVER { std.f32.min(y,other) } else { std.f32.max(y,other) }
+            }
+            y = if kind == OVER { std.f32.min(y,home(1,false).y) }
+                else { std.f32.max(y,TABLE+c.glass.foot()+0.09) }
+        }
+        a.rest_y = y
+    }
+    if kind == HOT {
+        if r.pair() || r.solo() { a.director.weather.warning = NONE; return }
+        if a.hot == NONE && c.owner < 2 { a.hot = c.owner }
+        // An early handoff during the warning already did the job.
+        if c.owner != a.hot || c.owner >= 2 { a.director.weather.warning = NONE }
+    }
+}
+
+fn Barrier.local(b: Barrier,at: math.Vec3) -> math.Vec3 {
+    STOOL.add(b.turn.conjugate().mul_vec3(at.sub(b.origin)))
+}
+
+fn Barrier.clear(b: Barrier,c: Cup) -> bool {
+    if c.owner >= 2 { return false }
+    if b.local(c.at).x.abs() > 0.98+c.glass.belly { return true }
+    let g = c.glass
+    let up = c.rot.mul_vec3(math.Vec3.Y)
+    let lean = std.f32.hypot(up.x,up.z)
+    let foot = c.at.y-g.foot()*up.y
+    let rim = c.at.y+(g.height-g.hold())*up.y
+    let base = if g.stem > 0.013 { std.f32.clamp(g.rim*0.86,0.021,0.054) } else { g.bottom }
+    if b.over { std.f32.min(foot-base*lean,rim-g.rim*lean) >= b.y+POLE_RADIUS }
+    else { std.f32.max(rim+g.rim*lean,foot+base*lean) <= b.y-POLE_RADIUS }
+}
+
+fn Run.clear_now(a: Run,r: Rules) -> bool {
+    let b = a.bar
+    b.clean && (b.crossed[0] || b.clear(a.cups[0])) && (!r.pair() || b.crossed[1] || b.clear(a.cups[1]))
+}
+
+priv fn Run.pole(mut a: Run,r: Rules,dt: f32) {
+    let fired = a.director.fired
     if fired == UNDER || fired == OVER {
+        let c = a.cups[0]
         let g = c.glass
-        let rest = home(1,false).y
-        let y = if fired == OVER { rest-g.foot()+0.052 } else { rest-g.hold()+g.height-0.062 }
-        a.bar = Barrier { live: true,over: fired == OVER,y }
-    }
-    if a.bar.live {
-        let b = a.bar
-        b.age += dt
-        b.z = mix(-4.4,-0.12,b.age/BAR_TIME)
-        if !b.passed && b.z >= std.f32.min(-0.27,c.at.z-0.015) {
-            b.passed = true
-            b.clean = true
-            for i in 0..2u64 {
-                let k = a.cups[i]
-                if !k.active || k.owner >= 2 || (i == 1 && !r.pair()) || k.at.x.abs() > 0.95 { continue }
-                let clear = if b.over { k.at.y-k.glass.foot() > b.y+0.008 } else { k.at.y-k.glass.hold()+k.glass.height < b.y-0.008 }
-                if clear { continue }
-                b.clean = false
-                a.cups[i].bonk(v(0.15,0.0,1.0),1.42)
-                a.tally.hits += 1
-                a.tally.combo = 0
-                a.buzz(k.owner,0.95)
-                a.contact = 0.31
-                a.impact_at = k.at
-                a.bang_here(BANG_BAD,v(k.at.x,a.bar.y,k.at.z))
-                a.sound |= S_HIT
-                a.note(2,0.9)
-                a.upset(1.0)
-            }
-            if b.clean { a.tally.orders += 1; a.please(60,20,0.9) }
+        let y = if fired == OVER { a.rest_y-g.foot()+0.060-POLE_RADIUS }
+            else { a.rest_y-g.hold()+g.height-0.070+POLE_RADIUS }
+        let b = Barrier { live: true,over: fired == OVER,y }
+        if c.at.x.abs() > 0.62 || (c.at.z-STOOL.z).abs() > 0.52 {
+            b.origin = v(c.at.x,0.0,c.at.z)
+            b.turn = math.Quat.from_rotation_y(a.look)
         }
-        if b.z > -0.20 { b.live = false }
         a.bar = b
+        a.rest_y = 0.0
     }
-    if fired == FREEZE { a.freeze = FREEZE_TIME; a.twitch = 0.0; a.sound |= S_HUSH }
-    if a.freeze > 0.0 {
-        a.freeze -= dt
-        // Half a second to stop, and nobody is asked to be a statue: a hand may tremble.
-        if a.freeze < FREEZE_TIME-0.55 && c.owner < 2 && (c.filtered.length() > 0.23 || (r.pair() && a.cups[1].filtered.length() > 0.23)) { a.twitch += dt }
-        if a.twitch > 0.20 {
-            a.freeze = 0.0
-            a.director.fire(a.time,BUMP,1.05)
-            a.note(21,1.2)
-            a.upset(0.8)
-        } else if a.freeze <= 0.0 { a.freeze = 0.0; a.tally.orders += 1; a.please(60,22,1.0) }
-    }
-    let swap = !r.pair() && !r.solo()
-    if fired == HOT && swap && c.owner < 2 { a.heat = 0.001; a.hot = c.owner }
-    if a.heat > 0.0 {
-        if c.owner != a.hot && c.owner != LOOSE { a.heat = 0.0; a.tally.orders += 1; a.please(60,23,0.9) }
-        else if c.owner == a.hot {
-            a.heat += dt/HOT_TIME
-            // The buzz comes quicker and harder as it heats up.
-            if fract(a.time*(2.0+5.0*a.heat)) < 0.35 { a.buzz(c.owner,0.12+0.45*a.heat) }
-            if a.heat >= 1.0 {
-                a.heat = 0.0
-                a.cups[0].launch(v(-side(c.owner)*0.12,1.95,0.05),v(0.6,2.0,0.4))
-                a.note(24,1.2)
-                a.sound |= S_OOH
-                a.upset(0.8)
-            }
+    if !a.bar.live { return }
+    let b = a.bar
+    b.age += dt
+    b.z = mix(-4.4,-0.12,b.age/BAR_TIME)
+    if !b.passed {
+        for i in 0..(if r.pair() { 2u64 } else { 1u64 }) {
+            let k = a.cups[i]
+            if b.crossed[i] || b.z < std.f32.min(-0.27,b.local(k.at).z) { continue }
+            b.crossed[i] = true
+            if b.clear(k) { continue }
+            b.clean = false
+            if k.owner >= 2 { continue }
+            a.cups[i].bonk(b.turn.mul_vec3(v(0.15,0.0,1.0)),1.42)
+            a.tally.hits += 1
+            a.tally.combo = 0
+            a.buzz(k.owner,0.95)
+            a.contact = 0.31
+            a.impact_at = k.at
+            a.bang_here(BANG_BAD,v(k.at.x,b.y,k.at.z))
+            a.sound |= S_HIT
+            a.note(2,0.9)
+            a.upset(1.0)
         }
+        b.passed = b.crossed[0] && (!r.pair() || b.crossed[1])
+        if b.passed && b.clean { a.tally.orders += 1; a.please(60,20,0.9) }
+    }
+    if b.z > -0.20 { b.live = false }
+    a.bar = b
+}
+
+priv fn Run.statue(mut a: Run,r: Rules,p: Pilot,dt: f32) {
+    if a.director.fired == FREEZE { a.freeze = FREEZE_TIME; a.twitch = 0.0; a.sound |= S_HUSH }
+    if a.freeze <= 0.0 { return }
+    // Let the wrist settle, then measure displacement and tilt from that pose.
+    // A few noisy samples are fine. A slow slide or a deliberate tip isn't.
+    let moved = false
+    for i in 0..(if r.pair() { 2u64 } else { 1u64 }) {
+        let c = a.cups[i]
+        if c.owner >= 2 { moved = true; continue }
+        let h = p.palms[c.owner.to_u64()]
+        if !h.tracked { continue }
+        let up = h.rot.mul_vec3(math.Vec3.Y)
+        if a.freeze > FREEZE_TIME-0.55 {
+            a.still_at[i] = h.at
+            a.still_up[i] = up
+        } else if h.at.distance_sq(a.still_at[i]) > sq(0.045) || up.dot(a.still_up[i]) < 0.978 {
+            moved = true
+        }
+    }
+    a.freeze -= dt
+    if a.freeze < FREEZE_TIME-0.55 {
+        a.twitch = std.f32.max(0.0,a.twitch+(if moved { dt } else { -2.0*dt }))
+    }
+    if a.twitch > 0.16 {
+        a.freeze = 0.0
+        a.director.fire(a.time,BUMP,1.05)
+        a.note(21,1.2)
+        a.upset(0.8)
+    } else if a.freeze <= 0.0 {
+        a.freeze = 0.0
+        if a.cups[0].owner < 2 && (!r.pair() || a.cups[1].owner < 2) { a.tally.orders += 1; a.please(60,22,1.0) }
+    }
+}
+
+fn Run.orders(mut a: Run,r: Rules,p: Pilot,dt: f32) {
+    a.pole(r,dt)
+    a.statue(r,p,dt)
+    let c = a.cups[0]
+    if a.director.fired == HOT && a.hot < 2 { a.heat = 0.001 }
+    if a.heat <= 0.0 { return }
+    if c.owner < 2 && c.owner != a.hot {
+        a.heat = 0.0
+        a.hot = NONE
+        a.tally.orders += 1
+        a.please(60,23,0.9)
+        return
+    }
+    a.heat += dt/HOT_TIME
+    if c.owner == a.hot && fract(a.time*(2.0+5.0*a.heat)) < 0.35 { a.buzz(c.owner,0.12+0.45*a.heat) }
+    if a.heat >= 1.0 {
+        a.heat = 0.0
+        a.hot = NONE
+        if c.owner < 2 { a.cups[0].launch(v(-side(c.owner)*0.12,1.95,0.05),v(0.6,2.0,0.4)) }
+        a.note(24,1.2)
+        a.sound |= S_OOH
+        a.upset(0.8)
     }
 }
 
@@ -310,4 +406,69 @@ test "standing still through a freeze is noticed, and so is not" {
         }
         assert (a.tally.orders == 1) == still
     }
+}
+
+test "an early move from a seated hold clears the stripe, a stationary hand does not" {
+    for kind in [UNDER,OVER] {
+        let r = Rules { mode: DAILY,count: 1 }
+        r.cues[0] = Cue { at: 2.0,kind }
+        for move_it in [false,true] {
+            let a = Run.new(r)
+            a.director.next_throw = 99.0
+            let p = Pilot { xr: true }
+            p.palms[1] = Palm { at:v(0.13,1.18,-0.455),tight:true,tracked:true,squeeze:true }
+            let safe = false
+            for i in 0..550u64 {
+                if move_it && i == 120 { p.palms[1].at.y += if kind == UNDER { -0.10 } else { 0.10 } }
+                a.step(r,mut p,Pad {},TICK)
+                if a.bar.live && !a.bar.passed { safe = a.clear_now(r) }
+            }
+            assert safe == move_it && (a.tally.orders == 1) == safe && (a.tally.hits == 1) != safe
+        }
+    }
+}
+
+test "the tilted rim, not the centre of the glass, has to get under the stripe" {
+    let c = Run.new(Rules {}).cups[0]
+    let pole = Barrier { y:c.at.y+c.glass.height-c.glass.hold()+POLE_RADIUS+0.002 }
+    assert pole.clear(c)
+    c.rot = ang(0.0,0.0,0.28)
+    assert !pole.clear(c)
+    c.stand(0.0,-0.42)
+    assert !pole.clear(c)
+}
+
+test "freeze ignores tremor and one bad pose but sees a slow slide and a turned wrist" {
+    let r = Rules { mode: DAILY,count: 1 }
+    r.cues[0] = Cue { at: 0.25,kind: FREEZE }
+    for mode in 0..3u32 {
+        let a = Run.new(r)
+        a.director.next_throw = 99.0
+        let p = Pilot { xr: true }
+        for i in 0..330u64 {
+            let hand = v(0.13,1.24,-0.47)
+            let turn = 0.0f32
+            let u = sat((i.to_f32()-120.0)/120.0)
+            if mode == 0 { hand.x += if i%40 == 0 { 0.06 } else { 0.009*std.f32.sin(i.to_f32()) } }
+            if mode == 1 { hand.x += 0.11*u }
+            if mode == 2 { turn = 0.43*u }
+            p.palms[1] = Palm { at:hand,rot:ang(0.0,0.0,turn),tight:true,tracked:true,squeeze:true }
+            a.step(r,mut p,Pad {},TICK)
+        }
+        assert (a.tally.orders == 1) == (mode == 0)
+    }
+}
+
+test "a flying prop waits for the freeze to end" {
+    let r = Rules {}
+    let a = Run.new(r)
+    a.send(r,1,NONE)
+    let before = a.danger[1]
+    a.freeze = 1.0
+    for _ in 0..120u64 { a.move_props(r,Pilot {},Pad {},TICK) }
+    assert a.danger[1].at == before.at && a.danger[1].age == before.age
+    assert a.signal == 1 && (a.signal_time-before.due-1.0).abs() < 0.001
+    a.freeze = 0.0
+    a.move_props(r,Pilot {},Pad {},TICK)
+    assert a.danger[1].age > before.age
 }

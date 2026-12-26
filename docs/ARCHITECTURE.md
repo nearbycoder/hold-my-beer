@@ -6,7 +6,7 @@ One simulation, written in Blood and compiled to WebAssembly, runs everywhere: i
 hands, touch, mouse, keys, gamepad
           |  site/input.js, host/xr
           v
-   pad: 32 numbers ---> game/*.blood at 120 steps a second ---> telemetry: 118 numbers
+   pad: 32 numbers ---> game/*.blood at 120 steps a second ---> telemetry: 120 numbers
                               |                                     |
                               v                                     v
                       instanced scene data                    HUD, sound, haptics, report
@@ -21,7 +21,7 @@ hands, touch, mouse, keys, gamepad
 |---|---|---|
 | Config | 160 floats and text | Once, before a run. Rules, three vessels, one recipe, up to 16 cues, a custom course, then the words for the signs |
 | Pad | 32 floats | Every frame. Held and pressed buttons, tilt, position, aim, MR anchor, and where the seat was in the last room |
-| Telemetry | 118 floats | After every frame. Phase, time, liquid, warnings, tallies, haptics for each hand, where sounds come from |
+| Telemetry | 120 floats | After every frame. Phase, time, liquid, warnings, tallies, haptics for each hand, where sounds come from |
 
 A run goes through `ready`, `count`, `live`, `result`, and optionally `cinema` (the replay) and `paused`. After a glass empties, breaks or falls, the scene keeps moving for just under a second so the replay has an ending. The score can’t change in that time.
 
