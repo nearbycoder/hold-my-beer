@@ -87,3 +87,5 @@ Every set is built once from a shared palette of shapes and drawn as instances. 
 ## Changes to Blood XR
 
 The engine and host come from the commit named in [NOTICE](../NOTICE). This game adds a boot configuration, a drink material with depth, foam and a tilted surface, and grouped in-world text. `engine/interact/locomotion.blood` gained `tunnel`, which sets how far the edges close in, and `lift`, which keeps a chosen eye height while walking and teleporting.
+
+The local Blood XR arm-swing update in `engine/interact/swing.blood` requires two visible, free hands to start running. It measures how far the midpoint of the hands travels through each stroke and tracks gaps per hand. `swing_tests.blood` covers fidgeting, hands passing behind the hips and a brief pause at the turn. The game continues to reserve any hand occupied by a glass, the rail or a prop.

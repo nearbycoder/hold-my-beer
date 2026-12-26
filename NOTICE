@@ -5,8 +5,9 @@ Blood XR, Copyright 2026 Josh Hamilton. The engine and browser host include
 code from https://github.com/nearbycoder/blood-xr at commit
 d506d07a329da6260f1853dfb70d683c4990aae4, distributed under the MIT
 license in engine/LICENSE (host/LICENSE in the web distribution). Local
-changes add configured boot, drink rendering, grouped in-world text, and
-eye height and tunnel settings for locomotion.
+changes add configured boot, drink rendering, grouped in-world text,
+eye height and tunnel settings for locomotion, and the shared Blood XR
+arm-swing fix for tracking gaps and false starts.
 The Blood installer is adapted from the same project.
 
 B612 and its texture atlas, Anybody, DM Sans, Anton and Barlow Condensed

@@ -413,6 +413,37 @@ check('VR with bare hands: wave, slap, grab and walk off',vr,async rig=>{
   await go(()=>me.push(0,-.40,'right'));await passed(page,3)
   await go(()=>me.take('right'));await passed(page,4)
 },({page})=>install(page))
+check('VR running needs two free hands, even away from the bar',vr,async rig=>{
+  const {page}=rig
+  await wear(rig)
+  const result=await page.evaluate(async()=>{
+    const game=window.__beer.player,S=me.S
+    headset.primaryInputMode='hand'
+    headset.position.z=1.6
+    await me.rest(45)
+    // Swing in room coordinates so moving the rig doesn't move the hands.
+    async function swing(both){
+      const start=performance.now(),z=me.state()[S.seatZ]
+      for(let dt=0;dt<1400;dt=performance.now()-start){
+        const d=.163*Math.sin(2*Math.PI*1.35*dt/1000)
+        headset.hands.left.position.set(-.233,1.36,1.365-d)
+        headset.hands.right.position.set(.233,1.36,1.365+(both?d:0))
+        await me.frame()
+      }
+      return z-me.state()[S.seatZ]
+    }
+    const one=await swing(false),free=await swing(true)
+    headset.position.z=0
+    await me.rest(20);await game.open({level:0,mode:11});await me.rest(80)
+    await me.take('right');await me.move('right',.18,1.32,-.43)
+    await me.until(s=>s[S.phase]===2,6)
+    headset.position.z=1.6
+    await me.rest(35)
+    const held=await swing(true)
+    return {one,free,held,holder:me.state()[S.holder]}
+  })
+  assert.ok(result.one===0&&result.free>.35&&result.held===0&&result.holder===1,JSON.stringify(result))
+},({page})=>install(page))
 check('tabletop MR with hand tracking',vr,async({page,url})=>{
   await page.goto(url+'/?play&stage=0')
   await brief(page)
