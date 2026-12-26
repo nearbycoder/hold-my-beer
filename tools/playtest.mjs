@@ -350,6 +350,63 @@ for(const [name,m] of [['pub',14],['training',13]])check('VR '+name+' stays insi
   console.log('     '+name+': '+worst.draws+' draws, '+Math.round(worst.triangles)+' triangles an eye')
   assert.ok(worst.draws<=80&&worst.triangles<=110000,JSON.stringify(worst))
 },({page})=>install(page))
+check('VR connected controller with no poses cannot walk or take the pint',vr,async rig=>{
+  await wear(rig)
+  const result=await rig.page.evaluate(async()=>{
+    const game=window.__beer.player,{S,A,state}=me,left=headset.controllers.left
+    const {gripSpace,targetRaySpace}=left.inputSource,get=XRFrame.prototype.getPose
+    // Keep the input source and gamepad in the session. Lose just its two spaces.
+    let missing=0
+    XRFrame.prototype.getPose=function(space,ref){
+      if((space===gripSpace&&(missing&1))||(space===targetRaySpace&&(missing&2)))return null
+      return get.call(this,space,ref)
+    }
+    const raw=field=>game.sim.x.input[A.IN_HANDS+field],z=()=>state()[S.seatZ]
+    const hand=()=>[S.phase,S.holder,S.pass,S.lost,S.saves].map(i=>state()[i])
+    try{
+      headset.position.z=2
+      await me.move('left',-.28,1.4,1.68)
+      left.updateAxes('thumbstick',0,-1)
+      await me.rest(19)
+      missing=3
+      await me.rest(24) // allow the usual deceleration
+      const start=z(),listed=[raw(A.HAND_KIND),raw(A.HAND_TRACKED),raw(A.HAND_STICK_Y)]
+      await me.rest(50)
+      const stopped=z()
+      missing=1;await me.rest(20)
+      const aim=z()
+      missing=2;await me.rest(20)
+      const grip=z()
+      missing=0
+      left.updateAxes('thumbstick',0,0)
+      headset.position.z=0
+      await me.rest(24);await game.open({mode:11,level:0,gripLock:false});await me.rest(75)
+      await me.take('right');await me.move('right',.12,1.32,-.47)
+      await me.until(s=>s[S.time]>.35,5)
+      const [x,y,depth]=await me.cup()
+      await me.move('left',x-.064,y,depth)
+      missing=3;await me.rest(4)
+      await me.grip('left');await me.rest(6)
+      const stale=[raw(A.HAND_TRACKED),raw(A.HAND_SQUEEZE),...hand()]
+      await me.grip('left',false);missing=0;await me.rest(12)
+      await me.grip('left');await me.grip('right',false);await me.rest(14)
+      const held=hand()
+      missing=3;await me.rest(4)
+      const time=state()[S.time]
+      me.at.left[0]-=.12;await me.rest(8)
+      const frozen=time===state()[S.time]
+      missing=0;await me.rest(28)
+      return {listed,drift:start-stopped,aim:stopped-aim,grip:aim-grip,stale,held,frozen,back:hand(),moving:state()[S.time]>time}
+    }finally{XRFrame.prototype.getPose=get}
+  })
+  const why=JSON.stringify(result)
+  assert.deepEqual(result.listed,[1,0,-1],why)
+  assert.ok(Math.abs(result.drift)<.001&&result.aim>.1&&result.grip>.1,why)
+  assert.deepEqual(result.stale,[0,1,2,1,0,0,0],why)
+  assert.deepEqual(result.held,[2,0,1,0,0],why)
+  assert.ok(result.frozen&&result.moving,why)
+  assert.deepEqual(result.back,result.held,why)
+},({page})=>install(page))
 check('VR tracking gap, handoff, automatic break and desk resume',vr,async rig=>{
   const {page}=rig,go=as(page)
   await wear(rig,{mode:0,level:0})

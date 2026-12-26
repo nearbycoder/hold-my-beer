@@ -331,6 +331,36 @@ test "an open palm held to the face opens the menu, and a glance doesn't" {
     assert !t.hands[LEFT].menu.held
 }
 
+test "a listed XR controller needs either pose to walk or start a grab" {
+    let b = blank()
+    let t = Tracker.new()
+    let e = Edges {}
+    let at = hand_word(LEFT)
+    put_controller(mut b, LEFT, RELAXED.at, 0.0, 0.0)
+    b[at + bxr.abi.HAND_STICK_Y] = -1.0
+    tick(mut t, b, LEFT, mut e)
+    assert t.left().tracked && t.left().stick.y < -0.99
+    put_controller(mut b, LEFT, RELAXED.at, 1.0, 1.0)
+    b[at + bxr.abi.HAND_TRACKED] = 0.0
+    run(mut t, b, LEFT, mut e, 12)
+    assert t.left().live && !t.left().tracked && t.left().stick == math.Vec2.ZERO
+    assert e == Edges {}
+    run(mut t, b, LEFT, mut e, 40)
+    assert !t.left().live && t.left().stick == math.Vec2.ZERO && e == Edges {}
+    // An aim by itself is valid, as is a grip by itself.
+    for flag in [bxr.abi.TRACKED_AIM, bxr.abi.TRACKED_GRIP] {
+        b[at + bxr.abi.HAND_TRACKED] = flag.to_f32()
+        tick(mut t, b, LEFT, mut e)
+        assert t.left().tracked && t.left().grip.pos == RELAXED.at.pos && t.left().stick.y < -0.99
+        b[at + bxr.abi.HAND_TRACKED] = 0.0
+        run(mut t, b, LEFT, mut e, 12)
+        assert !t.left().tracked && t.left().grab.held && t.left().stick == math.Vec2.ZERO
+    }
+    assert e == Edges { select_down: 1, grab_down: 1 }
+    run(mut t, b, LEFT, mut e, 40)
+    assert e == Edges { select_down: 1, select_up: 1, grab_down: 1, grab_up: 1, cancelled: 1 }
+}
+
 test "the movement keys drive the left stick on a flat page" {
     let b = blank()
     b[bxr.abi.IN_MODE] = 0.0

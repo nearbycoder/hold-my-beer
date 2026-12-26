@@ -213,7 +213,7 @@ fn Game.controller(mut g: Game,f: bxr.input.Frame) {
     let missing = false
     for i in 0..2u64 {
         let c = g.run.cups[i]
-        if c.active && c.owner < 2 && !g.pilot.palms[c.owner.to_u64()].measured { missing = true }
+        if c.active && c.owner < 2 && !g.pilot.palms[c.owner.to_u64()].tracked { missing = true }
     }
     if !missing {
         if g.lost_tracking > 0.0 {
@@ -289,7 +289,7 @@ fn Game.reach(mut g: Game,dt: f32) {
         for h in 0..2u32 {
             let hand = g.pilot.palms[h.to_u64()]
             let pick = resume && h == c.last && (g.rules.grip_lock || hand.squeeze)
-            if !hand.measured || (pair && h != c.last) || (!pick && !hand.takes(c)) { continue }
+            if !hand.tracked || (pair && h != c.last) || (!pick && !hand.takes(c)) { continue }
             if phase == PAUSED && i == 0 && g.run.hot == c.last { g.run.hot = h }
             c.transfer(h)
             g.run.cups[i] = c

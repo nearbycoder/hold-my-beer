@@ -6,8 +6,9 @@ code from https://github.com/nearbycoder/blood-xr at commit
 d506d07a329da6260f1853dfb70d683c4990aae4, distributed under the MIT
 license in engine/LICENSE (host/LICENSE in the web distribution). Local
 changes add configured boot, drink rendering, grouped in-world text,
-eye height and tunnel settings for locomotion, and the shared Blood XR
-arm-swing fix for tracking gaps and false starts.
+eye height and tunnel settings for locomotion, the shared Blood XR
+arm-swing fix for tracking gaps and false starts, and a pose check for
+connected XR controllers in the input tracker.
 The Blood installer is adapted from the same project.
 
 B612 and its texture atlas, Anybody, DM Sans, Anton and Barlow Condensed

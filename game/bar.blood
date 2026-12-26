@@ -257,7 +257,7 @@ fn Bar.hands(mut bar: Bar,mut w: bxr.World,r: Rules,a: Run,p: Pilot,cheap: bool,
         let closed = main || second
         let palm = p.palms[i]
         let mine = p.watching || i == p.selected.to_u64()
-        let open = if p.xr { palm.tracked && (!closed || p.watching) } else { !closed && (!r.solo() || i == r.hand.to_u64()) }
+        let open = if p.xr { palm.live && (!closed || p.watching) } else { !closed && (!r.solo() || i == r.hand.to_u64()) }
         let locked = bar.gloves[i]
         w.set_shown(locked,show_hands && closed)
         let curl = palm.curl

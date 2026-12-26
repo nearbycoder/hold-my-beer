@@ -20,9 +20,10 @@ struct Palm {
     rot: math.Quat = math.Quat.IDENTITY
     velocity: math.Vec3 = math.Vec3.ZERO
     aim: bxr.input.Pose = bxr.input.Pose.IDENTITY
+    /// Only current samples may start interactions. The glove and an existing
+    /// hold stay live across a brief occlusion.
     tracked: bool = false
-    /// A current XR sample, excluding a pose held through a tracking gap.
-    measured: bool = false
+    live: bool = false
     squeeze: bool = false
     down: bool = false
     up: bool = false
@@ -120,8 +121,7 @@ fn Pilot.track(mut p: Pilot, tracker: bxr.input.Tracker, r: Rules, f: bxr.input.
             at, rot: h.grip.rot.mul(p.neutral[i]).normalize_or_identity()
             tight: true, pose, raw: h.grip.rot
             velocity: limited(h.velocity.scale(r.reach),7.0)
-            aim: h.aim, tracked: h.live
-            measured: h.tracked && (h.source != .Controller || f.hands[i].tracked != 0)
+            aim: h.aim, tracked: h.tracked, live: h.live
             down: h.grab.down, up: h.grab.up && !h.grab.cancelled
             squeeze: h.grab.held, trigger: h.select.held, select: h.select.down
             stick: h.stick
@@ -198,7 +198,7 @@ fn Pilot.actions(mut p: Pilot, mut pad: Pad, r: Rules, holder: u32) {
         if other.tracked && pad.down(BRACE) {
             p.free = v(std.f32.clamp(other.at.x,-0.49,0.49),RAIL_Y+0.026,RAIL_Z+0.014)
             p.free_rot = palm_down(sign)
-        } else if other.tracked {
+        } else if other.live {
             p.free = other.at
             p.free_rot = other.pose
         } else { p.free = v(sign*0.26,0.80,-0.10) }
@@ -223,7 +223,7 @@ fn Pilot.actions(mut p: Pilot, mut pad: Pad, r: Rules, holder: u32) {
             let desired = rest.add(v((axis.x*0.138+shift.x*0.235)*narrow, -axis.y*0.052-shift.y*0.127,axis.y*0.054))
             p.palms[i] = Palm {
                 at: desired, rot: ang(axis.y*strength,0.0,-axis.x*strength)
-                tracked: true, squeeze: true
+                tracked: true, live: true, squeeze: true
             }
         }
     }

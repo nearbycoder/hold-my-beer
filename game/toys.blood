@@ -213,7 +213,7 @@ fn Game.play_about(mut g: Game,mut w: bxr.World,dt: f32) {
         let b = g.toys.balls[i]
         if b.held < 2 {
             let palm = g.pilot.palms[b.held.to_u64()]
-            if palm.tracked && palm.squeeze {
+            if palm.live && palm.squeeze {
                 b.at = palm.at.add(palm.pose.mul_vec3(v(-side(b.held)*0.048,0.004,-0.046)))
                 b.vel = palm.velocity
                 g.toys.balls[i] = b
@@ -339,7 +339,7 @@ priv fn pub_game(mut w: bxr.World) -> Game {
     g.pilot.xr = true
     g.phase = LIVE
     g.run.cups[0].stand(0.0,-0.43)
-    g.pilot.palms[1] = Palm { tight: true,tracked: true,at: rest_of(2),tip: rest_of(2),down: true,squeeze: true }
+    g.pilot.palms[1] = Palm { tight: true,tracked: true,live: true,at: rest_of(2),tip: rest_of(2),down: true,squeeze: true }
     g
 }
 

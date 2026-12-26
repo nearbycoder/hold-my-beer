@@ -12,7 +12,7 @@ export const install=(page,height=1.62)=>page.addInitScript({content:iwer+`;
 
 // Runs in the page. Positions are in the game's world; the headset wants them in the room.
 export const embody=page=>page.evaluate(async()=>{
-  const A=await import('/host/abi.js'),{S}=await import('/site/protocol.js')
+  const A=await import(new URL('host/abi.js',location.href)),{S}=await import(new URL('site/protocol.js',location.href))
   const player=window.__beer.player
   const frame=()=>new Promise(requestAnimationFrame)
   const state=()=>player.sim?.state
@@ -54,7 +54,7 @@ export const embody=page=>page.evaluate(async()=>{
     settle('left');settle('right')
   }
   const me=window.me={
-    S,frame,state,at,goal,
+    A,S,frame,state,at,goal,
     get step(){return state()[S.step]},
     /// What the game last heard from each controller, for finding out why a grab missed.
     grips(){return [0,1].map(i=>{const h=A.IN_HANDS+i*A.HAND_STRIDE;return [...player.sim.x.input.subarray(h,h+A.HAND_STRIDE)].map(x=>+x.toFixed(3))})},
