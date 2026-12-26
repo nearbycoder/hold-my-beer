@@ -34,6 +34,17 @@ test('all twelve achievements can be earned',()=>{
   })
   assert.equal(badges.length,12)
 })
+test('orbit asks for a rescued drink and keeps earlier badges and high scores',()=>{
+  const p=fresh()
+  award(p,round({mode:MODE.orbit,catches:4,juggled:4}))
+  assert.ok(!p.badges.includes(3))
+  award(p,round({mode:MODE.orbit,catches:5,juggled:4}))
+  assert.ok(p.badges.includes(3))
+  const old=round({level:46,catches:2,score:22431})
+  const profile=readProfile({getItem:()=>JSON.stringify({badges:[3],records:[old]})})
+  assert.ok(profile.badges.includes(3))
+  assert.equal(profile.records[0].score,old.score)
+})
 test('damaged or hostile saves are repaired',()=>{
   const p=sanitized({stamps:-4,cleared:[0,0,99,'x'],prefs:{drink:23,volume:90,hand:'left',mini:1},records:[{level:900},{}],names:['<img onerror=1>'],losses:['a']})
   assert.equal(p.stamps,0);assert.deepEqual(p.cleared,[0]);assert.equal(p.prefs.drink,0);assert.equal(p.prefs.volume,1);assert.equal(p.records.length,0)

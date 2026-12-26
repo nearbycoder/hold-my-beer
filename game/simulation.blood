@@ -35,9 +35,28 @@ fn Run.physics(mut a: Run,r: Rules,p: Pilot,dt: f32) {
     }
 }
 
+/// The two virtual hands move closer together on a narrow phone. Carry their
+/// glasses into that space too, without counting the resize as a shove.
+priv fn Run.resize(mut a: Run,width: f32) {
+    if width == a.width { return }
+    let scale = width/a.width
+    a.width = width
+    for i in 0..2u64 {
+        let c = a.cups[i]
+        if !c.active || c.owner >= 2 { continue }
+        c.at.x *= scale
+        c.vel.x *= scale
+        c.filtered.x *= scale
+        a.cups[i] = c
+    }
+}
+
 fn Run.step(mut a: Run,r: Rules,mut p: Pilot,pad: Pad,dt: f32) {
     if a.tally.reason != END_NONE { return }
-    a.time += dt
+    // Count fixed steps. Repeated float additions used to give a 22 s shift an extra tick.
+    a.ticks += 1
+    a.time = a.ticks.to_f32()/HZ
+    if !p.xr { a.resize(pad.width()) }
     a.cups[0].loss = 0.0
     a.cups[1].loss = 0.0
     a.note_for = std.f32.max(0.0,a.note_for-dt)
@@ -52,6 +71,7 @@ fn Run.step(mut a: Run,r: Rules,mut p: Pilot,pad: Pad,dt: f32) {
     let pct = a.pct(r)
     if a.freeze > 0.0 { a.director.next_throw += dt }
     a.director.update(r,a.time,pct,sat(a.tally.combo.to_f32()/6.0),dt)
+    if a.director.fired != NONE { a.trick = false }
     let input = pad
     let holders = [a.cups[0].owner,a.cups[1].owner]
     a.look = if p.xr { p.look } else { 0.0 }
@@ -138,6 +158,22 @@ test "a second falling drink can be intercepted during its actual flight" {
         a.step(r,mut p,Pad { hit: if i == 111 { TOSS } else { 0 } },TICK)
     }
     assert a.tally.caught == 1 && a.cups[1].rescued
+    assert a.tally.progress(7,a.pct(r)) == 1
+}
+
+test "a falling catch earns flair once between events and never supplies a spare" {
+    let r = Rules { job: 7,quota: 1,count: 1 }
+    r.cues[0] = Cue { kind: BUMP,at: 1.0 }
+    let a = Run.new(r)
+    let p = Pilot {}
+    for i in 0..3u64 {
+        if i == 2 { for _ in 0..120u64 { a.step(r,mut p,Pad {},TICK) } }
+        a.cups[0].launch(v(0.0,-1.0,0.0),math.Vec3.ZERO)
+        a.cups[0].hang = 0.26
+        a.recover(r,r.hand)
+        assert a.tally.combo == (if i == 2 { 2 } else { 1 })
+    }
+    assert a.tally.caught == 3 && a.tally.juggled == 3 && a.tally.progress(7,100.0) == 0
 }
 
 test "holding a guard is limited, recovering when it rests" {

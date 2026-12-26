@@ -12,6 +12,7 @@ const tips={
     ['Freeze!','Flying props stop too. Hold your hand in place and keep your wrist steady until the room starts moving again.'],
     ['Hot glass!','Swap hands as soon as you see the warning. Press Q or tap Pass. Buddy and the counter don’t count.'],
     ['Saves & close calls','Bring the beer to the very rim and back without losing any, or let something miss by a finger. Both pay, and both feed your streak.'],
+    ['Bar tricks','Pass, catch a falling toss or take the glass back from Buddy for one trick bonus between disasters. Job moves still count. A big spill breaks your streak.'],
   ],
   Desktop:[
     ['Drag the scene','Tilt the drink. Release to return to level. Aim the white dot at the gold ring to oppose the current force.'],
@@ -31,7 +32,7 @@ const tips={
     ['Move','Hold Move and drag in any direction. Slide over glowing coasters or toward a steering lane.'],
     ['Guard & Rail','Hold Guard just before a collision. Use Rail in between to reduce slosh. Use another finger to keep tilting.'],
     ['Action','Open a gate, operate a switch or throw a ball. For repairs or targets, move toward the lit side first.'],
-    ['Toss & Catch','Tap Toss twice to juggle. Tap Catch when the spare drink drops.'],
+    ['Toss & Catch','Tap Toss again on the way down to juggle. Only the spare counts for a rescue job. Tap Catch when it drops.'],
     ['Pass & Buddy','Switch hands with Pass. Buddy can take the drink, but might throw it back.'],
     ['Phone motion','Enable phone tilt in Settings and grant permission when you start. Hold the phone upright and still to set neutral. Pause and resume to recalibrate.']
   ],

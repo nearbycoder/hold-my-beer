@@ -15,17 +15,27 @@ fn Run.new_target(mut a: Run) {
     a.tally.streak(47)
 }
 
+/// Count every pass and catch for the report. Repeating a trick between hazards
+/// can't build an endless streak. Job progress earns its own points.
+priv fn Run.flair(mut a: Run,points: u32,job: bool = false) {
+    if a.trick && !job { return }
+    a.trick = true
+    a.tally.streak(points)
+}
+
 /// A hand has the drink again, out of the air, off the counter or from Buddy.
-fn Run.recover(mut a: Run,h: u32) {
-    if a.cups[0].owner == LOOSE {
+fn Run.recover(mut a: Run,r: Rules,h: u32) {
+    let c = a.cups[0]
+    if c.owner == LOOSE {
         a.tally.caught += 1
         a.tally.juggled += 1
-        a.tally.streak(81)
+        // Grabbing it again on the way up is safe, but it isn't a juggle for points.
+        if c.hang >= 0.18 && (c.vel.y <= 0.0 || c.hang >= 0.45) { a.flair(81) }
         a.note(10)
     }
-    if a.cups[0].owner == ROBOT || a.work.hoot > 0.0 {
+    if c.owner == ROBOT {
         a.tally.robot += 1
-        a.tally.streak(55)
+        a.flair(55,r.job == 8 && a.tally.robot <= r.quota)
         a.work.hoot = 0.0
         // He doesn't take it straight back: first bring it away from him.
         a.work.offer = -1.0
@@ -53,7 +63,7 @@ fn Run.use_hands(mut a: Run,r: Rules,p: Pilot,pad: Pad,dt: f32) {
         if !p.xr || (other.tracked && other.at.distance(a.cups[0].at) < 0.40) {
             a.cups[0].transfer(off)
             a.tally.passed += 1
-            a.tally.streak(24)
+            a.flair(24,r.job == 6 && a.tally.passed <= r.quota)
             a.switch_cd = 0.58
             a.sound |= S_DING
             a.note(6)
@@ -81,7 +91,7 @@ fn Run.use_hands(mut a: Run,r: Rules,p: Pilot,pad: Pad,dt: f32) {
         } else {
             a.cups[0].transfer(a.cups[0].last)
             a.tally.robot += 1
-            a.tally.streak(55)
+            a.flair(55,job == 8 && a.tally.robot <= r.quota)
             a.sound |= S_DING
             a.note(9)
         }
@@ -116,7 +126,7 @@ fn Run.use_hands(mut a: Run,r: Rules,p: Pilot,pad: Pad,dt: f32) {
         }
     }
     if a.cups[0].owner == LOOSE || a.cups[0].owner == PARKED {
-        if !p.xr && (catch_it || act) && a.cups[0].hang > 0.105 { a.recover(a.cups[0].last) }
+        if !p.xr && (catch_it || act) && a.cups[0].hang > 0.105 { a.recover(r,a.cups[0].last) }
     } else if holding && a.catch_cd <= 0.0 && !a.cups[1].active {
         if pad.pressed(RELEASE) {
             a.cups[0].launch(limited(main.velocity,3.7),math.Vec3.ZERO)

@@ -224,22 +224,25 @@ fn Run.move_props(mut a: Run, r: Rules, p: Pilot, pad: Pad, dt: f32) {
                     let nearest = delta.sub(up.scale(span))
                     let radius = cup.glass.radius(sat((span+cup.glass.hold())/cup.glass.height))
                     let air = nearest.length()-0.072*b.scale-radius
-                    if air < 0.0 && a.damage_cd <= 0.0 { a.strike(mut b,k); continue }
-                    // Past its closest, and it was close.
-                    if air > b.near+0.002 && b.near < 0.080 && !b.grazed && cup.owner < 2 {
-                        b.grazed = true
-                        a.tally.close += 1
-                        a.please(30,26,0.65)
-                        a.sound |= S_NEAR
-                        a.sound &= ~S_SAVE
+                    if air < 0.0 {
+                        if a.damage_cd <= 0.0 { a.strike(mut b,k) }
+                        else { b.cleared = true }
+                        continue
                     }
-                    b.near = std.f32.min(b.near,air)
+                    if cup.owner < 2 && (k == 0 || r.pair()) { b.near = std.f32.min(b.near,air) }
                 }
                 if !b.cleared && (left < -0.19 || b.here().z > -0.135) {
                     b.cleared = true
-                    a.tally.dodged += 1
-                    a.tally.streak(16)
-                    if !b.grazed { a.note(3,0.7) }
+                    // Wait until it has missed both cups. One prop, one streak step.
+                    if b.near < 9.0 {
+                        a.tally.dodged += 1
+                        if b.near < 0.080 {
+                            a.tally.close += 1
+                            a.please(46,26,0.65)
+                            a.sound |= S_NEAR
+                            a.sound &= ~S_SAVE
+                        } else { a.tally.streak(16); a.note(3,0.7) }
+                    }
                 }
             }
         }
@@ -271,5 +274,28 @@ test "a scripted projectile can be blocked, dodged or strike a cup" {
     assert run.tally.hits == 1 && run.cups[0].health < 1.0
     assert protected.tally.blocked == 1 && protected.cups[0].health == 1.0
     assert dodged.tally.dodged == 1 && dodged.cups[0].health == 1.0
+}
+
+test "a close call waits for both glasses, and counts once" {
+    let r = Rules { mode: DOUBLE }
+    let a = Run.new(r)
+    let close = a.cups[0].at.add(v(0.16,0.0,0.0))
+    a.danger[0] = Hazard { at: close,live: true,due: 0.12 }
+    a.move_props(r,Pilot {},Pad {},TICK)
+    a.danger[0].at.x += 0.02
+    a.move_props(r,Pilot {},Pad {},TICK)
+    assert a.tally.close == 0 && a.tally.combo == 0
+    let hit = a
+    hit.danger[0].at = hit.cups[1].at
+    let protected = hit
+    protected.damage_cd = 0.1
+    for _ in 0..50u64 {
+        a.move_props(r,Pilot {},Pad {},TICK)
+        hit.move_props(r,Pilot {},Pad {},TICK)
+        protected.move_props(r,Pilot {},Pad {},TICK)
+    }
+    assert a.tally.close == 1 && a.tally.combo == 1 && a.tally.dodged == 1
+    assert hit.tally.hits == 1 && hit.tally.close == 0 && hit.tally.dodged == 0
+    assert protected.tally.hits == 0 && protected.tally.close == 0 && protected.tally.dodged == 0
 }
 

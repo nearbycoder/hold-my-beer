@@ -10,7 +10,9 @@ const SHARDS: u32 = 5
 const EARLY: f32 = 0.09
 
 fn side(h: u32) -> f32 { if h == 0 { -1.0 } else { 1.0 } }
-fn home(h: u32, pair: bool) -> math.Vec3 { v(side(h)*(if pair { 0.145 } else { 0.057 }),1.374,-0.472) }
+fn home(h: u32, pair: bool) -> math.Vec3 { v(side(h)*(if pair { 0.145 } else { 0.057 }),1.374,if pair { -0.527 } else { -0.472 }) }
+
+fn Pad.width(pad: Pad) -> f32 { std.f32.clamp(pad.aspect*0.93,0.51,1.0) }
 
 @derive(Copy)
 struct Palm {
@@ -19,6 +21,8 @@ struct Palm {
     velocity: math.Vec3 = math.Vec3.ZERO
     aim: bxr.input.Pose = bxr.input.Pose.IDENTITY
     tracked: bool = false
+    /// A current XR sample, excluding a pose held through a tracking gap.
+    measured: bool = false
     squeeze: bool = false
     down: bool = false
     up: bool = false
@@ -117,6 +121,7 @@ fn Pilot.track(mut p: Pilot, tracker: bxr.input.Tracker, r: Rules, f: bxr.input.
             tight: true, pose, raw: h.grip.rot
             velocity: limited(h.velocity.scale(r.reach),7.0)
             aim: h.aim, tracked: h.live
+            measured: h.tracked && (h.source != .Controller || f.hands[i].tracked != 0)
             down: h.grab.down, up: h.grab.up && !h.grab.cancelled
             squeeze: h.grab.held, trigger: h.select.held, select: h.select.down
             stick: h.stick
@@ -212,11 +217,10 @@ fn Pilot.actions(mut p: Pilot, mut pad: Pad, r: Rules, holder: u32) {
             // One Move pad raises or lowers both drinks. Their tilt stays independent.
             let shift = if two && k != r.hand { xy(0.0,pad.position.y) } else { pad.position }
             let strength = r.input_scale
-            let narrow = std.f32.clamp(pad.aspect*0.93,0.51,1.0)
+            let narrow = pad.width()
             let rest = home(k,two)
             rest.x *= narrow
-            let dz = if two { -0.055 } else { 0.0 }
-            let desired = rest.add(v((axis.x*0.138+shift.x*0.235)*narrow, -axis.y*0.052-shift.y*0.127,dz+axis.y*0.054))
+            let desired = rest.add(v((axis.x*0.138+shift.x*0.235)*narrow, -axis.y*0.052-shift.y*0.127,axis.y*0.054))
             p.palms[i] = Palm {
                 at: desired, rot: ang(axis.y*strength,0.0,-axis.x*strength)
                 tracked: true, squeeze: true
@@ -369,7 +373,8 @@ fn Cup.follow(mut c: Cup,palm: Palm, r: Rules, weather: Weather, brace: bool, dt
     }
     let filtered = c.vel.lerp(c.filtered,if palm.tight { 0.87 } else { 0.77 })
     c.jerk = limited(filtered.sub(c.filtered).scale(1.0/dt),14.0)
-    if palm.tight { c.jerk = c.jerk.scale(sat(c.since*2.5)) }
+    // A flat handoff also has to cross the gap between palms.
+    if palm.tight || c.hang < 0.4 { c.jerk = c.jerk.scale(sat(c.since*2.5)) }
     c.filtered = filtered
     let force = xy(weather.acceleration.x,weather.acceleration.z)
     // A real wrist is stronger than a gust. In a headset the glass does what the hand does, or nearly.

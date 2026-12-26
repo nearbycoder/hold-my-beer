@@ -112,6 +112,9 @@ fn Game.reset(mut g: Game,skip: bool) {
     g.leaving = 0
     g.lesson = Lesson {}
     g.pilot.selected = g.rules.hand
+    g.pilot.owed = [Owed {}; 2]
+    g.pilot.hooked = false
+    g.pilot.brace = false
     g.phase = if skip || g.rules.mode == LESSON { LIVE } else { COUNT }
     g.tail = 0.0
     g.after = 0.0
@@ -123,6 +126,25 @@ fn Game.reset(mut g: Game,skip: bool) {
     g.lost_tracking = 0.0
     g.sound |= S_POUR
     g.pad.hit = 0
+}
+
+/// A break in XR leaves the glass on the counter. Leaving the headset must
+/// restore the same grip at the screen controls, without a cross-room shove.
+priv fn Game.flat_hands(mut g: Game) {
+    g.run.width = g.pad.width()
+    for i in 0..2u64 {
+        let c = g.run.cups[i]
+        if !c.active || (c.owner >= 2 && !(c.owner == PARKED && g.laid == PAUSED)) { continue }
+        let h = c.last
+        c.transfer(h)
+        c.at = home(h,g.rules.pair())
+        c.at.x *= g.run.width
+        c.rot = math.Quat.IDENTITY
+        g.run.cups[i] = c
+        g.run.brink[i] = false
+        g.run.still_at[i] = c.at
+        g.run.still_up[i] = math.Vec3.Y
+    }
 }
 
 /// Only a fresh session, explicit recenter, or confirmed tabletop placement
@@ -140,6 +162,7 @@ fn Game.align(mut g: Game, mut w: bxr.World,f: bxr.input.Frame) {
             if g.phase == LIVE || g.phase == COUNT { g.before = g.phase; g.phase = PAUSED }
             g.locked = false
         } else if g.phase == READY { g.run = Run.new(g.rules) }
+        else if g.phase == LIVE || g.phase == COUNT || g.phase == PAUSED { g.flat_hands() }
         g.laid = 99
     }
     if f.mode == bxr.abi.MODE_FLAT { w.rig = bxr.input.Rig {}; return }
@@ -174,7 +197,7 @@ fn Game.align(mut g: Game, mut w: bxr.World,f: bxr.input.Frame) {
 
 /// The menu buttons pause. Everything else is done by reaching for it.
 fn Game.controller(mut g: Game,f: bxr.input.Frame) {
-    if !g.pilot.xr { return }
+    if !g.pilot.xr { g.lost_tracking = 0.0; return }
     let menu = g.tracker.hands[0].menu.down || g.tracker.hands[1].menu.down
     let held = (f.hands[1].buttons | f.hands[0].buttons) & (bxr.abi.BTN_SECONDARY | bxr.abi.BTN_MENU)
     let edge = held & (~g.buttons)
@@ -184,13 +207,36 @@ fn Game.controller(mut g: Game,f: bxr.input.Frame) {
         if g.phase == CINEMA { g.pad.hit |= REPLAY }
         else if g.phase == LIVE || g.phase == COUNT || g.phase == PAUSED { g.pad.hit |= PAUSE }
     }
-    if g.rules.chill() || (g.phase != LIVE && g.phase != COUNT) { g.lost_tracking = 0.0; return }
+    if g.rules.mode == PUB || g.rules.mode == LESSON || g.ending > 0.0 || (g.phase != LIVE && g.phase != COUNT) { g.lost_tracking = 0.0; return }
+    // Tracker.live includes its own grip grace period. Only a fresh pose is a
+    // measurement, even when a disconnected controller is still listed.
     let missing = false
     for i in 0..2u64 {
         let c = g.run.cups[i]
-        if c.active && c.owner < 2 && !g.pilot.palms[c.owner.to_u64()].tracked { missing = true }
+        if c.active && c.owner < 2 && !g.pilot.palms[c.owner.to_u64()].measured { missing = true }
     }
-    if !missing { g.lost_tracking = 0.0; return }
+    if !missing {
+        if g.lost_tracking > 0.0 {
+            // The distance travelled out of sight isn't a one-frame acceleration.
+            for i in 0..2u64 {
+                let c = g.run.cups[i]
+                if !c.active || c.owner >= 2 { continue }
+                let hand = g.pilot.palms[c.owner.to_u64()]
+                c.at = c.seat(hand)
+                c.vel = math.Vec3.ZERO
+                c.filtered = math.Vec3.ZERO
+                c.jerk = math.Vec3.ZERO
+                g.run.cups[i] = c
+                g.run.brink[i] = false
+                if g.run.freeze > 0.0 {
+                    g.run.still_at[i] = hand.at
+                    g.run.still_up[i] = hand.rot.mul_vec3(math.Vec3.Y)
+                }
+            }
+        }
+        g.lost_tracking = 0.0
+        return
+    }
     g.lost_tracking += f.dt
     if g.lost_tracking > 0.32 {
         g.before = g.phase
@@ -211,6 +257,10 @@ fn Game.reach(mut g: Game,dt: f32) {
     }
     let phase = g.phase
     if phase != READY && phase != PAUSED && phase != RESULT { g.laid = 99; return }
+    // Resume on the desk or controller takes the parked glass back into the
+    // same hand. Wait for the real grip if that hand is still out of sight.
+    let resume = phase == PAUSED && g.pad.pressed(PAUSE)
+    if resume { g.pad.hit &= ~PAUSE }
     let pair = g.rules.pair()
     if g.laid != phase {
         if phase == RESULT && g.tail > 0.75 { return }
@@ -237,7 +287,10 @@ fn Game.reach(mut g: Game,dt: f32) {
         if c.owner != PARKED { ready = phase == PAUSED && ready; continue }
         ready = false
         for h in 0..2u32 {
-            if (pair && h != c.last) || !g.pilot.palms[h.to_u64()].takes(c) { continue }
+            let hand = g.pilot.palms[h.to_u64()]
+            let pick = resume && h == c.last && (g.rules.grip_lock || hand.squeeze)
+            if !hand.measured || (pair && h != c.last) || (!pick && !hand.takes(c)) { continue }
+            if phase == PAUSED && i == 0 && g.run.hot == c.last { g.run.hot = h }
             c.transfer(h)
             g.run.cups[i] = c
             g.pilot.settle(h)
@@ -249,7 +302,7 @@ fn Game.reach(mut g: Game,dt: f32) {
         }
         if !ready { break }
     }
-    if !ready || g.run.cups[0].owner >= 2 { return }
+    if !ready || (!resume && g.run.cups[0].owner >= 2) { return }
     if phase == PAUSED { g.phase = COUNT; g.count = 1.25; return }
     // Whichever hand took it is the hand that carries it.
     let cups = g.run.cups
@@ -333,6 +386,7 @@ fn Game.commands(mut g: Game) {
 
 fn Game.waiting(mut g: Game,dt: f32) {
     let pad = g.pad
+    if !g.pilot.xr { g.run.width = pad.width() }
     g.pilot.actions(mut pad,g.rules,g.rules.hand)
     let cups = if g.rules.pair() { 2u64 } else { 1u64 }
     for i in 0..cups {
@@ -342,6 +396,10 @@ fn Game.waiting(mut g: Game,dt: f32) {
         if palm.tracked {
             g.run.cups[i].at = if palm.tight { g.run.cups[i].at.lerp(g.run.cups[i].seat(palm),sat(dt*22.0)) } else { palm.at }
             g.run.cups[i].rot = palm.rot
+            if g.run.freeze > 0.0 {
+                g.run.still_at[i] = palm.at
+                g.run.still_up[i] = palm.rot.mul_vec3(math.Vec3.Y)
+            }
         }
     }
     if g.phase == COUNT {
@@ -356,6 +414,11 @@ fn Game.waiting(mut g: Game,dt: f32) {
 }
 
 fn Game.tick(mut g: Game,dt: f32) {
+    if g.lost_tracking > 0.0 {
+        g.pilot.owed = [Owed {}; 2]
+        g.pad.hit = 0
+        return
+    }
     if g.phase == READY || g.phase == COUNT { g.waiting(dt); return }
     if g.phase != LIVE { g.pilot.owed = [Owed {}; 2] }
     if g.phase == PAUSED { g.pad.hit = 0; return }
@@ -368,7 +431,7 @@ fn Game.tick(mut g: Game,dt: f32) {
             g.tail -= dt
             g.run.cups[0].loss = 0.0
             g.run.cups[1].loss = 0.0
-            g.mist.step(mut g.run,g.rules,dt*0.45)
+            g.mist.step(mut g.run,dt*0.45)
         }
         g.after += dt
         g.run.cheer = std.f32.max(0.0,g.run.cheer-dt)
@@ -387,7 +450,7 @@ fn Game.tick(mut g: Game,dt: f32) {
             // The verdict is in. Let the shards land before the paperwork.
             g.ending -= TICK
             g.run.settle(TICK)
-            g.mist.step(mut g.run,g.rules,TICK)
+            g.mist.step(mut g.run,TICK)
             let over = g.ending <= 0.0
             g.film.capture(g.run,g.pilot,g.mist,over)
             if over { g.phase = RESULT; g.tail = 1.1; g.ending = 0.0; break }
@@ -395,7 +458,7 @@ fn Game.tick(mut g: Game,dt: f32) {
         }
         g.pilot.settle_up(TICK)
         g.run.step(g.rules,mut g.pilot,g.pad,TICK)
-        g.mist.step(mut g.run,g.rules,TICK)
+        g.mist.step(mut g.run,TICK)
         g.pad.hit = 0
         let done = g.run.tally.reason != END_NONE
         let crash = done && g.run.tally.reason >= END_EMPTY && g.run.tally.reason <= END_DROP

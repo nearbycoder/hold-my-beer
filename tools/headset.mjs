@@ -29,6 +29,9 @@ export const embody=page=>page.evaluate(async()=>{
   const settle=side=>{
     if(!player.sim)return
     const h=A.IN_HANDS+(side==='left'?0:A.HAND_STRIDE),b=player.sim.x.input,o=hands()[side]
+    // An absent grip is zeroed in the input buffer. Keep the last real offset
+    // so a reconnect doesn't move the emulated hand by the height of the room.
+    if(!(b[h+A.HAND_TRACKED]&A.TRACKED_GRIP))return
     const g=h+A.HAND_GRIP
     fix[side]=[o.position.x-b[g],o.position.y-b[g+1],o.position.z-b[g+2]]
     const d=o.quaternion,k=b.subarray(g+3,g+7)

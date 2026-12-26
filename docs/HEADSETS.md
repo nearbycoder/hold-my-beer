@@ -49,7 +49,7 @@ What to look for:
 - Walking, teleporting, both or neither, snap or smooth turns, and how far the edges close in are in Settings.
 - It is playable seated, with one hand on the drink, left or right.
 - Scene motion, vignette, reach, grip help and a miniature view are in Settings.
-- Losing tracking or leaving the headset pauses the round. It never drops the glass.
+- Hide the carrying hand briefly and bring it back a handspan away. The clock should hold still and the return should cause no spill. After 0.32 seconds without tracking the game takes a break. Pick the glass back up or press Resume with a tracked grip. Leaving the headset should pause the round and preserve the carrying hand on desktop.
 - Room data and hand poses stay in the running session. Nothing is stored or sent.
 
 ## Native apps

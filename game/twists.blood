@@ -286,12 +286,12 @@ fn Run.orders(mut a: Run,r: Rules,p: Pilot,dt: f32) {
 }
 
 /// Something went right by a hair, or right on purpose. Everybody saw it.
-fn Run.please(mut a: Run,points: u32,note: u32,amount: f32) {
+fn Run.please(mut a: Run,points: u32,note: u32,amount: f32,hand: u32 = NONE) {
     a.tally.streak(points)
     a.note(note,1.1)
     a.cheer = std.f32.max(a.cheer,amount)
     a.sound |= S_SAVE
-    a.buzz(a.cups[0].owner,0.42)
+    a.buzz(if hand == NONE { a.cups[0].owner } else { hand },0.42)
 }
 
 fn Run.upset(mut a: Run,amount: f32) { a.gasp = std.f32.max(a.gasp,amount) }
@@ -304,37 +304,42 @@ fn Run.feel(mut a: Run,r: Rules,dt: f32) {
     a.save_cd = std.f32.max(0.0,a.save_cd-dt)
     a.show += dt*(if a.freeze > 0.0 { 0.0 } else { 1.0 })
     let c = a.cups[0]
-    let l = c.liquid
-    let held = c.active && c.owner < 2
     let speed = c.vel.length()
     a.director.weather.echo = mix(a.director.weather.echo,sat(speed*0.9+c.spin.length()*0.1),sat(dt*2.2))
-    if held && !r.bare() {
-        a.tick -= dt*(3.0+15.0*l.edge)
-        if l.edge > 0.45 && a.tick <= 0.0 && c.loss <= 0.0 {
-            a.tick = 1.0
-            a.buzz(c.owner,0.05+0.30*sq(l.edge))
+    if r.bare() { return }
+    for i in 0..(if r.pair() { 2u64 } else { 1u64 }) {
+        let cup = a.cups[i]
+        let beer = cup.liquid
+        if cup.owner < 2 {
+            a.tick[i] -= dt*(3.0+15.0*beer.edge)
+            if beer.edge > 0.45 && a.tick[i] <= 0.0 && cup.loss <= 0.0 {
+                a.tick[i] = 1.0
+                a.buzz(cup.owner,0.05+0.30*sq(beer.edge))
+            }
         }
-    }
-    if !held || r.chill() { a.brink = 0.0; return }
-    // To the very brim and back without losing a drop.
-    let real = l.rise(c.glass) > 0.007 && l.ml > 0.3*l.initial
-    if c.loss > 0.0 { a.brink = -1.0 }
-    else if a.brink >= 0.0 && real { a.brink = std.f32.max(a.brink,l.edge) }
-    if l.edge < 0.40 {
-        if a.brink > 0.84 && a.save_cd <= 0.0 {
-            a.save_cd = 2.6
-            a.tally.saves += 1
-            a.please(45,25,0.8)
-            a.bang_here(BANG_SAVE,c.at.add(c.rot.mul_vec3(v(0.0,c.glass.height-c.glass.hold()+0.05,0.0))))
+        if r.chill() { continue }
+        // A slurp gets a wince. A proper slosh gets the whole room.
+        a.sorry[i] = std.f32.max(0.0,a.sorry[i]-dt*beer.initial*0.05)+cup.loss
+        if a.sorry[i] > beer.initial*0.055 {
+            a.sorry[i] = 0.0
+            a.tally.combo = 0
+            if a.gasp < 0.3 { a.sound |= S_OOH }
+            a.upset(1.1)
         }
-        a.brink = 0.0
-    }
-    // A slurp gets a wince. A proper slosh gets the whole room.
-    a.sorry = std.f32.max(0.0,a.sorry-dt*l.initial*0.05)+c.loss
-    if a.sorry > l.initial*0.055 {
-        a.sorry = 0.0
-        if a.gasp < 0.3 { a.sound |= S_OOH }
-        a.upset(1.1)
+        // A rebound in the same pour, or picking up a glass already on the brink,
+        // isn't a save. Either drink can be saved, once per recovery.
+        if cup.owner >= 2 || cup.since < 0.35 || cup.loss > 0.0 || (beer.pours > 0 && beer.dry_time < 0.45) {
+            a.brink[i] = false
+            continue
+        }
+        if beer.edge > 0.84 && beer.rise(cup.glass) > 0.007 && beer.ml > 0.3*beer.initial { a.brink[i] = true }
+        if !a.brink[i] || beer.edge >= 0.40 { continue }
+        a.brink[i] = false
+        if a.save_cd > 0.0 { continue }
+        a.save_cd = 2.6
+        a.tally.saves += 1
+        a.please(45,25,0.8,cup.owner)
+        a.bang_here(BANG_SAVE,cup.at.add(cup.rot.mul_vec3(v(0.0,cup.glass.height-cup.glass.hold()+0.05,0.0))))
     }
     if r.timed() && r.duration > 12.0 {
         let left = r.duration-a.time

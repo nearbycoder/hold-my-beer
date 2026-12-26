@@ -1,11 +1,13 @@
 namespace beer
 
-fn Bar.spray(bar: Bar,mut w: bxr.World,m: Mist,a: Run,p: Pilot) {
+fn Bar.spray(bar: Bar,mut w: bxr.World,m: Mist,a: Run,p: Pilot,cheap: bool) {
     for i in 0..DROPS {
         let e = bar.spill[i]
         let d = m.drops[i]
-        w.set_shown(e,d.life > 0.0)
-        if d.life <= 0.0 { continue }
+        let catchable = d.ml > 0.0 && a.director.weather.gravity < 0.17
+        let visible = d.life > 0.0 && (!cheap || catchable || (!d.detail && !d.fine))
+        w.set_shown(e,visible)
+        if !visible { continue }
         let r = d.radius
         w.set_pos(e,d.at)
         let mesh = if d.shard { bar.wedge } else { bar.drop }
@@ -86,6 +88,6 @@ fn Stage.frame(s: Stage,mut w: bxr.World,r: Rules,a: Run,p: Pilot) {
 fn Bar.frame(mut bar: Bar,mut w: bxr.World,r: Rules,a: Run,p: Pilot,m: Mist,cheap: bool) {
     bar.hands(mut w,r,a,p,cheap,!r.preview)
     bar.hazards(mut w,a,r,p)
-    bar.spray(mut w,m,a,p)
+    bar.spray(mut w,m,a,p,cheap)
 }
 

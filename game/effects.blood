@@ -18,6 +18,8 @@ struct Drop {
     link: bool = false
     /// Too small to leave a mark or splash again.
     fine: bool = false
+    /// Optional decoration outside of low gravity.
+    detail: bool = false
 }
 
 @derive(Copy)
@@ -57,7 +59,7 @@ fn Mist.mark(mut m: Mist,where: math.Vec3,radius: f32,hand: u32) {
     m.count = (m.count+1)%SPOTS
 }
 
-fn Mist.burst(mut m: Mist,c: Cup,slot: u64,cheap: bool) {
+fn Mist.burst(mut m: Mist,c: Cup,slot: u64) {
     let broken = c.owner == SHARDS
     let origin = if broken { c.at } else { c.source() }
     m.budget[slot] += c.loss
@@ -66,7 +68,8 @@ fn Mist.burst(mut m: Mist,c: Cup,slot: u64,cheap: bool) {
         if m.gap[slot] < 0.016 || m.budget[slot] < 0.05 { return }
         let link = m.gap[slot] < 0.045
         m.gap[slot] = 0.0
-        let wide = std.f32.min(if cheap { 1.0 } else { 3.0 },m.budget[slot]*0.75).to_u64()
+        // The pool carries real millilitres. Quality can only change how it is drawn.
+        let wide = std.f32.min(3.0,m.budget[slot]*0.75).to_u64()
         let ml = if slot == 0 { m.budget[slot]/(wide+1).to_f32() } else { 0.0 }
         let r = std.f32.clamp(std.f32.sqrt(m.budget[slot]*60.0*0.0000005),0.0026,0.0105)
         m.budget[slot] = 0.0
@@ -76,7 +79,7 @@ fn Mist.burst(mut m: Mist,c: Cup,slot: u64,cheap: bool) {
         for i in 0..wide+1 {
             let main = i == 0
             let scatter = v(m.dice.roll()-0.5,m.dice.roll()-0.12,m.dice.roll()-0.5).scale(if main { 0.05 } else { 0.95 })
-            m.drops[m.index] = Drop { at: origin,vel: from.add(scatter),radius: if main { r*1.45 } else { 0.0022+0.0050*sq(m.dice.roll()) },life: 2.4,ml,link: main && link }
+            m.drops[m.index] = Drop { at: origin,vel: from.add(scatter),radius: if main { r*1.45 } else { 0.0022+0.0050*sq(m.dice.roll()) },life: 2.4,ml,link: main && link,detail: i > 1 }
             m.index = (m.index+1)%DROPS
         }
         if m.trace <= 0.0 {
@@ -85,9 +88,8 @@ fn Mist.burst(mut m: Mist,c: Cup,slot: u64,cheap: bool) {
         }
         return
     }
-    let pieces = if cheap { 40u64 } else { 66u64 }
     m.budget[slot] = 0.0
-    for i in 0..pieces {
+    for i in 0..66u64 {
         let shard = i%2 == 0
         let s = m.dice.roll()
         let scatter = v(m.dice.roll()-0.5,m.dice.roll()-0.29,m.dice.roll()-0.5)
@@ -96,17 +98,17 @@ fn Mist.burst(mut m: Mist,c: Cup,slot: u64,cheap: bool) {
         let velocity = scatter.scale(if shard { 2.5 } else { 1.7 }).add(v(0.0,0.42,0.0))
         m.drops[m.index] = Drop {
             at, vel: velocity, radius: if shard { 0.017+0.036*s } else { 0.004+0.013*s*s },
-            life: 2.85, shard
+            life: 2.85, shard, detail: i >= 40
         }
         m.index = (m.index+1)%DROPS
     }
 }
 
-fn Mist.step(mut m: Mist,mut a: Run,r: Rules,dt: f32) {
+fn Mist.step(mut m: Mist,mut a: Run,dt: f32) {
     m.trace = std.f32.max(0.0,m.trace-dt)
     for k in 0..2u64 {
         m.gap[k] = std.f32.min(9.0,m.gap[k]+dt)
-        if a.cups[k].active && a.cups[k].loss > 0.0 { m.burst(a.cups[k],k,r.cheap) }
+        if a.cups[k].active && a.cups[k].loss > 0.0 { m.burst(a.cups[k],k) }
     }
     let g = a.director.weather.gravity
     for i in 0..DROPS {
@@ -117,11 +119,12 @@ fn Mist.step(mut m: Mist,mut a: Run,r: Rules,dt: f32) {
         d.vel.y -= 9.81*g*dt
         d.at = d.at.add(d.vel.scale(dt))
         let on = d.at.x.abs() < 0.68 && d.at.z > -0.9 && d.at.z < -0.04
-        if g < 0.17 && d.ml > 0.0 && d.age > 0.13 && a.cups[0].owner < 2 {
+        if g < 0.17 && d.ml > 0.0 && d.age > 0.13 && a.cups[0].owner < 2 && a.tally.reason == END_NONE {
             let c = a.cups[0]
             let p = c.rot.conjugate().mul_vec3(d.at.sub(c.at))
-            if (p.y+c.glass.hold()-c.glass.height).abs() < 0.036 && sq(p.x)+sq(p.z) < sq(c.glass.rim) {
-                a.cups[0].liquid.ml = std.f32.min(std.f32.min(c.liquid.initial,c.glass.capacity),c.liquid.ml+d.ml)
+            let limit = std.f32.min(c.liquid.initial,c.glass.capacity)
+            if c.liquid.ml < limit && (p.y+c.glass.hold()-c.glass.height).abs() < 0.036 && sq(p.x)+sq(p.z) < sq(c.glass.rim) {
+                a.cups[0].liquid.ml = std.f32.min(limit,c.liquid.ml+d.ml)
                 a.tally.style += 14
                 m.recaptured += 1
                 d.life = 0.0
@@ -135,7 +138,7 @@ fn Mist.step(mut m: Mist,mut a: Run,r: Rules,dt: f32) {
             else {
                 if !d.shard && !d.fine {
                     m.mark(d.at,d.radius*(if d.link { 5.0 } else { 4.4 }),2)
-                    if d.vel.y < -1.2 && !r.cheap && i%2 == 0 {
+                    if d.vel.y < -1.2 && i%2 == 0 {
                         // A crown of spray that is gone before you look.
                         m.drops[m.index] = Drop { at: d.at.add(v(0.0,0.004,0.0)),vel: v(1.3*(m.dice.roll()-0.5),0.55+0.6*m.dice.roll(),1.3*(m.dice.roll()-0.5)),radius: 0.0025+0.003*m.dice.roll(),life: 0.6,fine: true }
                         m.index = (m.index+1)%DROPS
@@ -155,7 +158,7 @@ test "a large spill uses a bounded pool and leaves marks after landing" {
     let m = Mist {}
     for i in 0..150u64 {
         a.cups[0].loss = if i < 32 { 8.0 } else { 0.0 }
-        m.step(mut a,rules,TICK)
+        m.step(mut a,TICK)
     }
     assert m.index < DROPS && m.count < SPOTS && m.stains[0].size > 0.0
     let joined = 0u64
@@ -164,5 +167,24 @@ test "a large spill uses a bounded pool and leaves marks after landing" {
     let landed = false
     for spot in m.stains { if spot.hand == 2 && spot.size > 0.0 { landed = true } }
     assert landed
+}
+
+test "in orbit only beer returned to a live glass earns a catch" {
+    let a = Run.new(Rules {})
+    a.director.weather.gravity = 0.1
+    let c = a.cups[0]
+    let rim = c.at.add(v(0.0,c.glass.height-c.glass.hold(),0.0))
+    let drop = Drop { at: rim,life: 1.0,ml: 2.0,age: 0.2 }
+    let m = Mist {}
+    m.drops[0] = drop
+    m.step(mut a,TICK)
+    assert m.recaptured == 0
+    a.cups[0].liquid.ml -= 4.0
+    m.step(mut a,TICK)
+    assert m.recaptured == 1 && a.tally.style == 14 && a.cups[0].liquid.ml == c.liquid.ml-2.0
+    a.tally.reason = END_TIME
+    m.drops[1] = drop
+    m.step(mut a,TICK)
+    assert m.recaptured == 1 && a.tally.style == 14 && a.cups[0].liquid.ml == c.liquid.ml-2.0
 }
 

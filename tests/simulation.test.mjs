@@ -98,6 +98,90 @@ test('pausing freezes the drink',()=>{
   assert.deepEqual([sim.state[S.time],sim.state[S.total]],before)
   sim.request(K.pause);sim.step(1/60);assert.equal(sim.state[S.phase],PHASE.live);sim.dispose()
 })
+test('matched tilt, pressure and the final tick agree across refresh rates and a restart',()=>{
+  let expected
+  for(const hz of [24,30,45,60,72,90,120,144]){
+    const sim=new Simulation(core,{level:0,seed:13})
+    sim.start(true)
+    for(let run=0;run<2;run++){
+      if(run)sim.request(K.again)
+      const s=sim.step(0)
+      assert.deepEqual([s[S.time],s[S.lost],s[S.combo],s[S.score]],[0,0,0,0])
+      for(let i=0;i<22*hz;i++){
+        sim.pad[2]=i>=hz&&i<2*hz?.6:0
+        sim.step(1/hz)
+      }
+      assert.equal(s[S.phase],PHASE.result,hz+' Hz')
+      assert.equal(s[S.time],22)
+      assert.ok(s[S.lost]>0)
+      const result=[s[S.lost],s[S.pours],s[S.hit],s[S.pressure],s[S.score],s[S.maxCombo]]
+      expected??=result
+      assert.deepEqual(result,expected,hz+' Hz')
+    }
+    sim.dispose()
+  }
+})
+test('rotating a phone gives neither glass a shove or a free save',()=>{
+  function pair(glass,rotate){
+    const sim=new Simulation(core,{mode:MODE.double,glass})
+    sim.start(true)
+    for(let i=0;i<144;i++)sim.step(1/60,rotate&&i>=70?1.77:.48)
+    const s=sim.state,out=[s[S.lost],s[S.pours],s[S.saves],s[S.combo]]
+    sim.dispose()
+    return out
+  }
+  assert.deepEqual(pair(0,true),[0,0,0,0])
+  assert.deepEqual(pair(13,true),pair(13,false))
+})
+test('a clean recovery pays the correct hand, a rebound after spilling does not',()=>{
+  for(const [axis,hand] of [[2,S.buzzRight],[4,S.buzzLeft]])for(const tilt of [.05,.6]){
+    let buzz=0
+    const sim=play({mode:MODE.double},(sim,s)=>{
+      sim.pad[axis]=s[S.time]>=.6&&s[S.time]<1.16?tilt:0
+      if(s[S.saves])buzz=Math.max(buzz,s[hand])
+    },2.5,120)
+    const s=sim.state
+    if(tilt===.05){
+      assert.equal(s[S.lost],0)
+      assert.equal(s[S.saves],1)
+      assert.ok(buzz>.4)
+    }else{
+      assert.ok(s[S.lost]>60)
+      assert.equal(s[S.saves],0)
+      assert.equal(s[S.combo],0)
+    }
+    sim.dispose()
+  }
+})
+test('regrabbing or passing on every frame cannot farm a streak or rescue a spare',()=>{
+  const toss=play({level:29},(sim,s)=>sim.request(s[S.holder]<2?K.toss:K.grab),2.65)
+  const s=toss.state
+  assert.ok(s[S.catch]>=3)
+  assert.deepEqual([s[S.job],s[S.progress],s[S.combo],s[S.style]],[7,0,0,0])
+  toss.dispose()
+  const pass=play({level:0},sim=>sim.request(K.pass),2.65)
+  assert.ok(pass.state[S.pass]>=3)
+  assert.equal(pass.state[S.combo],1)
+  pass.dispose()
+})
+test('the same orbit spills and catches score identically on both graphics settings',()=>{
+  function orbit(cheap){
+    let t=0
+    const sim=play({mode:MODE.orbit,cheap},(sim,s)=>{
+      sim.pad[6]=.9*Math.sin(t*9)
+      sim.pad[2]=.75*Math.cos(t*4)
+      sim.pad[0]=s[S.streak]<.4?K.guard:K.brace
+      t+=1/90
+    },24,90)
+    const s=sim.state
+    assert.ok(s[S.drops]>0)
+    assert.equal(s[S.phase],PHASE.result)
+    const out=[s[S.lost],s[S.drops],s[S.score],s[S.time],s[S.style]]
+    sim.dispose()
+    return out
+  }
+  assert.deepEqual(orbit(true),orbit(false))
+})
 test('every bonus objective can be completed',()=>{
   const missed=campaign.slice(0,-1).filter(({id})=>!['jobs','aim','brace','dodge'].some(t=>run({level:id},t).bonus)).map(s=>s.name)
   assert.deepEqual(missed,[])

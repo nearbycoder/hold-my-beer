@@ -350,6 +350,42 @@ for(const [name,m] of [['pub',14],['training',13]])check('VR '+name+' stays insi
   console.log('     '+name+': '+worst.draws+' draws, '+Math.round(worst.triangles)+' triangles an eye')
   assert.ok(worst.draws<=80&&worst.triangles<=110000,JSON.stringify(worst))
 },({page})=>install(page))
+check('VR tracking gap, handoff, automatic break and desk resume',vr,async rig=>{
+  const {page}=rig,go=as(page)
+  await wear(rig,{mode:0,level:0})
+  const result=await go(async()=>{
+    const S=me.S,read=()=>[S.phase,S.holder,S.lost,S.saves,S.pass].map(i=>me.state()[i])
+    await me.take('right');await me.move('right',.12,1.32,-.47)
+    await me.until(s=>s[S.time]>.35)
+    const right=headset.controllers.right
+    right.connected=false
+    await me.rest(4)
+    const time=me.state()[S.time]
+    await me.rest(5)
+    const stopped=time===me.state()[S.time]
+    me.at.right[0]+=.12
+    right.position.x+=.12
+    right.connected=true
+    await me.rest(36)
+    const back=read()
+    await me.take('left');await me.grip('right',false);await me.rest(15)
+    const held=read()
+    headset.controllers.left.connected=false
+    const paused=await me.until(s=>s[S.phase]===5,2)
+    headset.controllers.left.connected=true
+    await me.rest(18);await me.push(.27,-.47,'right')
+    await me.until(s=>s[S.phase]===2,4)
+    await me.rest(20)
+    return {stopped,back,held,paused,resumed:read()}
+  })
+  assert.deepEqual(result,{stopped:true,back:[2,1,0,0,0],held:[2,0,0,0,1],paused:true,resumed:[2,0,0,0,1]},JSON.stringify(result))
+  await go(async()=>{await me.push(.60,-.15,'right');await me.until(s=>s[me.S.phase]===5,3);await window.__beer.player.headset.end()})
+  await page.waitForSelector('#curtain.paused')
+  await page.keyboard.press('Escape')
+  await until(page,()=>me.state()[me.S.phase]===2,5000)
+  await played(page,.35)
+  assert.equal(await go(()=>me.state()[me.S.holder]),0,'the same hand resumes on desktop')
+},({page})=>install(page))
 check('VR round: win by holding on, then next stop, break and back to the pub',vr,async rig=>{
   const {page}=rig,go=as(page)
   await wear(rig,{mode:0,level:0})

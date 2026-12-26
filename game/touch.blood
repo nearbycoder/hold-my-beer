@@ -49,7 +49,7 @@ fn Run.touch(mut a: Run,r: Rules,mut p: Pilot,mut pad: Pad,dt: f32) {
                 else if c.owner == ROBOT { c.hang > 0.8 && palm.takes(c) }
                 else { palm.takes(c) }
             if !ok { continue }
-            if i == 0 { a.recover(h) } else { a.cups[i].transfer(h); a.catch_cd = 0.43 }
+            if i == 0 { a.recover(r,h) } else { a.cups[i].transfer(h); a.catch_cd = 0.43 }
             break
         }
     }

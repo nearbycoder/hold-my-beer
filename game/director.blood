@@ -238,3 +238,23 @@ test "endless grows, relaxation stays still and adaptive recovery is bounded" {
     assert quiet.weather.acceleration == math.Vec3.ZERO && !quiet.throw_now
 }
 
+test "a broken streak eases pressure gradually, fixed courses keep the same throws" {
+    for mode in [0u32,DAILY,PERFECT,VERSUS] {
+        let r = Rules { mode }
+        let steady = Director.new(r)
+        let shaken = steady
+        for i in 1..1801u64 {
+            let t = i.to_f32()/HZ
+            let before = shaken.adaptation
+            steady.update(r,t,100.0,1.0,TICK)
+            shaken.update(r,t,if t < 5.0 { 100.0 } else { 25.0 },if t < 5.0 { 1.0 } else { 0.0 },TICK)
+            assert (shaken.adaptation-before).abs() < 0.004
+            if mode != 0 {
+                assert steady.weather.pressure == shaken.weather.pressure
+                assert steady.throw_now == shaken.throw_now
+            }
+        }
+        if mode == 0 { assert shaken.weather.pressure < steady.weather.pressure*0.85 }
+    }
+}
+

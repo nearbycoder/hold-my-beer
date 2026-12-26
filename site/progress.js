@@ -14,7 +14,7 @@ export const badges=[
  ['Not a Single Drop','Win without a measurable spill.',r=>r.win&&r.ml===0],
  ['The Beer Survived, I Didn’t','Win with under 20% glass health.',r=>r.win&&r.health<20],
  ['Pour Decisions','Spill on five separate occasions in one shift.',r=>r.pours>=5],
- ['Houston, We Have a Drinking Problem','Rescue a drink in low orbit.',r=>(r.mode===MODE.orbit||[44,45,46,49].includes(r.level))&&r.catches>0],
+ ['Houston, We Have a Drinking Problem','Rescue a drink in low orbit.',r=>(r.mode===MODE.orbit||[44,45,46,49].includes(r.level))&&r.catches>(r.juggled??0)],
  ['99 Problems but a Spill Ain’t One','Finish with at least 99% and less than 100%.',r=>r.win&&r.pct>=99&&r.pct<100],
  ['Emotional Support Beverage','Protect the same drink for a minute.',r=>r.seconds>=60],
  ['Slosh and Burn','Survive the volcano.',r=>r.win&&r.level===29],
