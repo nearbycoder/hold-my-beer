@@ -7,11 +7,13 @@ import {campaign} from './campaign.js'
 const tips={
   Orders:[
     ['House rules','Every stop moves the glass in its own way, and Buddy tells you how before it starts. Learn the rhythm and lean against it.'],
-    ['Duck it under!','A striped pole is coming at glass height. Lower the glass below it. Press S, or drag Move down.'],
-    ['Lift it over!','The same pole, lower. Raise the glass above it. Press W, or drag Move up.'],
-    ['Freeze!','Everything stops, music too. Keep the glass still until it starts again.'],
-    ['Hot glass!','It glows and buzzes harder and harder. Swap hands before it jumps out of yours. Press Q, or tap Pass.'],
+    ['Lower the glass!','Duck the drink under the striped pole. Hold S or drag Move down. Keep it there until the pole passes.'],
+    ['Lift the glass!','Raise the drink over the pole. Hold W or drag Move up. In Double Fisting, Move raises or lowers both drinks.'],
+    ['Freeze!','Flying props stop too. Hold your hand in place and keep your wrist steady until the room starts moving again.'],
+    ['Hot glass!','Swap hands as soon as you see the warning. Press Q or tap Pass. Buddy and the counter don’t count.'],
     ['Saves & close calls','Bring the beer to the very rim and back without losing any, or let something miss by a finger. Both pay, and both feed your streak.'],
+    ['Sound','Set the band, barkeep and effects separately in Settings. The barkeep’s captions work even when muted. Slap the jukebox in the pub to change tunes.'],
+    ['Bar tricks','Pass, catch a falling toss or take the glass back from Buddy for one trick bonus between disasters. Job moves still count. A big spill breaks your streak.'],
   ],
   Desktop:[
     ['Drag the scene','Tilt the drink. Release to return to level. Aim the white dot at the gold ring to oppose the current force.'],
@@ -31,7 +33,7 @@ const tips={
     ['Move','Hold Move and drag in any direction. Slide over glowing coasters or toward a steering lane.'],
     ['Guard & Rail','Hold Guard just before a collision. Use Rail in between to reduce slosh. Use another finger to keep tilting.'],
     ['Action','Open a gate, operate a switch or throw a ball. For repairs or targets, move toward the lit side first.'],
-    ['Toss & Catch','Tap Toss twice to juggle. Tap Catch when the spare drink drops.'],
+    ['Toss & Catch','Tap Toss again on the way down to juggle. Only a spare counts for a rescue job. Tap Catch when it lights up. Use Move to dodge with both hands full.'],
     ['Pass & Buddy','Switch hands with Pass. Buddy can take the drink, but might throw it back.'],
     ['Phone motion','Enable phone tilt in Settings and grant permission when you start. Hold the phone upright and still to set neutral. Pause and resume to recalibrate.']
   ],
@@ -69,7 +71,7 @@ export function records(p){
     }).join('')+'</div></section><section class="block"><h4>House ranks</h4><ol>'+ranks.map(x=>'<li>'+x+'</li>').join('')+'</ol></section>'+
     '<div class="sheet-actions">'+button('loadout','View unlocks','cup')+'</div>'
 }
-export const info='<h4>An independent Blood XR game</h4><p>Hold My Beer is open source. The world, glassware and characters are built from original geometry. The game uses Blood and Blood XR, with sound effects and trailer music made with OpenAI Sound. The jukebox plays its tunes from code. Typefaces include B612, DM Sans, Anton and Barlow Condensed.</p>'+
+export const info='<h4>An independent Blood XR game</h4><p>Hold My Beer is open source. The world, glassware and characters are built from original geometry. The game uses Blood and Blood XR. The barkeep’s lines, Loose Tap Swing, trailer music and recorded effects were made with OpenAI Sound. Three jukebox tunes and the sounds of the room are played from code. Typefaces include B612, DM Sans, Anton and Barlow Condensed.</p>'+
   '<p><a href="https://github.com/nearbycoder/hold-my-beer" target="_blank" rel="noopener">Source and contributions ↗</a> · <a href="https://github.com/nearbycoder/hold-my-beer/blob/main/NOTICE" target="_blank" rel="noopener">Licenses ↗</a></p>'+
   '<h4>Privacy</h4><p>Your settings, local player names, unlocks and records stay in this browser. The site caches game files for offline play. Your browser may grant access to motion and XR inputs. The game uses them in memory and never uploads hand tracking, camera video or room geometry.</p>'+
   '<p>Replay clips are made locally from the virtual game camera. Only you can save or share them. Public daily scores are optional. Check the submission screen for the data that is sent. Hosting providers may keep ordinary request logs.</p>'+

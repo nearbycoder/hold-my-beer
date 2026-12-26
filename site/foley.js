@@ -32,6 +32,7 @@ export class Foley {
     this.hum=this.tone('sawtooth',60,main,240)
     this.brim=this.tone('sine',700,this.near)
     this.time=0
+    this.shots=new Set()
   }
   loop(type,f,q,out){
     const {ctx}=this,s=ctx.createBufferSource(),b=ctx.createBiquadFilter(),g=ctx.createGain()
@@ -70,7 +71,11 @@ export class Foley {
     const mood=clamp(s[S.joy])*.5+clamp(s[S.gasp])*.12
     this.murmur.forEach((m,i)=>this.to(m.g,hush*(bed.murmur+mood*.5)*(.55+.45*Math.sin(t*(1.3+i*.77)+i*2)*Math.sin(t*(3.1+i*.6))),.09))
   }
-  quiet(){for(const x of [this.slosh,this.gurgle,this.pour,this.brim,this.wind,this.rumble,this.sea,this.hum,...this.murmur])this.to(x.g,0,.08)}
+  quiet(){
+    for(const x of [this.slosh,this.gurgle,this.pour,this.brim,this.wind,this.rumble,this.sea,this.hum,...this.murmur])this.to(x.g,0,.012)
+    for(const node of this.shots)node.stop()
+    this.shots.clear()
+  }
   // ── Once each ──
   puff(at,length,level,from,to,q=1,out=this.main,type='bandpass'){
     const {ctx}=this,t=ctx.currentTime+at,s=ctx.createBufferSource(),b=ctx.createBiquadFilter(),g=ctx.createGain()
@@ -78,7 +83,8 @@ export class Foley {
     b.frequency.setValueAtTime(from,t);b.frequency.exponentialRampToValueAtTime(to,t+length)
     g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(level,t+length*.28);g.gain.exponentialRampToValueAtTime(.0001,t+length)
     s.connect(b).connect(g).connect(out)
-    s.onended=()=>{s.disconnect();b.disconnect();g.disconnect()}
+    this.shots.add(s)
+    s.onended=()=>{this.shots.delete(s);s.disconnect();b.disconnect();g.disconnect()}
     s.start(t,Math.random()*1.5,length+.05)
   }
   // One throat out of many: a buzz through two vowels.
@@ -89,7 +95,8 @@ export class Foley {
     g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(level,t+length*.18);g.gain.exponentialRampToValueAtTime(.0001,t+length)
     const parts=vowel.map((f,i)=>{const b=ctx.createBiquadFilter();b.type='bandpass';b.Q.value=7;b.frequency.setValueAtTime(f,t);b.frequency.linearRampToValueAtTime(open[i],t+length*.6);o.connect(b).connect(g);return b})
     g.connect(this.main)
-    o.onended=()=>{o.disconnect();g.disconnect();parts.forEach(b=>b.disconnect())}
+    this.shots.add(o)
+    o.onended=()=>{this.shots.delete(o);o.disconnect();g.disconnect();parts.forEach(b=>b.disconnect())}
     o.start(t);o.stop(t+length+.03)
   }
   crowd(kind,size=6){
@@ -104,7 +111,8 @@ export class Foley {
     const {ctx}=this,t=ctx.currentTime+at,o=ctx.createOscillator(),g=ctx.createGain()
     o.type=type;o.frequency.value=f
     g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(level,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+length)
-    o.connect(g).connect(out);o.onended=()=>{o.disconnect();g.disconnect()}
+    this.shots.add(o)
+    o.connect(g).connect(out);o.onended=()=>{this.shots.delete(o);o.disconnect();g.disconnect()}
     o.start(t);o.stop(t+length+.02)
   }
   // The bits above 1024 in game/round.blood.

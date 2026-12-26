@@ -16,6 +16,14 @@ export const modes = [
 ].map(([name,desc,icon],id)=>({id,name,desc,icon}))
 
 export const chapters = ['Everyday Disasters','Extreme Transportation','Environmental Chaos','Complete Absurdity']
+// One script for the page and the physical signs in the headset.
+export const barLines=[
+  {clip:'bar-welcome',words:'Welcome to the Loose Tap!',duration:2.15},
+  {clip:'bar-what-a-save',words:'Oh, what a save!',duration:1.7},
+  {clip:'bar-howd-you',words:"How'd you save that?",duration:1.7},
+  {clip:'bar-survived',words:'Glass survived!',duration:1.55},
+  {clip:'bar-mop',words:'[laughs] The mop gets a night off!',duration:2.5},
+]
 export const ranks = ['Butterfingers','Casual Beverage Holder','Amateur Pint Protector','Certified Cup Custodian','Senior Slosh Engineer','Master of Liquid Dynamics','Guardian of the Goblet','Supreme Beverage Overlord']
 export const props = ['Pretzel','Rubber duck','Tomato','Chicken','Suitcase','Bouquet','Cake','Toaster','Bowling ball','Boot','Wrench','Flying saucer','Chair','Fish','Skull','Asteroid','Tiny dinosaur','Meteor','Iceberg','Parcel','Beach ball','Angry bee','Traffic cone','Alarm clock']
 

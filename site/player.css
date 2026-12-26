@@ -35,10 +35,17 @@ body.playing{overflow:hidden;overscroll-behavior:none;position:fixed;inset:0}
 .objective b.done{color:#8ee28f}
 .objective span{display:block;color:#ded0c4;font-weight:560}
 .objective span:empty{display:none}
-.callout{position:absolute;left:50%;top:19%;transform:translate(-50%,0) skewX(-5deg);font:400 clamp(25px,3.3vw,46px)/1.12 var(--face);text-transform:uppercase;text-align:center;width:max-content;max-width:min(92vw,820px);padding:7px 22px 9px;border-radius:9px;background:#171317cf}
+.cues{position:absolute;left:50%;top:max(11%,calc(var(--t) + 60px));transform:translateX(-50%);display:grid;justify-items:center;gap:7px}
+/* Leave the throwing arc clear, from the warning ring to the rim. */
+.cues.incoming{top:auto;bottom:calc(var(--b) + 66px)}
+.incoming .callout{font-size:clamp(22px,3.2vh,32px)}
+.callout{transform:skewX(-5deg);font:400 clamp(25px,3.3vw,46px)/1.12 var(--face);text-transform:uppercase;text-align:center;width:max-content;max-width:min(92vw,820px);padding:7px 22px 9px;border-radius:9px;background:#171317e8}
+.callout.clear{color:#92ffb4}
 .callout.alert{background:var(--red);color:#fff}
-.callout:empty,.action-note:empty,.combo:empty{display:none}
-.action-note{position:absolute;left:50%;top:calc(19% + clamp(56px,6.2vw,84px));transform:translateX(-50%);background:var(--paper);color:var(--ink);font-size:19px;border-radius:8px;padding:5px 15px;width:max-content;max-width:min(92vw,680px);text-align:center}
+.callout:empty,.action-note:empty,.combo:empty,.barkeep:empty{display:none}
+.barkeep{width:max-content;max-width:min(84vw,470px);padding:6px 13px;text-align:center;border-radius:8px;background:#171317f2;color:#fff2d4;font-size:clamp(15px,2.1vh,19px);line-height:1.2}
+.waiting .cues{inset:auto auto 33% 50%}
+.action-note{background:var(--paper);color:var(--ink);font-size:19px;border-radius:8px;padding:5px 15px;width:max-content;max-width:min(92vw,680px);text-align:center}
 .combo{position:absolute;right:var(--r);top:calc(var(--t) + 62px);font:400 27px/1 var(--face);color:var(--gold);text-shadow:0 2px 0 #171317,0 0 7px #171317;text-transform:uppercase}
 .reticle{position:absolute;right:var(--r);bottom:calc(var(--b) + 78px);width:74px;height:74px;border-radius:50%;background:#171317b3;border:2px solid #fff2d44d}
 .reticle:before{content:"";position:absolute;inset:50% 9px auto;border-top:1px solid #fff2d440}
@@ -114,6 +121,15 @@ body.playing{overflow:hidden;overscroll-behavior:none;position:fixed;inset:0}
 
 @media(pointer:coarse){.hotkey kbd{display:none}}
 @media(max-width:1000px){.hotkey{padding:8px 11px;gap:6px}.hotkey kbd{display:none}}
+@media(min-width:741px) and (max-width:1120px){
+  .objective{max-width:30vw}
+  .callout,.action-note{max-width:34vw}
+}
+@media(min-width:741px) and (max-width:1000px){
+  .paired .liquid-readout{min-width:126px;padding-inline:9px}
+  .paired .timer{left:auto;right:calc(var(--r) + 214px);transform:none;font-size:23px;padding-inline:8px}
+  .paired .timer .ico{display:none}
+}
 @media(max-width:740px){
   #playfield{--t:max(10px,env(safe-area-inset-top));--b:max(10px,env(safe-area-inset-bottom));--l:max(10px,env(safe-area-inset-left));--r:max(10px,env(safe-area-inset-right))}
   #session-bar{gap:6px}
@@ -126,7 +142,10 @@ body.playing{overflow:hidden;overscroll-behavior:none;position:fixed;inset:0}
   .timer{left:auto;transform:none;right:calc(var(--r) + 100px);top:var(--t);font-size:21px;padding:6px 10px;gap:6px;height:44px}
   .timer .ico{display:none}
   .objective{top:calc(var(--t) + 66px);max-width:66vw;font-size:14px}
-  .callout{top:23%;padding:6px 14px 7px}
+  .cues{top:max(23%,166px)}
+  .cues.incoming{bottom:calc(var(--b) + 118px)}
+  .incoming .callout{max-width:calc(100vw - 156px)}
+  .callout{padding:6px 14px 7px}
   .action-note{font-size:17px}
   .hotbar{display:grid;grid-template-columns:repeat(4,1fr);width:calc(100vw - 20px);gap:6px;max-width:470px}
   .hotkey{justify-content:center;min-height:50px;padding:6px;font-size:15px}
@@ -144,11 +163,29 @@ body.playing{overflow:hidden;overscroll-behavior:none;position:fixed;inset:0}
   .paper-slip .btn{padding-inline:15px;font-size:18px}
   .timeline{gap:7px}
 }
+/* Give the shield its own row under Pause before it covers a timer or a glass. */
+@media(max-width:500px){
+  .readouts{right:var(--r)}
+  .paired .health{position:absolute;right:0;top:50px}
+  .combo{font-size:18px}
+  .paired .combo{top:calc(var(--t) + 94px)}
+}
+@media(max-width:415px){
+  .paired .liquid-readout{min-width:0;padding-inline:6px}
+  .paired .liquid-readout>div:first-child{font-size:19px;gap:4px}
+  .paired .liquid-readout .ico{font-size:13px}
+}
+@media(max-width:380px){
+  .health{position:absolute;right:0;top:50px}
+  .combo{top:calc(var(--t) + 94px)}
+  .paired .liquid-readout .ico{display:none}
+}
 @media(max-height:560px) and (min-width:560px){
   .hotkey{min-height:44px}
-  .objective{top:calc(var(--t) + 74px);max-width:270px}
-  .callout{top:15%;font-size:25px}
-  .action-note{top:calc(15% + 52px);font-size:16px}
+  .objective{top:calc(var(--t) + 74px);max-width:min(30vw,270px)}
+  .cues{top:max(15%,calc(var(--t) + 56px));gap:4px}
+  .callout{font-size:25px}
+  .action-note{font-size:16px}
   #curtain{padding-top:14px;padding-bottom:14px}
   .brief{gap:8px;width:min(600px,72%)}
   .brief h2{font-size:34px}

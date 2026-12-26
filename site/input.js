@@ -73,8 +73,11 @@ export class Input {
     const p=this.traces.get(e.pointerId)
     if(!p)return
     const radius=Math.min(innerHeight,innerWidth)*.32
-    p.dx=limit((e.clientX-p.x)/radius,1.32)
-    p.dy=limit((e.clientY-p.y)/radius,1.32)
+    // Move may have less than a thumb's width to the left or below it.
+    const left=p.kind==='move'&&e.clientX<p.x?Math.min(radius,Math.max(12,p.x*.8)):radius
+    p.dx=limit((e.clientX-p.x)/left,1.32)
+    const down=p.kind==='move'&&e.clientY>p.y?Math.min(radius,Math.max(12,(innerHeight-p.y)*.8)):radius
+    p.dy=limit((e.clientY-p.y)/down,1.32)
   }
   async enableSensor(){
     const sensor=window.DeviceOrientationEvent

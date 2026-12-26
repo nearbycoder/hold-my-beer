@@ -5,10 +5,10 @@ export const events = [
  ['BUMP','Brace for a bump'],['LEFT','Gust from the left'],['RIGHT','Gust from the right'],
  ['RATTLE','Everything is rattling'],['FLOAT','Going weightless'],['BRAKE','Sudden stop'],
  ['HERD','Stampede!'],['FALL','Look out above!'],['HEAVY','Double gravity'],
- ['SPIN','Watch the spin'],['CATCH','Catch the spare!'],['BOT','Robo-intern inbound'],
+ ['SPIN','Watch the spin'],['CATCH','Spare incoming!'],['BOT','Robo-intern inbound'],
  ['SEATS','Musical chairs!'],['RIFT','Portal opening'],['FLIP','Gravity tipping'],['RAIN','Incoming!'],
  ['SURGE','Machine overload'],['DIVE','Take cover!'],
- ['UNDER','Duck it under!'],['OVER','Lift it over!'],['FREEZE','Get ready to freeze'],['HOT','Getting hot!'],
+ ['UNDER','Lower the glass!'],['OVER','Lift the glass!'],['FREEZE','Get ready to freeze'],['HOT','Hot! Swap hands!'],
 ].map(([code,warning],id)=>({id,code,warning}))
 
 // The bonus goal never gates a campaign clear. The delivery mode changes that rule.

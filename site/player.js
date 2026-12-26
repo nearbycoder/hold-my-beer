@@ -6,7 +6,7 @@ import {brief,room,report,cinema,clipControls} from './report.js'
 import {K,S,MODE,PHASE,isRoom} from './protocol.js'
 import {receipt,award,newParty,campaignMax,skip,canSkip,allowed} from './progress.js'
 import {campaign} from './campaign.js'
-import {drinks,glasses} from './catalog.js'
+import {barLines,drinks,glasses} from './catalog.js'
 import {icon} from './icons.js'
 import {$,esc,toast,button,percentage} from './ui.js'
 
@@ -36,7 +36,8 @@ export class Player {
       const cmd=e.target.closest('[data-cmd]')?.dataset.cmd
       if(cmd)this.command(cmd)
     })
-    window.addEventListener('blur',()=>{if(!this.input.xr)this.interrupt()})
+    window.addEventListener('blur',()=>{this.blurred=true;if(!this.input.xr)this.interrupt()})
+    window.addEventListener('focus',()=>{this.blurred=false})
     document.addEventListener('visibilitychange',()=>{if(document.hidden&&!this.input.xr)this.interrupt();this.last=0})
     this.screen.canvas.addEventListener('webglcontextlost',()=>this.interrupt())
     this.screen.canvas.addEventListener('webglcontextrestored',()=>{this.last=0})
@@ -48,7 +49,9 @@ export class Player {
   async open(options,continuing=false){
     const batch=++this.batch
     this.app.dismiss()
-    this.sound.unlock()
+    this.sound.stop(this.active)
+    if(navigator.userActivation?.isActive)this.sound.unlock()
+    else this.sound.prepare()
     this.app.preview.stop()
     cancelAnimationFrame(this.handle)
     this.clip.release()
@@ -117,11 +120,13 @@ export class Player {
     this.app.preview.sync()
   }
   interrupt(){
+    this.sound.quiet()
     if(!this.sim)return
     if([PHASE.live,PHASE.count].includes(this.phase))this.sim.request(K.pause)
     this.input.clear()
   }
   onFlat(){
+    this.sound.quiet()
     this.input.xr=false
     this.field.classList.remove('worn')
     this.last=0
@@ -157,6 +162,7 @@ export class Player {
         break
       case 'pause':
         if(p===PHASE.live||p===PHASE.count||p===PHASE.paused){
+          if(p===PHASE.paused)this.sound.unlock()
           this.input.clear();this.input.origin=null;sim.request(K.pause)
         }
         break
@@ -192,6 +198,7 @@ export class Player {
         break
       }
       case 'ar':case 'vr':{
+        this.sound.quiet()
         this.sound.unlock()
         this.input.clear()
         this.input.xr=true
@@ -317,13 +324,14 @@ export class Player {
   afterFrame(now,xr){
     const sim=this.sim,s=sim.state,p=s[S.phase]
     if(s[S.sound]&1024){this.sound.slap();this.app.save()}
-    this.sound.follow(s,S,{room:isRoom(sim.config.mode),xr,live:p===PHASE.live,level:sim.config.mode===MODE.pub?0:sim.config.level})
-    this.sound.play(s[S.sound])
+    const call=(!xr&&this.blurred)?0:this.sound.follow(s,{room:isRoom(sim.config.mode),xr,level:sim.config.mode===MODE.pub?0:sim.config.level})
+    sim.pad[27]=call
+    this.caption=barLines[call-1]?.words??''
     if(xr)this.remember(s)
     if(s[S.next]&&!this.busy){this.travel(s[S.next]);return}
     if(p!==this.phaseShown)this.showPhase()
     if(xr)return
-    if(p===PHASE.live||p===PHASE.count)this.hud.update(now,s,sim.pad)
+    if(p===PHASE.live||p===PHASE.count)this.hud.update(now,s,sim.pad,this.caption)
     if(p===PHASE.cinema){
       if(!this.scrubbing)this.seek.value=Math.round(s[S.replay]*1000)
       $('#playback-pct').textContent=percentage(s[S.total])
@@ -361,6 +369,7 @@ export class Player {
   }
   error(e){
     console.error(e)
+    this.sound.stop()
     cancelAnimationFrame(this.handle)
     this.busy=false
     this.field.classList.remove('worn')
