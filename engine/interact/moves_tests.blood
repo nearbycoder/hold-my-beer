@@ -388,6 +388,115 @@ test "an unseen thumb does not keep turning the room" {
     assert m.turned.abs() > so_far.abs()
 }
 
+test "the other thumb must rearm after losing tracking during a turn" {
+    for hz in RATES {
+        let m = mover(hz)
+        m.ease(1, thumb_up(1, 0.0), 0.25)
+        m.ease(0, thumb_up(0, 0.0), 0.25)
+        m.wait(0.3)
+        m.ease(0, thumb_up(0, -1.0), 0.25)
+        m.wait(0.35)
+        assert m.turned > 0.2
+        m.hands[1].seen = false
+        m.wait(0.14)
+        m.hands[1] = thumb_up(1, 1.0)
+        m.wait(0.14)
+        m.hands[0].rest = 0.0
+        m.wait(0.25)
+        m.clear()
+        m.wait(0.4)
+        assert m.turned == 0.0
+        m.ease(1, thumb_up(1, 0.0), 0.24)
+        m.wait(0.28)
+        m.ease(1, thumb_up(1, 1.0), 0.24)
+        m.wait(0.35)
+        assert m.turned < -0.2
+    }
+}
+
+test "a player can switch steering hands without a hidden turn resuming" {
+    for h in 0..2u64 {
+        let other = 1 - h
+        let m = mover()
+        m.ease(h, thumb_up(h, 0.0), 0.25)
+        m.ease(other, thumb_up(other, 0.0), 0.25)
+        m.wait(0.3)
+        m.ease(h, thumb_up(h, -0.95), 0.25)
+        m.wait(0.25)
+        assert m.turned > 0.2
+        m.clear()
+        m.hands[h].seen = false
+        m.hands[other] = thumb_up(other, 0.95)
+        m.wait(0.28)
+        assert m.turned < -0.1
+        m.hands[other].rest = 0.0
+        m.hands[h].seen = true
+        m.clear()
+        m.wait(0.4)
+        assert m.turned == 0.0
+    }
+}
+
+test "a hidden or occupied thumb cannot start a snap on its return" {
+    for hz in RATES {
+        for h in 0..2u64 {
+            let m = mover(hz)
+            m.l.settings.turning = if h == 0 { .Snap30 } else { .Snap45 }
+            m.ease(h, thumb_up(h, 0.0), 0.25)
+            m.wait(0.3)
+            // Either lose the pose or put that hand to work carrying something.
+            m.hands[h].seen = h != 0
+            m.l.mute[h] = h != 0
+            m.wait(0.12)
+            m.hands[h] = thumb_up(h, 0.95)
+            m.l.mute[h] = false
+            m.wait(0.45)
+            assert m.jumps == 0 && m.turned == 0.0
+            m.ease(h, thumb_up(h, 0.0), 0.22)
+            m.wait(0.3)
+            m.ease(h, thumb_up(h, 0.95), 0.22)
+            m.wait(0.2)
+            assert m.jumps == 1 && m.turned < -0.4
+        }
+    }
+}
+
+test "a thumb that leans during an arc cannot steer on cancel or landing" {
+    for land in [false, true] {
+        for hidden in [false, true] {
+            let m = mover()
+            m.ease(1, thumb_up(1, 0.0), 0.25)
+            m.wait(0.3)
+            m.ease(0, ell(0, 0.1, 0.0), 0.3)
+            m.wait(0.4)
+            assert m.l.teleport.aiming().is_some()
+            m.hands[1].seen = !hidden
+            m.wait(0.14)
+            m.hands[1] = thumb_up(1, 1.0)
+            m.wait(0.14)
+            if land { m.hands[0].thumb = 0.0 } else { m.hands[0].rest = 0.0 }
+            m.wait(0.5)
+            assert m.l.teleport.aiming().is_none() && (m.jumps == 1) == land
+            assert m.turned == 0.0
+        }
+    }
+}
+
+test "a thumb lost on the way back to the stool cannot steer on arrival" {
+    for hz in RATES {
+        let m = mover(hz)
+        m.ease(1, thumb_up(1, 0.0), 0.25)
+        m.wait(0.3)
+        m.l.go(math.Vec3.new(0.0, 0.0, -1.0), 0.0)
+        m.hands[1].seen = false
+        m.wait(0.08)
+        m.hands[1] = thumb_up(1, 1.0)
+        m.wait(0.8)
+        assert m.jumps == 1 && !m.l.going()
+        assert m.turned == 0.0
+    }
+}
+
 test "a thumb held over turns smoothly, further over faster, and stops when it is upright" (seed: u64) {
     let hz = RATES[seed % 3]
     let h = seed / 2 % 2

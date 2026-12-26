@@ -280,6 +280,7 @@ pub fn Locomotion.allowed(mut l: Locomotion, w: bxr.World, way: Way) -> bool {
 /// Takes the player to `at` through a moment of darkness, to face `facing`, a turn about +Y as in
 /// [`bxr.input.heading`]. `Moved.landed` says when they are there.
 pub fn Locomotion.go(mut l: Locomotion, at: math.Vec3, facing: f32) {
+    l.lean = [Lean {}; 2]
     l.going = .Some(bxr.input.Pose { pos: at, rot: math.Quat.from_rotation_y(facing) })
 }
 
@@ -416,6 +417,12 @@ priv fn Locomotion.in_headset(
     for h in 0..2u64 {
         l.shown[h].step(t, f, h, dt)
         free[h] = !l.mute[h] && t.hands[h].live && t.hands[h].source == .Hand
+        // Check both hands before one takes the turn or the teleport arc.
+        // A brief gap can pause a lean already under way, but an upright
+        // thumb must be seen upright again before it can start a turn.
+        if !free[h] || l.shown[h].sign != .Thumb || (!t.hands[h].tracked && l.lean[h].over <= LEAN_FOR) {
+            l.lean[h] = Lean {}
+        }
         // A hand with fingers has a better way than holding a pinch.
         l.teleport.pinches[h] = l.hand_teleport && !f.has_joints(h)
     }
@@ -435,7 +442,10 @@ priv fn Locomotion.in_headset(
     if !signing {
         out = l.sticks(mut w, mut rig, acts, head, dt)
     }
-    if !signing && !out.jumped {
+    if signing || out.jumped {
+        // A thumb raised before the arc cannot steer on landing or cancel.
+        l.lean = [Lean {}; 2]
+    } else {
         let turned = l.lean_turn(mut w, mut rig, t, head, free, dt)
         if turned != 0.0 {
             l.learned(mut w, .Turn)
@@ -492,8 +502,7 @@ priv fn Locomotion.lean_turn(
 ) -> f32 {
     let look = bxr.input.heading(head)
     for h in 0..2u64 {
-        // A short gap preserves the gesture, but a stale thumb may not turn the view.
-        if free[h] && !t.hands[h].tracked { continue }
+        if !t.hands[h].tracked { continue }
         let k = l.lean[h]
         let s = l.shown[h]
         let lean: Option<f32> = if free[h] && l.may(.Turn) && !l.swing.running && s.sign == .Thumb { s.lean(look) } else { .None }
@@ -519,7 +528,11 @@ priv fn Locomotion.lean_turn(
             }
         }
         l.lean[h] = k
-        if turned != 0.0 { rig.turn_about(head.pos, turned); return turned }
+        if turned != 0.0 {
+            if !t.hands[1 - h].tracked { l.lean[1 - h] = Lean {} }
+            rig.turn_about(head.pos, turned)
+            return turned
+        }
     }
     0.0
 }
