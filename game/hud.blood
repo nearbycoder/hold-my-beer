@@ -332,16 +332,17 @@ fn Signboard.draw(mut h: Signboard,mut w: bxr.World,g: Scene,a: Run,r: Rules,p: 
     let seconds = if r.timed() { std.f32.max(0.0,r.duration-a.time) } else { a.time }
     h.time.set_int(mut w,"",std.f32.ceil(seconds).to_i64(),"s")
     let cup = a.cups[0].owner
+    let dodge = r.solo() || r.pair() || a.work.spare > 0.0 || a.work.catch_time > 0.0 || !p.palms[(1-p.selected).to_u64()].tracked
+    let warn = if dodge { a.incoming() } else { a.incoming(0.8) }
     let urgent = true
     // The big words say what is coming. This one says what you are here for.
     if phase == CINEMA { h.notice.set(mut w,"INSTANT REPLAY") }
-    else if a.work.catch_time > 0.0 && !a.incoming(0.8) { h.notice.set(mut w,if a.work.carried != NONE { "Open your hand!" } else { "Under the ring!" }) }
+    else if a.work.catch_time > 0.0 && !warn { h.notice.set(mut w,if a.work.carried != NONE { "Open your hand!" } else { "Under the ring!" }) }
     else if cup == PARKED { h.notice.set(mut w,"Pick up your glass!") }
     else if cup == LOOSE { h.notice.set(mut w,"Catch it!") }
     else if cup == ROBOT { h.notice.set(mut w,"Take it back from Buddy!") }
     else if a.work.carried != NONE { h.notice.set(mut w,"Got it! Now throw it") }
-    else if a.incoming(0.8) {
-        let dodge = r.solo() || r.pair() || a.work.spare > 0.0 || a.work.catch_time > 0.0 || !p.palms[(1-p.selected).to_u64()].tracked
+    else if warn {
         let target = a.danger[a.signal.to_u64()].target.sub(g.head)
         let right = math.Quat.from_rotation_y(-p.look).mul_vec3(target).x > 0.0
         h.notice.set(mut w,if a.freeze > 0.0 { if dodge { "Dodge on thaw!" } else { "Swat on thaw!" } }

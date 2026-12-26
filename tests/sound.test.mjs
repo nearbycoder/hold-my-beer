@@ -96,6 +96,40 @@ test('restarting during the greeting clears its caption without another welcome'
   sim.dispose()
 })
 
+test('only a current, uninterrupted welcome can wait for decode or audio unlock',()=>{
+  for(const action of ['decode','resume','mute','voice','pause','restart','expire','exit']){
+    const sound=new Sound({...defaults,music:0,effectsVolume:0})
+    const s=new Float32Array(WORDS.state),played=[]
+    const gain={gain:{setTargetAtTime(){}}}
+    sound.ctx={state:action==='resume'?'suspended':'running',currentTime:0,
+      createBufferSource:()=>({connect(){},stop(){},start(){played.push(this.buffer)}})}
+    sound.score=sound.effects=sound.speech=sound.gain=gain
+    const tick=()=>sound.follow(s,{room:false,xr:false,level:0})
+    const name=barLines[0].clip
+    try{
+      s[S.phase]=PHASE.count
+      tick()
+      sound.calls.greetAt=0
+      if(action==='resume')sound.samples[name]=name
+      assert.equal(tick(),1)
+      assert.deepEqual(played,[])
+      if(action==='mute'||action==='voice'){
+        const k=action==='mute'?'silent':'voiceVolume'
+        sound.prefs[k]=action==='mute'?true:0;sound.set()
+        sound.prefs[k]=defaults[k];sound.set()
+      }
+      if(action==='pause'){s[S.phase]=PHASE.paused;tick();s[S.phase]=PHASE.count}
+      if(action==='restart')s[S.round]++
+      if(action==='expire')sound.calls.until=0
+      if(action==='exit')sound.stop()
+      sound.samples[name]=name
+      sound.ctx.state='running'
+      tick();tick()
+      assert.deepEqual(played,action==='decode'||action==='resume'?[name]:[],action)
+    }finally{sound.stop()}
+  }
+})
+
 test('the first cake flies past a dodge but splats on a hit, and the spare only sounds on capture',()=>{
   for(const hz of [30,90,144])for(const catchIt of [false,true]){
     const sim=new Simulation(core,{mode:MODE.sandbox,level:5}),s=sim.state

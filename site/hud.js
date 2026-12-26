@@ -107,12 +107,14 @@ export class HUD {
       this.guard.classList.toggle('held',!spare&&!!(pad[0]&1))
       this.hold.classList.toggle('held',!spare&&!!(pad[0]&32))
     }
-    const danger=s[S.streak]<.8&&s[S.kind]>=0
+    // Get both glasses moving as soon as the warning ring appears. A free
+    // hand can wait for the closer swat cue.
+    const dodge=this.solo||spare||s[S.assist]>0
+    const danger=s[S.kind]>=0&&s[S.streak]<(dodge||s[S.catchTime]>0?1.12:.8)
     const warning=events[s[S.warning]]
     const order=s[S.pole]||s[S.warning]
     const pole=order===18||order===19
     const hot=s[S.heat]>0||order===21
-    const dodge=this.solo||spare||s[S.assist]>0
     const incoming=danger?props[s[S.kind]]+' · '+(dodge?(s[S.near]>0?'Dodge left!':'Dodge right!'):'Guard!'):''
     let cue='',moveHint=''
     if(s[S.freeze]>0)cue=s[S.freeze]>1.8?'Freeze!':'Stay still!'

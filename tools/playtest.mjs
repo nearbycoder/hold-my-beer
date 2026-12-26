@@ -54,7 +54,15 @@ const enter=async(page,url)=>{
 }
 // Tap the actual post-compressor output. Record levels and clip names only.
 const listen=page=>page.addInitScript(()=>{
-  const meter=window.meter={plays:[],loops:0,max:0,outputs:0}
+  const meter=window.meter={plays:[],max:0,outputs:0}
+  // 'ended' waits for the main thread, even if the old loop stopped long
+  // before the next draw. Count overlaps on the audio clock.
+  const loops=new Map()
+  Object.defineProperty(meter,'loops',{get(){
+    let playing=0
+    for(const [node,until] of loops)if(node.context.currentTime<until)playing++
+    return playing
+  }})
   const connect=AudioNode.prototype.connect
   AudioNode.prototype.connect=function(out,...args){
     if(out===this.context.destination){
@@ -71,8 +79,11 @@ const listen=page=>page.addInitScript(()=>{
     const name=Object.keys(bank).find(k=>bank[k]===this.buffer)
     if(name)meter.plays.push(name)
     if(name&&this.loop){
-      meter.max=Math.max(meter.max,++meter.loops)
-      this.addEventListener('ended',()=>meter.loops--)
+      loops.set(this,Infinity)
+      const stop=this.stop
+      this.stop=(at=0)=>{stop.call(this,at);loops.set(this,at)}
+      this.addEventListener('ended',()=>loops.delete(this))
+      meter.max=Math.max(meter.max,meter.loops)
     }
     return start.call(this,...args)
   }
@@ -86,6 +97,26 @@ const listen=page=>page.addInitScript(()=>{
     }
     return peak
   }
+})
+// The entire spoken line can fit between two draws on a software renderer.
+// Keep its peak on the audio thread, without recording any samples.
+const watchLine=page=>page.evaluate(async()=>{
+  const ctx=meter.tap.context
+  const code=`registerProcessor('line-peak',class extends AudioWorkletProcessor{
+    process([input]){
+      for(const channel of input)for(const sample of channel){
+        const x=Math.abs(sample)
+        if(x>(this.peak||0))this.peak=x
+      }
+      if(this.peak>(this.sent||0))this.port.postMessage(this.sent=this.peak)
+      return true
+    }
+  })`
+  const src=URL.createObjectURL(new Blob([code],{type:'text/javascript'}))
+  try{await ctx.audioWorklet.addModule(src)}finally{URL.revokeObjectURL(src)}
+  const capture=new AudioWorkletNode(ctx,'line-peak',{numberOfOutputs:0})
+  capture.port.onmessage=e=>meter.linePeak=e.data
+  meter.tap.connect(capture)
 })
 const audible=async(page,on)=>{
   if(!on)await page.waitForTimeout(300)
@@ -121,7 +152,7 @@ check('sound: a gesture starts one mix, the sliders isolate it and breaks silenc
     Object.assign(sound.prefs,prefs);sound.set()
   },{musicVolume,effectsVolume,voiceVolume})
   await mix(0,0,0);await audible(page,false)
-  await mix(1,0,0);await audible(page,true)
+  await mix(1,0,0);await until(page,()=>window.__beer.sound.box.loop,5000);await audible(page,true)
   await page.keyboard.press('KeyR')
   await until(page,()=>window.__beer.player.phase===1,5000)
   await audible(page,true)
@@ -148,9 +179,11 @@ check('sound: the barkeep can play alone, with captions on a narrow screen',[390
   await page.goto(url)
   await page.click('#play-now');await brief(page)
   await page.evaluate(()=>window.__beer.sound.ready)
+  await watchLine(page)
   await page.click('.brief [data-cmd=start]')
   await until(page,()=>document.querySelector('.barkeep')?.textContent.includes('Loose Tap'),8000)
-  await audible(page,true)
+  await until(page,()=>meter.linePeak>.0005,5000)
+  assert.ok(await page.evaluate(()=>meter.linePeak<1))
   assert.deepEqual(await page.evaluate(()=>meter.plays),['bar-welcome'])
   await page.keyboard.press('Escape')
   await page.waitForSelector('#curtain.paused')
@@ -166,6 +199,21 @@ check('sound: a direct link prepares the welcome and both glasses fit by the tim
   await page.goto(url+'/?play')
   await brief(page)
   assert.ok(await page.evaluate(async()=>!window.__beer.sound.ctx&&(await window.__beer.sound.welcome)?.ok))
+  // Hold decoded samples until the caption has already appeared, as on a
+  // cold start. The clip must still play once, with the caption visible.
+  await page.evaluate(()=>{
+    const decode=AudioContext.prototype.decodeAudioData
+    const gate=new Promise(resolve=>{
+      const poll=setInterval(()=>{
+        if(window.__beer.sound.calls.line===1){clearInterval(poll);resolve()}
+      },16)
+    })
+    AudioContext.prototype.decodeAudioData=async function(...args){
+      const clip=await decode.apply(this,args)
+      await gate
+      return clip
+    }
+  })
   await page.click('.brief [data-cmd=start]')
   await until(page,()=>meter.plays.includes('bar-welcome'),8000)
   const clear=()=>page.evaluate(()=>{
@@ -302,6 +350,19 @@ check('portrait touch: catch a spare and dodge left from the edge of the screen'
   const press=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:x?[{x,y}]:[]})
   const move=await page.locator('[data-act=move]').boundingBox()
   const toss=await page.locator('[data-act=toss]').boundingBox()
+  // Capture the first direction shown, including "Then dodge" during the
+  // catch. The ring appears before the usual 0.8 s swat cue.
+  await page.evaluate(()=>{
+    const hud=document.querySelector('#hud')
+    const first=new MutationObserver(()=>{
+      const s=window.__beer.player.sim.state
+      if((s[59]||s[62])&&/dodge left/i.test(hud.textContent)){
+        window.dodgeLead=s[74]
+        first.disconnect()
+      }
+    })
+    first.observe(hud,{subtree:true,childList:true,characterData:true})
+  })
   await until(page,()=>document.querySelector('[data-act=toss].wanted'),20000)
   await press('touchStart',toss.x+toss.width/2,toss.y+toss.height/2)
   await press('touchEnd')
@@ -315,6 +376,8 @@ check('portrait touch: catch a spare and dodge left from the edge of the screen'
   const after=await read()
   await press('touchEnd')
   assert.ok(after[0]===hits&&after[1]===dodges+1&&after[4]<-.12,JSON.stringify(after))
+  const lead=await page.evaluate(()=>window.dodgeLead)
+  assert.ok(lead>.8&&lead<=1.12,'dodge lead '+lead)
   assert.deepEqual(await page.evaluate(()=>meter.plays.filter(n=>['spare','cake-pass','splat'].includes(n))),['spare','cake-pass'])
 })
 check('landscape touch: a drag down from Move clears the pole',[852,393],async({page,url})=>{
@@ -627,7 +690,8 @@ check('VR tracking gap, handoff, automatic break and desk resume',vr,async rig=>
   await until(page,()=>me.state()[me.S.phase]===2,5000)
   await played(page,.35)
   await audible(page,true)
-  assert.deepEqual(await go(()=>[meter.outputs,meter.max,meter.loops,window.__beer.sound.xr]),[1,1,1,false])
+  const mix=await go(()=>[meter.outputs,meter.max,meter.loops,window.__beer.sound.xr])
+  assert.deepEqual(mix,[1,1,1,false],JSON.stringify(mix))
   assert.equal(await go(()=>me.state()[me.S.holder]),0,'the same hand resumes on desktop')
 },({page})=>install(page))
 check('VR round: win by holding on, then next stop, break and back to the pub',vr,async rig=>{
@@ -665,11 +729,12 @@ check('VR running needs two free hands, even away from the bar',vr,async rig=>{
     headset.primaryInputMode='hand'
     headset.position.z=1.6
     await me.rest(45)
-    // Swing in room coordinates so moving the rig doesn't move the hands.
+    // Swing in room coordinates, at the same pace as the simulated headset.
+    // A slow renderer advances at most 100 ms per frame.
     async function swing(both){
-      const start=performance.now(),z=me.state()[S.seatZ]
-      for(let dt=0;dt<1400;dt=performance.now()-start){
-        const d=.163*Math.sin(2*Math.PI*1.35*dt/1000)
+      const start=game.sim.seconds,z=me.state()[S.seatZ]
+      for(let dt=0;dt<1.4;dt=game.sim.seconds-start){
+        const d=.163*Math.sin(2*Math.PI*1.35*dt)
         headset.hands.left.position.set(-.233,1.36,1.365-d)
         headset.hands.right.position.set(.233,1.36,1.365+(both?d:0))
         await me.frame()

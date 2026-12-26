@@ -77,6 +77,10 @@ export class Sound {
     this.ctx.resume().catch(()=>{})
   }
   set(){
+    if(!this.prefs.voiceVolume){
+      this.welcomeDue=false
+      this.bark?.stop();this.bark=null
+    }
     if(!this.ctx)return
     const p=this.prefs,now=this.ctx.currentTime
     this.gain.gain.setTargetAtTime(p.silent?0:p.volume*.72,now,.006)
@@ -139,11 +143,16 @@ export class Sound {
   follow(s,{room,xr,level}){
     const ctx=this.ctx,p=this.prefs,phase=s[S.phase]
     const live=phase===PHASE.live
-    const before=this.calls.line
-    const line=this.calls.follow(s,room,performance.now()/1000)
+    const before=this.calls.line,time=performance.now()/1000
+    const line=this.calls.follow(s,room,time)
     const caption=p.captions?line:0
+    // A direct launch can reach the first caption while the context resumes
+    // or the MP3 decodes. Only this countdown can use that greeting.
+    const welcome=line===1&&phase===PHASE.count&&!!ctx&&!p.silent&&p.volume>0&&p.voiceVolume>0&&
+      (line!==before||this.welcomeDue)
     if(!ctx||ctx.state!=='running'||p.silent||!p.volume||phase===PHASE.paused||phase===PHASE.cinema){
       if(this.playing||this.box.pick>=0)this.quiet()
+      this.welcomeDue=welcome
       return caption
     }
     // A fresh pour clears the previous drink's sounds without layering a
@@ -154,10 +163,13 @@ export class Sound {
     this.playing=true
     this.listen(s,xr)
     const now=ctx.currentTime
-    if(line!==before){
-      this.bark?.stop()
+    this.welcomeDue=welcome
+    if(line!==before||welcome){
+      this.bark?.stop();this.bark=null
       const clip=barLines[line-1]?.clip
       if(clip&&p.voiceVolume&&this.samples[clip]){
+        if(welcome&&line===before)this.calls.say(line,time)
+        this.welcomeDue=false
         const source=this.bark=ctx.createBufferSource()
         source.buffer=this.samples[clip]
         source.connect(this.speech)
@@ -180,7 +192,9 @@ export class Sound {
     this.edge=s[S.edge];this.then=now
     this.music(s,room,live)
     clearTimeout(this.hush)
-    this.hush=setTimeout(()=>this.quiet(),550)
+    // Stale motion should fade. A long draw must not cut off a line or
+    // restart the band. Pause, blur, XR exit and mute silence the whole mix.
+    this.hush=setTimeout(()=>this.foley?.quiet(),550)
     return caption
   }
   sample(name,level,wait){
@@ -230,6 +244,7 @@ export class Sound {
   }
   quiet(keepMusic=false){
     clearTimeout(this.hush)
+    this.welcomeDue=false
     this.playing=false
     this.bark?.stop();this.bark=null
     for(const set of [this.voices,this.notes]){

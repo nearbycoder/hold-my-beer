@@ -3,7 +3,7 @@ import {events} from './campaign.js'
 import {PHASE,S} from './protocol.js'
 
 // Decide what was said even with a muted speaker, a missing clip, or no Web Audio.
-// A line is an edge, never a request to play later when a download finishes.
+// Only the opening greeting can wait for audio, while its caption is current.
 export class Barkeep {
   constructor(){this.nextSave=2;this.freeAt=0;this.reset()}
   reset(){
