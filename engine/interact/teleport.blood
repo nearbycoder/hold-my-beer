@@ -118,7 +118,8 @@ pub struct Teleport {
     /// The wrist when the arc appeared, and the ray, steadied.
     priv wrist: f32 = 0.0
     priv ray: bxr.input.PoseFilter
-    priv shut_for: f32 = 0.0
+    /// Negative until the first observed closed pose.
+    priv shut_for: f32 = -1.0
     priv unsure: f32 = 0.0
     /// Where the arc led a moment ago, and a moment before that.
     priv past: [Past; 2] = [Past {}; 2]
@@ -187,26 +188,25 @@ priv fn Teleport.land(mut t: Teleport, mut w: bxr.World, mut rig: bxr.input.Rig,
     .Some(landing.point)
 }
 
-/// As `update`, for bare hands that make an L. A hand that isn't `free` can't aim. `tips` are the index
-/// fingertips.
+/// As `update`, for bare hands that make an L. A hand that isn't `free` can't aim.
 fn Teleport.sign(
-    mut t: Teleport, mut w: bxr.World, mut rig: bxr.input.Rig, shown: [Shown; 2], tips: [math.Vec3; 2], free: [bool; 2],
+    mut t: Teleport, mut w: bxr.World, mut rig: bxr.input.Rig, shown: [Shown; 2], actors: [Actor; 2], free: [bool; 2],
     head: bxr.input.Pose, dt: f32,
 ) -> Option<math.Vec3> {
     for h in 0..2u64 {
         let s = shown[h]
         if s.sign == .None { t.fresh[h] = true }
-        if t.hand == NONE && free[h] && t.fresh[h] && s.sign == .Ell && s.time >= SIGN_HOLD && s.finger.y < 0.6 {
+        if t.hand == NONE && free[h] && actors[h].active && t.fresh[h] && s.sign == .Ell && s.time >= SIGN_HOLD && s.finger.y < 0.6 {
             t.hand = h.to_u32()
             t.by_stick = false
             t.by_sign = true
             t.wrist = s.roll()
             t.ray.reset()
-            t.shut_for = 0.0
+            t.shut_for = -1.0
             t.unsure = 0.0
             t.since = 0.0
             t.past = [Past { landing: NOWHERE, facing: bxr.input.heading(head) }; 2]
-            t.cues.play(mut w, .Hover, t.hand, tips[h])
+            t.cues.play(mut w, .Hover, t.hand, actors[h].tip)
         }
     }
     if !t.by_sign { return .None }
@@ -216,7 +216,12 @@ fn Teleport.sign(
     let away = !s.bending && (s.finger.y > 0.87 || s.finger.dot(ahead(bxr.input.heading(head))) < -0.35)
     let opening = s.fold < FOLD_OUT
     if !free[h] || away || opening || t.unsure > UNSURE { t.fresh[h] = false; t.stop(mut w); return .None }
-    if s.shut && s.fold > STILL_FOLDED { t.shut_for += dt } else { t.shut_for = 0.0 }
+    // Keep the arc where it was through a brief gap. Count only the time
+    // between consecutive closed poses, never the frame before the first.
+    if !actors[h].active { t.shut_for = -1.0; return .None }
+    if s.shut && s.fold > STILL_FOLDED {
+        t.shut_for = if t.shut_for < 0.0 { 0.0 } else { t.shut_for + dt }
+    } else { t.shut_for = -1.0 }
     if s.shut || s.sign != .Ell {
         // The arc waits where it was until it is clear what the hand means to do.
         t.unsure += dt
@@ -228,7 +233,7 @@ fn Teleport.sign(
     }
     t.unsure = 0.0
     if s.bending { return .None }
-    let ray = t.ray.step(bxr.input.Pose { pos: tips[h], rot: bxr.input.look_along(s.finger) }, dt, AIMING)
+    let ray = t.ray.step(bxr.input.Pose { pos: actors[h].tip, rot: bxr.input.look_along(s.finger) }, dt, AIMING)
     let vel = ray.forward().scale(t.speed)
     t.landing = cast_arc(t.ground, t.walls, ray.pos, vel, t.gravity)
     let turned = bxr.input.wrap_angle(s.roll() - t.wrist)

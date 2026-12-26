@@ -274,6 +274,33 @@ test "opening the hand, relaxing it, turning it away or losing it calls the arc 
     }
 }
 
+test "a slowly relaxing hand cancels the arc even when the thumb drops first" {
+    let m = mover(120.0)
+    m.dice = dice(631 * 5 + 1)
+    m.noise = 0.0015
+    m.ease(1, ell(1, 0.1, 0.0), 0.3)
+    m.wait(0.5)
+    assert m.l.teleport.aiming().is_some()
+    let rest = ell(1, 0.1, 0.0)
+    rest.rest = 0.3; rest.index = 0.25; rest.thumb = 0.1; rest.at.y = 0.95
+    m.ease(1, rest, m.dice.range(0.12, 0.45))
+    m.wait(0.5)
+    assert m.jumps == 0 && m.l.teleport.aiming().is_none()
+}
+
+test "losing a hand just as it starts to close cannot finish a teleport" {
+    let m = mover()
+    m.ease(1, ell(1, 0.1, 0.0), 0.3)
+    m.wait(0.5)
+    assert m.l.teleport.aiming().is_some()
+    m.hands[1].thumb = 0.0
+    m.frame()
+    assert m.jumps == 0
+    m.hands[1].seen = false
+    m.wait(0.5)
+    assert m.jumps == 0 && m.l.teleport.aiming().is_none()
+}
+
 test "a glance away from the cameras doesn't lose the arc" {
     let m = mover()
     m.ease(1, ell(1, 0.1, 0.0), 0.3)
@@ -343,6 +370,22 @@ test "leaning a raised thumb turns that way, a step at a time" (seed: u64) {
     let so_far = m.turned
     m.wait(1.0)
     assert m.turned == so_far
+}
+
+test "an unseen thumb does not keep turning the room" {
+    let m = mover()
+    m.ease(1, thumb_up(1, 0.0), 0.3)
+    m.wait(0.3)
+    m.ease(1, thumb_up(1, 0.9), 0.25)
+    m.wait(0.3)
+    let so_far = m.turned
+    assert so_far.abs() > 0.1
+    m.hands[1].seen = false
+    m.wait(0.2)
+    assert m.turned == so_far
+    m.hands[1].seen = true
+    m.wait(0.3)
+    assert m.turned.abs() > so_far.abs()
 }
 
 test "a thumb held over turns smoothly, further over faster, and stops when it is upright" (seed: u64) {

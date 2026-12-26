@@ -7,8 +7,9 @@ d506d07a329da6260f1853dfb70d683c4990aae4, distributed under the MIT
 license in engine/LICENSE (host/LICENSE in the web distribution). Local
 changes add configured boot, drink rendering, grouped in-world text,
 eye height and tunnel settings for locomotion, the shared Blood XR
-arm-swing fix for tracking gaps and false starts, and a pose check for
-connected XR controllers in the input tracker.
+arm-swing updates for tracking gaps, false starts and sideways glances,
+pose checks for connected XR controllers, and tracking and timing
+checks for bare-hand teleport and turn gestures.
 The Blood installer is adapted from the same project.
 
 B612 and its texture atlas, Anybody, DM Sans, Anton and Barlow Condensed
