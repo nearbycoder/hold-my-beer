@@ -21,5 +21,9 @@ project using OpenAI Sound. The jukebox tunes
 and the live slosh, wind, crowd and room sounds are written in code. Project media is included under the project
 license to the extent the contributors hold rights in it.
 
+The pub-swat, seaside-lift, minecart-spill and last-call-forever stills
+are captures of the game playing with the Designated Driver drink.
+The inputs and camera positions are in tools/gallery.mjs.
+
 Platform and product names are used for compatibility information.
 This project is independent of the headset manufacturers.

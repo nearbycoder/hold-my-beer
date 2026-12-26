@@ -78,7 +78,10 @@ export class Simulation {
     } else if(this.config.mini) {
       writeView(b,aspect,0,1.55,phone?.13:.07,0,-.51,fov)
     } else {
-      writeView(b,aspect,0,1.55,phone?.064:0,0,-.20944,fov)
+      // Leave room to dodge with both hands on a narrow phone. The view
+      // depends only on the viewport, never on a throw or the player's motion.
+      const back=phone?Math.max(.064,.375/Math.max(.4,aspect)-.48):0
+      writeView(b,aspect,0,1.55,back,0,-.20944,fov)
     }
   }
   step(dt,aspect=16/9,tracked=false) {

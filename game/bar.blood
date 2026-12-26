@@ -31,13 +31,14 @@ struct Bar {
     shade: bxr.MaterialId
     shadow: bxr.Entity
     gauge: bxr.Entity
+    offer_ring: bxr.Entity
     catch_ring: bxr.Entity
     kit: BarKit
     first: GlassView
     second: GlassView
     surround: bxr.Entity
     hint: bxr.Entity
-    icon: bxr.Entity
+    warning_band: bxr.Entity
     course: Vec<bxr.Entity>
     pole: bxr.Entity
     below: bxr.Entity
@@ -224,12 +225,23 @@ fn Bar.new(mut w: bxr.World,mut s: Stage,r: Rules) -> Bar {
     for _ in 0..DROPS { spill.push(child_at(mut w,root,drop,kit.liquid)) }
     let marks: Vec<bxr.Entity> = []
     for _ in 0..SPOTS { marks.push(child_at(mut w,root,kit.pool,kit.puddle)) }
-    let gauge = s.halo(mut w,0x72ffc1,0.0,1.10,-0.64,0.118,0.055,0.118)
+    let outline = w.mesh(hoop_mesh())
+    let gauge = s.part(mut w,outline,s.neon,0x72ffc1,math.Vec3.ZERO,math.Vec3.ONE)
+    // Buddy's handoff target has to be visible edge-on from a low seat.
+    let offer_ring = s.halo(mut w,0xffbb36,0.0,1.10,-0.64,0.21,0.21,0.21)
     let catch_ring = s.halo(mut w,0x63fabb,0.0,1.384,-0.54,0.17,0.14,0.17)
-    let surround = s.halo(mut w,0xffb124,0.0,1.36,-0.61,0.20,0.20,0.20)
-    s.tilt(mut w,surround,1.57,0.0,0.0)
+    // A dark keyline and a solid tab keep the warning readable across bright skies.
+    let parent = s.group(mut w,0.0,0.0,0.0)
+    let surround = s.parent
+    let rim = w.mesh(hoop_mesh(0.412))
+    let band = w.mesh(hoop_mesh(0.454))
+    let _ = s.part(mut w,rim,s.neon,0x210f27,math.Vec3.ZERO,math.Vec3.splat(1.052))
+    let warning_band = s.part(mut w,band,s.neon,0xff7c21,v(0.0,0.0,0.008),math.Vec3.ONE)
+    let tab = s.part(mut w,s.disc,s.neon,0x210f27,v(0.50,0.0,0.017),v(0.28,0.018,0.28))
+    s.tilt(mut w,tab,1.57,0.0,0.0)
+    let _ = s.sign(mut w,"!",0xffed9e,0.50,0.0,0.035,0.235)
+    s.parent = parent
     let hint = s.sign(mut w,"SERVE",0xbaffac,0.0,1.2,-0.64,0.029)
-    let icon = s.sign(mut w,"!",0xffc348,0.0,1.2,-0.64,0.045)
     let course: Vec<bxr.Entity> = []
     for i in 0..r.points.to_u64() {
         let point = r.course[i]
@@ -239,7 +251,7 @@ fn Bar.new(mut w: bxr.World,mut s: Stage,r: Rules) -> Bar {
     }
     s.parent = before
     Bar { root,table,rail,kit,first,second,gloves,live,bowl,props,guide,robot,gate,lever,switchboard,
-        bullseye,destination,marker,portal,wedge,drop,shade,shadow,spill,marks,gauge,catch_ring,surround,hint,icon,course,pole,below,above }
+        bullseye,destination,marker,portal,wedge,drop,shade,shadow,spill,marks,gauge,offer_ring,catch_ring,surround,hint,warning_band,course,pole,below,above }
 }
 
 priv fn place_cup(mut view: GlassView,mut w: bxr.World,kit: BarKit,c: Cup,r: Rules,t: f32,cheap: bool) {
@@ -298,7 +310,14 @@ priv fn post_of(r: Rules,a: Run,p: Pilot) -> math.Vec3 {
     v(-a.work.side.to_f32()*0.74,1.270,-0.930)
 }
 
-fn Bar.hazards(mut bar: Bar,mut w: bxr.World,a: Run,r: Rules,p: Pilot) {
+/// Cross the bar at the same pace on a phone and in a headset. Repainting a
+/// frame without stepping the clock must leave Buddy where he was.
+fn follow_buddy(here: math.Vec3,post: math.Vec3,dt: f32) -> math.Vec3 {
+    if here == math.Vec3.ZERO { return post }
+    here.add(limited(post.sub(here).scale(1.0-std.f32.exp(-dt*4.2)),3.5*dt))
+}
+
+fn Bar.hazards(mut bar: Bar,mut w: bxr.World,a: Run,r: Rules,p: Pilot,dt: f32,aspect: f32) {
     let t = a.time
     let work = a.work
     let weather = a.director.weather
@@ -312,17 +331,17 @@ fn Bar.hazards(mut bar: Bar,mut w: bxr.World,a: Run,r: Rules,p: Pilot) {
         w.set_scale(e,math.Vec3.splat(b.scale))
         w.set_rot(e,ang(b.spin.x*b.age,b.spin.y*b.age,b.spin.z*b.age))
     }
-    let signal = a.signal < 12 && a.signal_time < 0.93 && a.signal_time > 0.06
+    let blocking = p.guard && work.arm_rest <= 0.0 && work.carried == NONE
+    let signal = a.incoming() && a.signal_time > 0.055
     w.set_shown(bar.surround,signal)
-    w.set_shown(bar.icon,signal)
     if signal {
         let b = a.danger[a.signal.to_u64()]
-        let k = 0.215 + 0.094*a.signal_time
-        let center = b.at.add(v(0.0,0.0,0.005))
-        w.set_pos(bar.surround,center)
-        w.set_pos(bar.icon,center.add(v(0.0,k*0.68,0.0)))
-        w.set_scale(bar.surround,math.Vec3.splat(k*b.scale))
-        w.set_color(bar.surround,tint(if p.guard && work.arm_rest <= 0.0 { 0x6cffad } else { 0xff5720 }))
+        let to = bar.eye.sub(b.at)
+        let k = std.f32.min(to.length()*0.36,(0.209+0.076*a.signal_time)*b.scale)
+        w.set_pos(bar.surround,b.at)
+        w.set_rot(bar.surround,math.Quat.from_rotation_arc(math.Vec3.Z,to.normalize_or_zero()))
+        w.set_scale(bar.surround,math.Vec3.splat(k))
+        w.set_color(bar.warning_band,tint(if a.freeze > 0.0 { 0x8fe6ff } else if blocking { 0x6cffad } else { 0xff5720 }))
     }
     let robot = work.hoot > 0.0 || a.cups[0].owner == ROBOT || r.job == 8 || weather.kind == BOT || !r.preview
     w.set_shown(bar.pole,a.bar.live)
@@ -336,10 +355,19 @@ fn Bar.hazards(mut bar: Bar,mut w: bxr.World,a: Run,r: Rules,p: Pilot) {
     w.set_shown(bar.robot,robot)
     if robot {
         let post = if bar.lead.y > 0.0 { bar.lead } else { post_of(r,a,p) }
-        bar.buddy = if bar.buddy.z == 0.0 { post } else { bar.buddy.add(limited(post.sub(bar.buddy).scale(0.06),0.034)) }
-        let calm = if r.mode == LESSON || r.mode == PUB { 0.45f32 } else { 1.0f32 }
-        w.set_pos(bar.robot,bar.buddy.add(v(0.0,0.038*calm*std.f32.sin(t*3.6),0.0)))
-        w.set_rot(bar.robot,ang(0.03*std.f32.sin(t*4.6),0.96*std.f32.atan2(bar.eye.x-bar.buddy.x,bar.eye.z-bar.buddy.z)+2.0*std.f32.PI*std.f32.smoothstep(0.0,1.0,bar.twirl),0.092*calm*std.f32.sin(t*5.1)))
+        if !p.xr {
+            // Keep his face in shot even beside a portrait Move pad.
+            post.z -= 0.24*sat(1.45-aspect)
+            let room = std.f32.max(0.21,-post.z*aspect*(if aspect < 0.92 { 0.70 } else { 0.55 })-0.12)
+            post.x = std.f32.clamp(post.x,-room,room)
+        }
+        bar.buddy = follow_buddy(bar.buddy,post,dt)
+        let calm = r.motion*(if r.mode == LESSON || r.mode == PUB { 0.45 } else { 1.0 })
+        let wince = sat(a.gasp*2.0)
+        let lift = 0.038*std.f32.sin(t*3.6)+0.058*sat(a.cheer*2.0)-0.02*wince
+        let turn = if r.motion > 0.5 { 2.0*std.f32.PI*std.f32.smoothstep(0.0,1.0,bar.twirl) } else { 0.0 }
+        w.set_pos(bar.robot,bar.buddy.add(v(0.0,lift*calm,-0.045*wince*calm)))
+        w.set_rot(bar.robot,ang((0.03*std.f32.sin(t*4.6)-0.16*wince)*calm,0.96*std.f32.atan2(bar.eye.x-bar.buddy.x,bar.eye.z-bar.buddy.z)+turn,0.092*calm*std.f32.sin(t*5.1)))
     }
     let gate = r.job == 2 && !r.bare()
     w.set_shown(bar.gate,gate)
@@ -383,24 +411,22 @@ fn Bar.hazards(mut bar: Bar,mut w: bxr.World,a: Run,r: Rules,p: Pilot) {
         w.set_scale(bar.portal,math.Vec3.splat(0.32))
     } else {
         w.set_pos(bar.portal,v(s*0.61,1.65,-1.51))
-        w.set_rot(bar.portal,ang(1.57,0.0,t*1.5))
+        w.set_rot(bar.portal,ang(1.57,0.0,t*1.5*r.motion))
         w.set_scale(bar.portal,math.Vec3.splat(0.76*weather.glow+0.16))
     }
     w.set_shown(bar.catch_ring,work.catch_time > 0.0)
     w.set_pos(bar.catch_ring,v(a.cups[1].at.x,1.29,-0.54))
-    if p.xr {
-        // Hold the glass in this ring and Buddy takes it.
-        let holder = a.cups[0].owner
-        w.set_shown(bar.gauge,r.job == 8 && !r.bare() && holder < 2)
-        w.set_pos(bar.gauge,offer_at(if holder < 2 { holder } else { a.cups[0].last }))
-        w.set_rot(bar.gauge,math.Quat.IDENTITY)
-        w.set_scale(bar.gauge,math.Vec3.splat(0.21+0.02*std.f32.sin(t*5.0)-0.05*std.f32.max(0.0,work.offer)))
-        w.set_color(bar.gauge,tint(if work.offer > 0.0 { 0x58ffa1 } else { 0xffbb36 }))
-    } else {
-        w.set_shown(bar.gauge,p.guard && work.arm_rest <= 0.0)
+    let holder = a.cups[0].owner
+    let offering = p.xr && r.job == 8 && !r.bare() && holder < 2
+    w.set_shown(bar.offer_ring,offering)
+    w.set_shown(bar.gauge,blocking)
+    if offering {
+        w.set_pos(bar.offer_ring,offer_at(holder))
+        w.set_scale(bar.offer_ring,math.Vec3.splat(0.21+0.02*r.motion*std.f32.sin(t*5.0)-0.05*std.f32.max(0.0,work.offer)))
+        w.set_color(bar.offer_ring,tint(if work.offer > 0.0 { 0x58ffa1 } else { 0xffbb36 }))
+    } else if blocking {
         w.set_pos(bar.gauge,p.free.add(v(0.0,0.035,-0.05)))
-        w.set_rot(bar.gauge,ang(1.54,0.0,0.0))
-        w.set_scale(bar.gauge,math.Vec3.splat(0.25+0.10*work.fatigue))
+        w.set_scale(bar.gauge,math.Vec3.splat(0.18+0.068*work.fatigue))
     }
     w.set_shown(bar.rail,!r.bare() && (p.xr || r.job == 1 || p.brace || r.mode == LESSON))
     w.set_pos(bar.rail,v(0.0,RAIL_Y,if p.xr { RAIL_Z } else { -0.654 }))

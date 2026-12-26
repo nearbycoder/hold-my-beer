@@ -44,6 +44,7 @@ fn Run.touch(mut a: Run,r: Rules,mut p: Pilot,mut pad: Pad,dt: f32) {
         for h in 0..2u32 {
             let palm = p.palms[h.to_u64()]
             if !palm.tracked || (!single && h != c.last) || (r.solo() && h != r.hand) { continue }
+            if a.work.spare > 0.0 && a.cups[1].owner == h { continue }
             let near = std.f32.min(c.gap(palm.at),c.gap(palm.tip))
             let ok = if c.owner == LOOSE { c.hang > 0.14 && near < (if palm.squeeze { 0.12 } else { 0.065 }) }
                 else if c.owner == ROBOT { c.hang > 0.8 && palm.takes(c) }
@@ -75,7 +76,7 @@ fn Run.touch(mut a: Run,r: Rules,mut p: Pilot,mut pad: Pad,dt: f32) {
         else if !there { a.work.offer = 0.0 }
         if a.work.offer >= 1.0 { pad.hit |= LEND }
     }
-    if !other.tracked { p.hooked = false; return }
+    if !other.tracked || a.work.spare > 0.0 { p.hooked = false; return }
     let busy = a.work.carried != NONE
     if holding && !busy && other.down && std.f32.min(c.gap(other.at),c.gap(other.tip)) < 0.09 {
         pad.hit |= PASS

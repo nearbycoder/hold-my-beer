@@ -32,8 +32,8 @@ priv fn prBuddyFace(mut s: Stage, mut w: bxr.World) {
         let pupil = prBead(s, mut w, 0x13243c, v(d * 0.036,-0.001,0.005), v(0.015,h * 0.63,0.005))
         let glint = prBead(s, mut w, 0xfff9da, v(d * 0.036 - 0.003,0.005,0.008), v(0.007,0.009,0.004),true)
         s.fan(white,FAN_WHITE,1.0)
-        s.fan(pupil,FAN_PUPIL,0.007)
-        s.fan(glint,FAN_PUPIL,0.007)
+        s.fan(pupil,FAN_LOOKOUT,0.009)
+        s.fan(glint,FAN_LOOKOUT,0.009)
     }
     s.parent = head
     let smile = prMesh(mut w, "beer.prop.grin", || bxr.geo.tube([

@@ -151,8 +151,8 @@ fn Run.prepare_orders(mut a: Run,r: Rules,xr: bool) {
         }
         a.rest_y = y
     }
+    if (kind == HOT || kind == CATCH) && (r.pair() || r.solo()) { a.director.weather.warning = NONE; return }
     if kind == HOT {
-        if r.pair() || r.solo() { a.director.weather.warning = NONE; return }
         if a.hot == NONE && c.owner < 2 { a.hot = c.owner }
         // An early handoff during the warning already did the job.
         if c.owner != a.hot || c.owner >= 2 { a.director.weather.warning = NONE }
@@ -294,7 +294,11 @@ fn Run.please(mut a: Run,points: u32,note: u32,amount: f32,hand: u32 = NONE) {
     a.buzz(if hand == NONE { a.cups[0].owner } else { hand },0.42)
 }
 
-fn Run.upset(mut a: Run,amount: f32) { a.gasp = std.f32.max(a.gasp,amount) }
+fn Run.upset(mut a: Run,amount: f32) {
+    // A hit in a volley interrupts the cheer from the preceding swat.
+    a.cheer = 0.0
+    a.gasp = std.f32.max(a.gasp,amount)
+}
 
 /// The tell, the save and the crowd. The glass always warns before it goes:
 /// the closer the beer is to the rim, the faster it ticks in the palm.

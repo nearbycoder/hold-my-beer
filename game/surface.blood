@@ -42,12 +42,17 @@ fn surface_mesh(mut vertices: [f32], mut indices: [u32], g: Glass, l: Liquid, ti
     let fixed = std.f32.min(g.height,0.16)
     let ripple = fixed*(0.002+0.023*l.agitation)
     let foam = std.f32.min(0.014,fixed*0.104)*l.foam*sat(l.ml/15.0)
+    // Pile up a collar on the side that's about to go over. It rides the
+    // liquid mesh and never feeds height or volume back into the solver.
+    let brink = std.f32.smoothstep(0.42,0.98,l.edge)
     let across = std.f32.sin(time*6.1)
     for j in 0..stride {
         let u = j.to_f32()/SIDES.to_f32()
         let a = (2.0*u-1.0)*std.f32.PI
         let (x,z) = std.f32.sin_cos(a)
         let pitch = x*l.slope.x+z*l.slope.y
+        let toward = x*l.direction.x+z*l.direction.y
+        let bank = brink*(0.53*sq(sat(toward))-0.17*sat(-toward))
         let wave = ripple*(0.68*std.f32.sin(3.0*a+time*5.4)+0.32*std.f32.cos(5.0*a-time*8.1))
         let wall = g.cut(l.plane+wave+l.chop(g,1.0,x,z),pitch)
         for r in 0..rows {
@@ -59,7 +64,7 @@ fn surface_mesh(mut vertices: [f32], mut indices: [u32], g: Glass, l: Liquid, ti
                 else if r == 3 { std.f32.min(0.5,wall) } else { 0.0 }
             let radius = g.radius(h)*rad*0.994
             let film = if !cap { 0.0 } else if r == 0 { -0.0006 } else {
-                foam*(0.68+0.22*(1.0-spread)+0.1*std.f32.sin(7.0*a+time*2.8)*spread)*sat(h*10.0)
+                foam*(0.68+0.22*(1.0-spread)+(bank+0.1*std.f32.sin(7.0*a+time*2.8))*spread)*sat(h*10.0)
             }
             let p = v(radius*x,h*g.height+film,radius*z)
             let taper = if h < 0.5 { g.bottom-g.belly } else { g.belly-g.rim }
@@ -146,5 +151,29 @@ test "streamed cap and sides share finite, watertight rim coordinates" {
         let h = k+(SIDES+1)*8
         for n in 0..3u64 { assert (vertices[k+n]-vertices[h+n]).abs() < 0.00001 }
     }
+}
+
+test "the foam crest follows the high lip, leaves the centre alone and recedes on a save" {
+    let g = Glass {}
+    let l = Liquid.new(g,Recipe {})
+    l.foam = 0.9
+    l.slope = xy(0.31,0.0)
+    l.direction = xy(1.0,0.0)
+    let vertices = [0.0f32; 2640]
+    let ix = [0u32; 1728]
+    let right = (2*(SIDES+1)+SIDES*3/4)*8+1
+    let left = (2*(SIDES+1)+SIDES/4)*8+1
+    let centre = 6*(SIDES+1)*8+1
+    let _ = surface_mesh(mut vertices,mut ix,g,l,0.0,true)
+    let low = vertices[left]
+    let high = vertices[right]
+    let middle = vertices[centre]
+    l.edge = 0.98
+    let _ = surface_mesh(mut vertices,mut ix,g,l,0.0,true)
+    assert vertices[right] > high+0.004 && vertices[right] < g.height+0.020
+    assert vertices[left] < low && vertices[centre] == middle
+    l.edge = 0.24
+    let _ = surface_mesh(mut vertices,mut ix,g,l,0.0,true)
+    assert vertices[left] == low && vertices[right] == high
 }
 

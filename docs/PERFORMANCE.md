@@ -8,7 +8,7 @@ The target is 90 frames a second on Quest 3, which leaves 11.1 ms for everything
 |---|---|---|
 | Draw calls | 80 | 46 (Beach Please, Tank You Very Much) |
 | Triangles | 110,000 | 89,038 (the pub) |
-| Simulation, mean per 90 Hz frame, desktop | 0.5 ms | 0.06 to 0.16 ms |
+| Simulation, mean per 90 Hz frame, desktop | 0.5 ms | 0.072 ms |
 
 The table is for one eye, or for both at once with multiview, which Quest has. The pub and the training are checked from three spots in six directions by `npm run test:browser`.
 
@@ -31,9 +31,9 @@ What keeps it cheap:
 
 | Chapter | Novice | Regular | Veteran |
 |---|---|---|---|
-| Everyday Disasters | 82% | 95% | 100% |
-| Extreme Transportation | 47% | 87% | 100% |
-| Environmental Chaos | 20% | 70% | 95% |
-| Complete Absurdity | 12% | 79% | 94% |
+| Everyday Disasters | 81% | 94% | 100% |
+| Extreme Transportation | 59% | 95% | 100% |
+| Environmental Chaos | 35% | 82% | 94% |
+| Complete Absurdity | 17% | 71% | 95% |
 
 Aim for that slope when adding a stop. Doing nothing must lose from the fourth stop on. In the first three the glass cracks but only a real drop breaks it. After three losses in a row the game offers to skip the stop, so nobody gets stuck.

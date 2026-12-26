@@ -14,6 +14,8 @@ const FAN_WHITE: u32 = 6
 const FAN_CALM: u32 = 7
 const FAN_LAUGH: u32 = 8
 const FAN_OH: u32 = 9
+/// Buddy moves between shifts, so his eyes follow the action from his current post.
+const FAN_LOOKOUT: u32 = 10
 
 const GONE: math.Vec3 = math.Vec3 { x: 0.0001, y: 0.0001, z: 0.0001 }
 
@@ -66,7 +68,7 @@ fn lid(t: f32,face: u32) -> f32 {
 }
 
 /// `cheer` and `gasp` run down to 0. `glass` is what all of them came to see.
-fn Stage.react(s: Stage,mut w: bxr.World,t: f32,motion: f32,cheer: f32,gasp: f32,talk: f32,glass: math.Vec3) {
+fn Stage.react(s: Stage,mut w: bxr.World,t: f32,motion: f32,cheer: f32,gasp: f32,talk: f32,glass: math.Vec3,watch: math.Vec3 = math.Vec3.ZERO) {
     let move_ = 0.25+0.75*sat(motion)
     for f in s.fans {
         // It goes round the room as a wave, not as one body.
@@ -89,6 +91,13 @@ fn Stage.react(s: Stage,mut w: bxr.World,t: f32,motion: f32,cheer: f32,gasp: f32
             FAN_MOUTH => { w.set_scale(f.entity,v(f.size.x*(1.0+0.12*c-0.40*g),f.size.y*(1.0+(0.55+0.2*std.f32.sin(beat*1.7))*c+1.05*g),f.size.z)) }
             FAN_TEETH => { w.set_scale(f.entity,f.size.scale(1.0-0.92*g)) }
             FAN_BROW => { w.set_pos(f.entity,at.add(v(0.0,f.amount*(0.038*g+0.020*c),0.0))) }
+            FAN_LOOKOUT => {
+                w.set_pos(f.entity,at)
+                let to = watch.sub(w.world_pos(f.entity)).normalize_or_zero()
+                let look = w.world_rot(f.entity).conjugate().mul_vec3(to)
+                w.set_pos(f.entity,at.add(v(look.x*f.amount,look.y*f.amount*0.82,0.0)))
+                w.set_scale(f.entity,v(f.size.x,f.size.y*open,f.size.z))
+            }
             FAN_PUPIL => {
                 let x = std.f32.clamp((glass.x-f.home.x)*f.right*0.9,-1.0,1.0)
                 let y = std.f32.clamp((glass.y-f.home.y)*0.9,-1.0,1.0)

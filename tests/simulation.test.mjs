@@ -4,9 +4,11 @@ import assert from 'node:assert/strict'
 import {core,run} from '../tools/balance.mjs'
 import {human} from '../tools/players.mjs'
 import {Simulation} from '../site/sim.js'
+import {IN_HEAD} from '../host/abi.js'
 import {K,MODE,PHASE,S} from '../site/protocol.js'
 import {drinks,glasses,modes,modifiers} from '../site/catalog.js'
 import {campaign} from '../site/campaign.js'
+import {fresh,receipt,award,save,readProfile} from '../site/progress.js'
 
 function play(options,steer=()=>{},limit=60,hz=60){
   const sim=new Simulation(core,options);sim.start(true)
@@ -17,6 +19,54 @@ function play(options,steer=()=>{},limit=60,hz=60){
 test('the same inputs always give the same round',()=>{
   const a=run({level:13},'aim'),b=run({level:13},'aim')
   assert.deepEqual(a,b)
+})
+test('Buddy follows a handoff by elapsed time and fits beside the pint in portrait',()=>{
+  let expected
+  for(const hz of [30,60,90,120]){
+    const sim=play({level:11},()=>{},1,hz)
+    const from=sim.state[S.buddyX]
+    sim.request(K.pass)
+    for(let i=0;i<hz/5;i++)sim.step(1/hz)
+    const x=sim.state[S.buddyX]
+    assert.ok(from<0&&x>0&&x<.4)
+    expected??=x
+    assert.ok(Math.abs(x-expected)<.001,hz+' Hz')
+    for(let i=0;i<10;i++)sim.step(0)
+    assert.equal(sim.state[S.buddyX],x)
+    sim.dispose()
+  }
+  const sim=new Simulation(core,{level:0})
+  sim.start(true)
+  const s=sim.step(0,.5)
+  const edge=(sim.x.input[IN_HEAD+2]-s[S.buddyZ])*.5*Math.tan(1.28/2)
+  assert.ok(Math.abs(s[S.buddyX])+.12<edge)
+  sim.dispose()
+})
+test('the Daily Spill awards and stores the same receipt at both motion settings',t=>{
+  t.mock.timers.enable({apis:['Date'],now:Date.UTC(2026,11,26,12)})
+  const profile=fresh(),storage={setItem(k,v){this[k]=v},getItem(k){return this[k]}}
+  for(const motion of [1,0]){
+    const sim=play({mode:MODE.daily,motion},(sim,s)=>{
+      sim.pad[0]=s[S.streak]<.42?K.guard:K.brace
+      if(!s[S.freeze]){
+        const order=s[S.pole]||s[S.warning],g=Math.max(5,s[S.gravity]*9.81)
+        sim.pad[7]=order===18?.84:order===19?-.84:0
+        sim.pad[2]=.63*Math.atan2(s[S.cueX],g)
+        sim.pad[3]=.63*Math.atan2(s[S.cueY],g)
+      }
+      if(s[S.heat]>0)sim.request(K.pass)
+    },60,90)
+    assert.equal(sim.state[S.phase],PHASE.result)
+    const result=receipt(sim.config,sim.state,'A')
+    assert.equal(result.key,'2026-12-26')
+    assert.ok(result.win&&result.blocked>0&&result.orders>0)
+    award(profile,result)
+    assert.ok(save(profile,storage))
+    sim.dispose()
+  }
+  const {records}=readProfile(storage)
+  assert.equal(records.length,2)
+  assert.deepEqual(records[0],records[1])
 })
 test('the first heat warning accepts a handoff, never Buddy or a mode without a free hand',()=>{
   for(const [mode,mask,key,orders] of [[0,0,K.pass,1],[0,0,K.lend,0],[MODE.double,0,0,0],[MODE.sandbox,512,0,0]]){
@@ -30,6 +80,21 @@ test('the first heat warning accepts a handoff, never Buddy or a mode without a 
     assert.equal(warned,!!key)
     assert.equal(sim.state[S.orders],orders)
     if(key!==K.lend)assert.equal(sim.state[S.heat],0)
+    sim.dispose()
+  }
+})
+test('the spare warning cannot toss the main drink and Catch lights on the first legal tap',()=>{
+  for(const options of [{},{mode:MODE.double},{mode:MODE.sandbox,mask:512}]){
+    let early=false,ready=false
+    const sim=play({level:5,...options},(sim,s)=>{
+      sim.pad[0]=s[S.streak]<.4?K.guard:K.brace
+      if(s[S.warning]===10&&!early){sim.request(K.toss);early=true}
+      if(s[S.catchReady]&&!ready){sim.request(K.toss);ready=true}
+      assert.equal(s[S.holder],1)
+    },9,90)
+    assert.equal(early,!options.mode)
+    assert.equal(ready,early)
+    assert.equal(sim.state[S.catch],Number(ready))
     sim.dispose()
   }
 })

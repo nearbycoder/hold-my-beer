@@ -79,6 +79,11 @@ fn Run.step(mut a: Run,r: Rules,mut p: Pilot,pad: Pad,dt: f32) {
     if p.xr { a.touch(r,mut p,mut input,dt) }
     p.actions(mut input,r,a.cups[0].owner)
     a.objectives(r,p,input,dt)
+    if a.work.spare > 0.0 {
+        p.guard = false
+        p.brace = false
+        p.hooked = false
+    }
     a.orders(r,p,dt)
     if p.xr {
         for i in 0..2u64 {
@@ -159,6 +164,39 @@ test "a second falling drink can be intercepted during its actual flight" {
     }
     assert a.tally.caught == 1 && a.cups[1].rescued
     assert a.tally.progress(7,a.pct(r)) == 1
+    // The hand holding the spare cannot also block, brace or swat.
+    let before = a.tally.brace
+    a.step(r,mut p,Pad { hold: BRACE },TICK)
+    assert !p.brace && a.tally.brace == before
+    let at = v(-0.12,1.375,-0.65)
+    a.danger[0] = Hazard { live: true,at,due: 0.21 }
+    a.step(r,mut p,Pad { hold: GUARD },TICK)
+    assert !p.guard && a.tally.blocked == 0 && a.work.fatigue == 1.0
+    let vr = Pilot { xr: true,free: at }
+    vr.palms[0] = Palm { at,tracked: true }
+    a.move_props(r,vr,Pad {},TICK)
+    assert a.tally.blocked == 0
+    a.work.spare = TICK
+    a.step(r,mut p,Pad { hold: GUARD },TICK)
+    assert !a.cups[1].active && p.guard && a.tally.blocked == 1
+}
+
+test "the spare needs an empty hand and stops inviting a catch on landing" {
+    let r = Rules {}
+    let a = Run.new(r)
+    a.director.fired = CATCH
+    a.use_hands(r,Pilot {},Pad {},TICK)
+    assert !a.catch_ready()
+    a.director.fired = NONE
+    a.cups[1].at.y = 1.69
+    a.work.carried = 4
+    a.use_hands(r,Pilot {},Pad { hit: GRAB },TICK)
+    assert !a.catch_ready() && a.tally.caught == 0
+    a.work.carried = NONE
+    assert a.catch_ready()
+    a.cups[1].stand(0.0,-0.54)
+    a.use_hands(r,Pilot {},Pad { hit: GRAB },TICK)
+    assert a.work.catch_time == 0.0 && a.tally.caught == 0 && !a.cups[1].active
 }
 
 test "a falling catch earns flair once between events and never supplies a spare" {

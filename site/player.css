@@ -36,6 +36,9 @@ body.playing{overflow:hidden;overscroll-behavior:none;position:fixed;inset:0}
 .objective span{display:block;color:#ded0c4;font-weight:560}
 .objective span:empty{display:none}
 .cues{position:absolute;left:50%;top:max(11%,calc(var(--t) + 60px));transform:translateX(-50%);display:grid;justify-items:center;gap:7px}
+/* Leave the throwing arc clear, from the warning ring to the rim. */
+.cues.incoming{top:auto;bottom:calc(var(--b) + 66px)}
+.incoming .callout{font-size:clamp(22px,3.2vh,32px)}
 .callout{transform:skewX(-5deg);font:400 clamp(25px,3.3vw,46px)/1.12 var(--face);text-transform:uppercase;text-align:center;width:max-content;max-width:min(92vw,820px);padding:7px 22px 9px;border-radius:9px;background:#171317e8}
 .callout.clear{color:#92ffb4}
 .callout.alert{background:var(--red);color:#fff}
@@ -133,6 +136,8 @@ body.playing{overflow:hidden;overscroll-behavior:none;position:fixed;inset:0}
   .timer .ico{display:none}
   .objective{top:calc(var(--t) + 66px);max-width:66vw;font-size:14px}
   .cues{top:max(23%,166px)}
+  .cues.incoming{bottom:calc(var(--b) + 118px)}
+  .incoming .callout{max-width:calc(100vw - 156px)}
   .callout{padding:6px 14px 7px}
   .action-note{font-size:17px}
   .hotbar{display:grid;grid-template-columns:repeat(4,1fr);width:calc(100vw - 20px);gap:6px;max-width:470px}

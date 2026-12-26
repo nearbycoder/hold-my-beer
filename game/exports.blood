@@ -245,6 +245,7 @@ priv fn report(g: Game,rig: bxr.input.Rig,a: Run,mut out: [f32]) {
         out[118] = if approaching { (if a.bar.over { OVER } else { UNDER }).to_f32() } else { 0.0 }
         out[119] = bit(approaching && a.clear_now(r))
     }
+    if out.len() >= 121 { out[120] = bit(a.catch_ready()) }
 }
 
 /// The floor someone can walk on, as centres and half sizes. Returns how many rectangles there are.

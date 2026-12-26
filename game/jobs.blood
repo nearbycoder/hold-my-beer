@@ -46,6 +46,11 @@ fn Run.recover(mut a: Run,r: Rules,h: u32) {
     a.catch_cd = 0.43
 }
 
+fn Run.catch_ready(a: Run) -> bool {
+    let c = a.cups[1]
+    a.work.catch_time > 0.0 && a.work.carried == NONE && c.owner == LOOSE && c.at.y < 1.935
+}
+
 fn Run.use_hands(mut a: Run,r: Rules,p: Pilot,pad: Pad,dt: f32) {
     let off = 1-p.selected
     let other = p.palms[off.to_u64()]
@@ -105,10 +110,9 @@ fn Run.use_hands(mut a: Run,r: Rules,p: Pilot,pad: Pad,dt: f32) {
         a.note(8)
     }
     if a.cups[1].active && !r.pair() {
-        let ready = a.cups[1].owner == LOOSE && a.cups[1].at.y < 1.935
         // In a headset any open hand under it will do.
         let close = p.xr && other.tracked && a.cups[1].gap(other.at) < (if other.squeeze { 0.17 } else { 0.10 })
-        if ready && (catch_it || close) {
+        if a.catch_ready() && (catch_it || close) {
             a.cups[1].transfer(off)
             a.cups[1].rescued = true
             a.tally.caught += 1
@@ -118,8 +122,8 @@ fn Run.use_hands(mut a: Run,r: Rules,p: Pilot,pad: Pad,dt: f32) {
             a.work.catch_time = 0.0
             a.note(10)
         }
-        a.work.catch_time = std.f32.max(0.0,a.work.catch_time-dt)
-        a.work.spare = std.f32.max(0.0,a.work.spare-dt)
+        a.work.catch_time = if a.cups[1].owner == LOOSE { std.f32.max(0.0,a.work.catch_time-dt) } else { 0.0 }
+        a.work.spare = if a.cups[1].owner == SHARDS { 0.0 } else { std.f32.max(0.0,a.work.spare-dt) }
         if a.work.catch_time == 0.0 && a.work.spare == 0.0 {
             if a.cups[1].rescued && a.cups[1].liquid.pct() > 50.0 { a.tally.streak(72) }
             a.cups[1].active = false
@@ -130,12 +134,17 @@ fn Run.use_hands(mut a: Run,r: Rules,p: Pilot,pad: Pad,dt: f32) {
     } else if holding && a.catch_cd <= 0.0 && !a.cups[1].active {
         if pad.pressed(RELEASE) {
             a.cups[0].launch(limited(main.velocity,3.7),math.Vec3.ZERO)
-        } else if pad.pressed(TOSS) && !pick {
+        } else if pad.pressed(TOSS) && !pick && a.director.weather.warning != CATCH {
             a.cups[0].launch(v(0.0,if r.orbit() { 0.39 } else { 2.35 },0.0),v(0.0,3.2,0.38))
             a.note(8)
         }
     }
     if !single { return }
+    if a.work.spare > 0.0 {
+        // Both hands have a glass. Neither can work the rail or a switch.
+        a.work.fatigue = sat(a.work.fatigue+dt*0.82)
+        return
+    }
     if p.brace {
         a.tally.brace += dt
         a.work.lane += dt

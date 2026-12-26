@@ -302,7 +302,7 @@ fn Game.play_about(mut g: Game,mut w: bxr.World,dt: f32) {
 }
 
 /// Buddy leads the way in the lesson, and in the pub he keeps you company at arm's length and a bit.
-fn Game.host(mut g: Game) {
+fn Game.host(mut g: Game,camera: math.Vec3) {
     let lead = math.Vec3.ZERO
     let head = g.legs.head
     if g.pilot.xr && !g.pilot.ar && g.phase == LIVE {
@@ -319,7 +319,7 @@ fn Game.host(mut g: Game) {
         }
     }
     g.bar.lead = lead
-    g.bar.eye = if g.pilot.xr { head } else { math.Vec3.ZERO }
+    g.bar.eye = if g.pilot.xr { head } else { camera }
     g.bar.twirl = sat(g.toys.boop/1.4)
 }
 

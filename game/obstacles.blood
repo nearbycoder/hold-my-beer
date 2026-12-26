@@ -158,8 +158,13 @@ priv fn Run.strike(mut a: Run,mut b: Hazard,which: u64) {
     a.note(2,0.86)
 }
 
+/// The ring, Buddy's eyes and his commentary all yield to the same throw.
+fn Run.incoming(a: Run,within: f32 = 1.12) -> bool {
+    a.signal < 12 && a.signal_time > 0.0 && a.signal_time < within
+}
+
 priv fn Run.warn_prop(mut a: Run,i: u64,left: f32) {
-    if left < a.signal_time && left > -0.1 {
+    if left < a.signal_time && left > 0.0 {
         a.signal_time = left
         a.signal = i.to_u32()
     }
@@ -168,11 +173,12 @@ priv fn Run.warn_prop(mut a: Run,i: u64,left: f32) {
 fn Run.move_props(mut a: Run, r: Rules, p: Pilot, pad: Pad, dt: f32) {
     a.signal = NONE
     a.signal_time = 10.0
-    let guard = p.guard && a.work.arm_rest <= 0.0 && a.work.carried == NONE
+    let free = a.work.carried == NONE && a.work.spare <= 0.0 && !r.solo() && !r.pair()
+    let guard = free && p.guard && a.work.arm_rest <= 0.0
     let open = p.free
     let size = if p.xr { 0.105f32 } else if r.mode == COOP || pad.aim_live { 0.172f32 } else { 0.32f32 }
     let free_hand = p.palms[(1-p.selected).to_u64()]
-    let manual = p.xr && free_hand.tracked && !r.mod(SOLO) && !r.pair() && !p.brace && a.work.carried == NONE
+    let manual = free && p.xr && free_hand.tracked && !p.brace
     for i in 0..12u64 {
         if !a.danger[i].live { continue }
         let b = a.danger[i]
@@ -205,7 +211,6 @@ fn Run.move_props(mut a: Run, r: Rules, p: Pilot, pad: Pad, dt: f32) {
         }
         if !b.cleared {
             let left = b.due-b.age
-            a.warn_prop(i,left)
             let near_hand = b.at.distance_sq(open) < sq(size+0.071*b.scale)
                 || (p.xr && b.at.distance_sq(free_hand.tip) < sq(0.05+0.071*b.scale))
             let intercept = guard && near_hand && left < 0.42 && left > -0.15
@@ -253,8 +258,23 @@ fn Run.move_props(mut a: Run, r: Rules, p: Pilot, pad: Pad, dt: f32) {
         }
         let at = b.here()
         if (at.z > -0.11 && !b.tossed) || at.z > 5.5 || b.age > 3.85 || b.at.y < 0.04 || at.z < -4.5 || at.x.abs() > (if b.tossed { 5.0 } else { 3.1 }) { b.live = false }
+        // A swat can clear the first of several incoming props on this very tick.
+        if b.live && !b.cleared { a.warn_prop(i,b.due-b.age) }
         a.danger[i] = b
     }
+}
+
+test "the warning advances to the next incoming prop on the very tick of a swat" {
+    let r = Rules {}
+    let a = Run.new(r)
+    let palm = v(0.0,1.34,-0.60)
+    a.danger[0] = Hazard { at: palm,live: true,due: 0.2 }
+    a.danger[1] = Hazard { at: v(-0.6,1.5,-1.2),live: true,due: 0.54 }
+    a.move_props(r,Pilot { guard: true,free: palm },Pad {},TICK)
+    assert a.tally.blocked == 1 && a.signal == 1 && a.signal_time > 0.52
+    a.danger[1].age = 0.56
+    a.move_props(r,Pilot {},Pad {},TICK)
+    assert a.signal == NONE
 }
 
 test "a scripted projectile can be blocked, dodged or strike a cup" {

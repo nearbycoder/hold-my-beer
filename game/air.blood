@@ -41,11 +41,11 @@ priv fn star_mesh(points: u32) -> bxr.geo.Mesh {
 }
 
 /// A thin flat hoop, facing +z.
-priv fn hoop_mesh() -> bxr.geo.Mesh {
+fn hoop_mesh(inner: f32 = 0.468) -> bxr.geo.Mesh {
     let m = bxr.geo.Mesh.new()
     for i in 0..41u32 {
         let (x,y) = std.f32.sin_cos(i.to_f32()/40.0*2.0*std.f32.PI)
-        let _ = m.vertex(v(x*0.468,y*0.468,0.0),math.Vec3.Z,0.5,0.5)
+        let _ = m.vertex(v(x*inner,y*inner,0.0),math.Vec3.Z,0.5,0.5)
         let _ = m.vertex(v(x*0.5,y*0.5,0.0),math.Vec3.Z,0.5,0.5)
     }
     for i in 0..40u32 { m.triangle(i*2,i*2+2,i*2+3); m.triangle(i*2,i*2+3,i*2+1) }
@@ -73,7 +73,7 @@ fn Air.new(mut w: bxr.World,s: Stage) -> Air {
     }
     let star = w.spawn(mesh,s.neon,math.Vec3.ZERO)
     let core = w.spawn(mesh,s.neon,math.Vec3.ZERO)
-    let ring = w.spawn(w.mesh(hoop_mesh()),s.neon,math.Vec3.ZERO)
+    let ring = w.spawn(w.mesh(hoop_mesh()),haze,math.Vec3.ZERO)
     for e in [star,core,ring] { w.set_shown(e,false) }
     Air { motes,places,star,core,ring,rays }
 }
@@ -94,20 +94,20 @@ fn Air.draw(mut air: Air,mut w: bxr.World,a: Run,r: Rules,now: f32,eye: math.Vec
     let f = a.director.weather
     let still = a.freeze > 0.0
     let live = on && !r.preview && !r.chill() && r.mode != PUB
-    let to = if still { math.Vec3.ZERO } else { wind_of(f).scale(0.35+0.65*r.motion) }
+    let to = if still { math.Vec3.ZERO } else { wind_of(f).scale(r.motion) }
     air.flow = if still { to } else { air.flow.lerp(to,sat(dt*7.0)) }
     let hue = if still { 0x9fe8ffu32 } else if f.kind == RIFT { 0xc58bff } else if f.kind == SURGE { 0xffb84a } else { 0xfff3da }
     let c = rgb(hue)
     let speed = air.flow.length()
     for i in 0..MOTES {
         let e = air.motes[i]
-        let show = live && !(cheap && i%2 == 1)
+        let show = live && r.motion > 0.01 && !(cheap && i%2 == 1)
         w.set_shown(e,show)
         if !show { continue }
         let n = i.to_f32()
         let own = 0.65+0.7*fract(n*0.317)
         let lazy = if still { math.Vec3.ZERO } else { v(0.035*std.f32.sin(now*0.7+n),0.030*std.f32.sin(now*0.9+n*2.1),0.02*std.f32.cos(now*0.6+n)) }
-        let vel = air.flow.scale(own).add(lazy)
+        let vel = air.flow.scale(own).add(lazy.scale(r.motion))
         let at = air.places[i].add(vel.scale(dt))
         at = v(looped(at.x,-1.6,1.6),looped(at.y,0.80,2.35),looped(at.z,-2.85,-0.55))
         air.places[i] = at
@@ -129,34 +129,43 @@ priv fn Air.bang(mut air: Air,mut w: bxr.World,a: Run,dt: f32,eye: math.Vec3,on:
     if a.bangs != air.seen {
         air.seen = a.bangs
         if a.bangs > 0 { air.age = 0.0; air.kind = a.bang; air.at = a.bang_at }
+        else { air.age = 9.0 }
     } else { air.age += dt }
     let t = air.age/0.34
-    let show = on && t < 1.0
-    for e in [air.star,air.core,air.ring] { w.set_shown(e,show) }
-    for i in 0..RAYS { w.set_shown(air.rays[i],show) }
+    // A burst at arm's length must leave room to see the drink and the next throw.
+    let distance = eye.distance(air.at)
+    let show = on && t < 1.0 && distance > 0.24
+    let trails = show && motion > 0.18
+    w.set_shown(air.star,show)
+    w.set_shown(air.core,show)
+    w.set_shown(air.ring,trails)
+    for i in 0..RAYS { w.set_shown(air.rays[i],trails) }
     if !show { return }
-    let (outer,inner,big) = if air.kind == BANG_GOOD { (0xffc21fu32,0xfffbe0u32,0.27f32) }
-        else if air.kind == BANG_BAD { (0xff3a1eu32,0xffd84au32,0.36f32) } else { (0x64ffb0u32,0xfffbe0u32,0.17f32) }
+    let (outer,inner,size) = if air.kind == BANG_GOOD { (0xffc21fu32,0xfffbe0u32,0.19f32) }
+        else if air.kind == BANG_BAD { (0xff3a1eu32,0xffd84au32,0.21f32) } else { (0x64ffb0u32,0xfffbe0u32,0.13f32) }
+    let big = std.f32.min(size,0.205*distance)*(0.62+0.38*motion)
     let near = eye.sub(air.at).normalize_or_zero()
     let face = math.Quat.from_rotation_y(std.f32.atan2(near.x,near.z)).mul(math.Quat.from_rotation_x(-std.f32.asin(std.f32.clamp(near.y,-1.0,1.0))))
     let turn = air.seen.to_f32()*2.399
     // Out in two frames, held for a beat, then gone.
-    let k = std.f32.min(1.0,0.45+t*5.0)*(1.0-std.f32.smoothstep(0.45,1.0,t))*(0.75+0.25*motion)
-    let at = air.at.add(near.scale(0.03))
+    let k = std.f32.min(1.0,0.45+t*5.0)*(1.0-std.f32.smoothstep(0.45,1.0,t))
+    let at = air.at.add(near.scale(0.012))
     w.set_pos(air.star,at)
-    w.set_rot(air.star,face.mul(math.Quat.from_rotation_z(turn+t*0.25)))
+    w.set_rot(air.star,face.mul(math.Quat.from_rotation_z(turn+t*0.25*motion)))
     w.set_scale(air.star,math.Vec3.splat(big*k))
     w.set_color(air.star,tint(outer))
     w.set_pos(air.core,at.add(near.scale(0.012)))
-    w.set_rot(air.core,face.mul(math.Quat.from_rotation_z(turn+0.35-t*0.3)))
+    w.set_rot(air.core,face.mul(math.Quat.from_rotation_z(turn+0.35-t*0.3*motion)))
     w.set_scale(air.core,math.Vec3.splat(big*0.58*k))
     w.set_color(air.core,tint(inner))
-    let out = 1.0-sq(1.0-t)
+    if !trails { return }
+    let out = (1.0-sq(1.0-t))*motion
     w.set_pos(air.ring,at)
     w.set_rot(air.ring,face)
-    let wide = big*(0.6+1.2*out)
+    let wide = big*(0.6+0.94*out)
     w.set_scale(air.ring,v(wide,wide,1.0))
-    w.set_color(air.ring,tint(inner))
+    let edge = rgb(inner)
+    w.set_color(air.ring,bxr.rgba(edge.x,edge.y,edge.z,1.0-std.f32.smoothstep(0.36,1.0,t)))
     for i in 0..RAYS {
         let e = air.rays[i]
         let angle = turn+i.to_f32()*0.6283
@@ -199,5 +208,41 @@ test "the air streams the way loose things fly and stops in a freeze" {
     air.draw(mut w,a,r,1.01,v(0.0,1.6,0.0),true,false)
     assert w.shown(air.star)
     for i in 0..60u64 { air.draw(mut w,a,r,1.02+i.to_f32()*0.016,v(0.0,1.6,0.0),true,false) }
+    assert !w.shown(air.star)
+}
+
+test "reduced motion keeps small hit feedback without trails, flashes or a burst in the eye" {
+    let w = bxr.World.new()
+    let s = Stage.new(mut w)
+    let air = Air.new(mut w,s)
+    let r = Rules { motion: 0.0 }
+    let a = Run.new(r)
+    let eye = v(0.0,1.60,0.0)
+    a.please(46,26,0.65)
+    a.upset(0.7)
+    assert a.cheer == 0.0 && a.gasp > 0.0
+    a.contact = 0.3
+    a.bang_here(BANG_BAD,eye.add(v(0.0,-0.2,-0.4)))
+    s.frame(mut w,r,a,Pilot {})
+    assert w.env.lamp.reach == 0.0
+    air.draw(mut w,a,r,0.01,eye,true,false)
+    air.draw(mut w,a,r,0.06,eye,true,false)
+    assert w.shown(air.star) && w.scale(air.star).x < 0.06
+    assert !w.shown(air.ring) && !w.shown(air.rays[0]) && !w.shown(air.motes[0])
+    r.motion = 1.0
+    s.frame(mut w,r,a,Pilot {})
+    let bright = w.env.lamp.color.length()
+    a.contact = 0.04
+    s.frame(mut w,r,a,Pilot {})
+    assert bright > 1.0 && w.env.lamp.color.length() < bright*0.2
+    air.draw(mut w,a,r,0.07,eye,true,false)
+    assert w.shown(air.ring) && w.shown(air.rays[0]) && w.shown(air.motes[0])
+    a.bang_here(BANG_GOOD,eye.add(v(0.1,0.0,0.0)))
+    air.draw(mut w,a,r,0.08,eye,true,false)
+    assert !w.shown(air.star) && !w.shown(air.ring)
+    a.bang_here(BANG_GOOD,eye.add(v(0.0,-0.5,0.0)))
+    air.draw(mut w,a,r,0.09,eye,true,false)
+    a = Run.new(r)
+    air.draw(mut w,a,r,0.09,eye,true,false)
     assert !w.shown(air.star)
 }

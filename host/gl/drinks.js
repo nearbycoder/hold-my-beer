@@ -104,8 +104,10 @@ vec3 tapFinish(vec3 base, vec3 n, vec3 v, inout float alpha) {
     vec3 cream = mix(base,vec3(dot(base,vec3(0.34))),-0.35);
     cream *= vec3(1.16,1.0,0.76);
     vec3 warm = mix(cream,cream*gold,side*(1.0-v_uv.x)*0.75);
-    float shade = (0.86+0.20*lump)*(1.0-0.46*hole)*(1.0-0.16*ring);
-    return (warm*7.6+lit(warm*0.7,n,v))*shade+vec3(2.2)*wink+reflection*0.05;
+    // Keep a golden shadow under the rising collar even in very bright sets.
+    float shade = (0.74+0.36*lump)*(1.0-0.54*hole)*(1.0-0.32*ring);
+    shade *= 1.0-0.46*side*(1.0-v_uv.x);
+    return (warm*6.5+lit(warm*0.7,n,v))*shade+vec3(2.2)*wink+reflection*0.05;
   }
   if (kind > 5.5) {
     // A falling thread or drop. Light goes straight through the middle and bends round the edge.

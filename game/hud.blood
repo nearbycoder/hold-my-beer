@@ -169,7 +169,7 @@ priv fn warning(kind: u32) -> str {
         7 => "Falling debris!"
         8 => "Double gravity!"
         9 => "Spinning!"
-        10 => "Catch the spare!"
+        CATCH => "Spare incoming!"
         11 => "Robot incoming!"
         12 => "Musical chairs!"
         13 => "Portal opening!"
@@ -215,7 +215,7 @@ priv fn Signboard.call(mut h: Signboard,mut w: bxr.World,g: Scene,a: Run,r: Rule
     if counting { text = "${std.num.max(1i64,std.f32.ceil(g.count).to_i64())}"; hue = 0xffc84c }
     else if g.phase != LIVE || r.mode == LESSON || r.mode == PUB || g.fitting {}
     else if a.freeze > 0.0 { text = if a.freeze > FREEZE_TIME-0.55 { "FREEZE!" } else { "Stay still!" }; hue = 0x8fe6ff }
-    else if a.work.catch_time > 0.0 { text = "Catch the spare!" }
+    else if a.work.catch_time > 0.0 { text = if a.work.carried != NONE { "Throw it first!" } else if a.catch_ready() { "Catch the spare!" } else { "Hand under it!" } }
     else if cup == LOOSE { text = "Catch it!" }
     else if cup == PARKED { text = "Pick it up!" }
     else if a.heat > 0.0 { text = if a.hot == 1 { "HOT! Left hand!" } else { "HOT! Right hand!" } }
@@ -332,13 +332,22 @@ fn Signboard.draw(mut h: Signboard,mut w: bxr.World,g: Scene,a: Run,r: Rules,p: 
     let urgent = true
     // The big words say what is coming. This one says what you are here for.
     if phase == CINEMA { h.notice.set(mut w,"INSTANT REPLAY") }
-    else if a.work.catch_time > 0.0 { h.notice.set(mut w,"Catch the spare!") }
+    else if a.work.catch_time > 0.0 && !a.incoming(0.8) { h.notice.set(mut w,if a.work.carried != NONE { "Open your hand!" } else { "Under the ring!" }) }
     else if cup == PARKED { h.notice.set(mut w,"Pick up your glass!") }
     else if cup == LOOSE { h.notice.set(mut w,"Catch it!") }
     else if cup == ROBOT { h.notice.set(mut w,"Take it back from Buddy!") }
     else if a.work.carried != NONE { h.notice.set(mut w,"Got it! Now throw it") }
-    else if a.signal_time < 0.65 { h.notice.set(mut w,if r.solo() || r.pair() { "Dodge!" } else { "Swat it!" }) }
-    else { urgent = false; h.notice.set(mut w,if r.pair() { "Keep both upright" } else if a.tally.progress(r.job,pct) >= r.quota { "Keep it upright" } else { advice(r.job,a.work.side) }) }
+    else if a.incoming(0.8) {
+        let dodge = r.solo() || r.pair() || a.work.spare > 0.0 || a.work.catch_time > 0.0 || !p.palms[(1-p.selected).to_u64()].tracked
+        let target = a.danger[a.signal.to_u64()].target.sub(g.head)
+        let right = math.Quat.from_rotation_y(-p.look).mul_vec3(target).x > 0.0
+        h.notice.set(mut w,if a.freeze > 0.0 { if dodge { "Dodge on thaw!" } else { "Swat on thaw!" } }
+            else if a.work.catch_time > 0.0 { if right { "Then dodge left!" } else { "Then dodge right!" } }
+            else if dodge { if right { "Dodge left!" } else { "Dodge right!" } }
+            else if p.brace { "Off the rail! Swat!" }
+            else { "Swat it!" })
+    }
+    else { urgent = false; h.notice.set(mut w,if r.pair() || a.work.spare > 0.0 { "Keep both upright" } else if a.tally.progress(r.job,pct) >= r.quota { "Keep it upright" } else { advice(r.job,a.work.side) }) }
     h.notice.set_color(mut w,if urgent { 0xff7a4a } else { 0xffd789 })
     if r.pair() || r.chill() { h.todo.set(mut w,"") }
     else if a.tally.progress(r.job,pct) >= r.quota { h.todo.set(mut w,"Bonus done") }

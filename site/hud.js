@@ -92,23 +92,29 @@ export class HUD {
     text(this.goal,met?'✓':Math.round(s[S.progress])+'/'+s[S.quota])
     this.goal.classList.toggle('done',met)
     text(this.tip,met?'':hint(c,s[S.switchSide]))
-    const catching=s[S.holder]===2||s[S.holder]===4||s[S.catchTime]>.05
-    if(this.toss)text(this.toss,catching?'Catch':'Toss')
+    const catching=s[S.holder]===2||s[S.holder]===4||s[S.catchTime]>0
+    const spare=s[S.spare]>0
+    if(this.toss){
+      text(this.toss,catching?'Catch':s[S.warning]===10||spare?'Wait':'Toss')
+      this.toss.parentNode.classList.toggle('wanted',!!s[S.catchReady])
+    }
     if(this.guard){
       this.guard.style.setProperty('--energy',percent(s[S.grab]))
-      this.guard.classList.toggle('spent',s[S.assist]>0)
-      this.guard.classList.toggle('held',!!(pad[0]&1))
-      this.hold.classList.toggle('held',!!(pad[0]&32))
+      this.guard.classList.toggle('spent',s[S.assist]>0||spare)
+      this.guard.classList.toggle('held',!spare&&!!(pad[0]&1))
+      this.hold.classList.toggle('held',!spare&&!!(pad[0]&32))
     }
     const danger=s[S.streak]<.8&&s[S.kind]>=0
     const warning=events[s[S.warning]]
     const order=s[S.pole]||s[S.warning]
     const pole=order===18||order===19
     const hot=s[S.heat]>0||order===21
-    const incoming=danger?props[s[S.kind]]+' · '+(this.solo||s[S.assist]>0?(s[S.near]>0?'Dodge left!':'Dodge right!'):'Guard!'):''
+    const dodge=this.solo||spare||s[S.assist]>0
+    const incoming=danger?props[s[S.kind]]+' · '+(dodge?(s[S.near]>0?'Dodge left!':'Dodge right!'):'Guard!'):''
     let cue='',moveHint=''
     if(s[S.freeze]>0)cue=s[S.freeze]>1.8?'Freeze!':'Stay still!'
-    else if(catching)cue=s[S.holder]===4?'Pick up your glass!':s[S.catchTime]>.89?'Get ready to catch':'Catch now!'
+    else if(catching&&s[S.palm]<12)cue='Action to throw first!'
+    else if(catching)cue=s[S.holder]===4?'Pick up your glass!':s[S.catchTime]&&!s[S.catchReady]?'Get ready to catch':'Catch now!'
     else if(hot)cue=touch?'Hot! Tap Pass!':'Hot! Pass · Q'
     else if(pole){
       const lift=order===19
@@ -118,15 +124,18 @@ export class HUD {
     else if(s[S.palm]<12)cue='Action to throw!'
     else if(danger)cue=incoming
     else if(warning)cue=warning.warning
+    else if(spare)cue='Keep both upright!'
     else if(s[S.assist]>0)cue='Let your arm rest'
     else if(s[S.time]<2.3&&c.showHints)cue=this.pair?'Drag each side to tilt':'Drag gently to tilt'
     text(this.warning,cue)
+    this.warning.parentNode.classList.toggle('incoming',danger&&cue===incoming)
     this.warning.classList.toggle('alert',catching||hot||cue===incoming&&danger)
     this.warning.classList.toggle('clear',!!s[S.clear]&&!catching&&!hot)
-    this.move.classList.toggle('wanted',pole&&!catching)
+    this.move.classList.toggle('wanted',(pole||danger&&dodge)&&!catching)
     this.pass?.classList.toggle('wanted',hot&&!catching)
-    const secondary=cue!==incoming&&danger&&!catching?(s[S.freeze]>0?props[s[S.kind]]+' on thaw!':incoming):''
-    text(this.note,secondary||moveHint||(s[S.noticeTime]>0&&!catching?notes[s[S.notice]]||'':''))
+    const next=s[S.near]>0?'Then dodge left!':'Then dodge right!'
+    const secondary=cue!==incoming&&danger?(s[S.freeze]>0?props[s[S.kind]]+' on thaw!':s[S.catchTime]>0?next:catching?'':incoming):''
+    text(this.note,secondary||moveHint||(s[S.noticeTime]>0&&!catching&&!danger?notes[s[S.notice]]||'':''))
     text(this.combo,s[S.combo]>=3?'×'+s[S.combo]+' streak':'')
     this.cross.hidden=!c.showHints||c.mode===MODE.chill
     if(!this.cross.hidden){

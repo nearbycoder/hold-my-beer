@@ -71,23 +71,26 @@ fn Stage.frame(s: Stage,mut w: bxr.World,r: Rules,a: Run,p: Pilot) {
         w.set_pos(s.root,math.Vec3.ZERO)
     }
     s.tick(mut w,a.show,r.motion,d.collapse)
-    s.react(mut w,a.time,r.motion,a.cheer,a.gasp,a.talk,if a.cups[0].owner == SHARDS { a.impact_at } else { a.cups[0].at })
-    if d.kind == RIFT || d.kind == SURGE || a.contact > 0.0 {
-        let flash = if a.contact > 0.0 { 1.0 } else { sat(d.glow+0.6) }
+    let drink = if a.cups[0].owner == SHARDS { a.impact_at } else { a.cups[0].at }
+    let watch = if a.incoming() { a.danger[a.signal.to_u64()].at } else { drink }
+    s.react(mut w,a.time,r.motion,a.cheer,a.gasp,a.talk,drink,watch)
+    if r.motion > 0.0 && (d.kind == RIFT || d.kind == SURGE || a.contact > 0.0) {
+        let flash = (if a.contact > 0.0 { std.f32.smoothstep(0.0,0.24,a.contact) } else { sat(d.glow+0.6) })*r.motion
         w.env.lamp = bxr.Lamp {
             pos: if a.contact > 0.0 { a.impact_at } else { v(-0.45,1.75,-1.62) }
             reach: 2.5, color: if d.kind == RIFT { v(1.7,0.12,5.4).scale(flash) } else { v(4.2,1.15,0.14).scale(flash) }
         }
     } else if a.heat > 0.0 {
         let c = a.cups[0]
-        let k = a.heat*(0.75+0.25*std.f32.sin(a.time*(9.0+16.0*a.heat)))
+        let k = a.heat*(0.75+0.25*r.motion*std.f32.sin(a.time*(9.0+16.0*a.heat)))
         w.env.lamp = bxr.Lamp { pos: c.at.add(v(0.0,0.03,0.09)),reach: 0.55,color: v(7.5,1.05,0.10).scale(k) }
     } else { w.env.lamp = bxr.Lamp {} }
 }
 
-fn Bar.frame(mut bar: Bar,mut w: bxr.World,r: Rules,a: Run,p: Pilot,m: Mist,cheap: bool) {
+fn Bar.frame(mut bar: Bar,mut w: bxr.World,r: Rules,a: Run,p: Pilot,m: Mist,pad: Pad,dt: f32) {
+    let cheap = r.cheap || pad.quality < 0.6
     bar.hands(mut w,r,a,p,cheap,!r.preview)
-    bar.hazards(mut w,a,r,p)
+    bar.hazards(mut w,a,r,p,dt,pad.aspect)
     bar.spray(mut w,m,a,p,cheap)
 }
 

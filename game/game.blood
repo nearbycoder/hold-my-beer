@@ -105,6 +105,7 @@ fn setup(mut w: bxr.World,r: Rules,data: [f32]) -> Game {
 
 fn Game.reset(mut g: Game,skip: bool) {
     g.run = Run.new(g.rules)
+    g.dim = 0.0
     g.fraction = 0.0
     g.film.reset()
     g.mist = Mist {}
@@ -475,20 +476,28 @@ fn Game.tick(mut g: Game,dt: f32) {
     for i in 0..2u32 { g.buzz(i,g.run.hands[i.to_u64()]) }
 }
 
-fn Game.paint(mut g: Game,mut w: bxr.World,run: Run,p: Pilot,m: Mist) {
+fn Game.paint(mut g: Game,mut w: bxr.World,run: Run,p: Pilot,m: Mist,dt: f32) {
     let a = run
     if g.phase == READY || g.phase == COUNT { a.time = g.idle; a.show = g.idle }
     if g.phase == RESULT { a.show += g.after }
-    a.talk = if g.chat.left > 0.4 && g.phase != CINEMA && g.chat.pop < 2.4 { 1.0 } else { 0.0 }
+    // Buddy's eyes need his current position. The wall clock on the set can
+    // keep ticking after the drink has stopped.
+    let shown = g.rules
+    if p.xr && (g.phase == PAUSED || g.phase == RESULT) { shown.job = 99 }
+    g.bar.frame(mut w,shown,a,p,m,g.pad,dt)
+    let quiet = g.phase == LIVE && (a.incoming() || a.bar.live || a.work.catch_time > 0.0 || a.freeze > 0.0 || a.heat > 0.0)
+    // Don't flash the last few letters of a joke as the pole clears.
+    if quiet && g.chat.left < 0.8 { g.chat.left = 0.0 }
+    a.talk = if !quiet && g.chat.left > 0.4 && g.phase != CINEMA && g.chat.pop < 2.4 { 1.0 } else { 0.0 }
     if g.phase == READY || g.phase == COUNT || g.phase == RESULT { a.time = g.idle }
     g.stage.frame(mut w,g.rules,a,p)
     a.time = if g.phase == READY || g.phase == COUNT { g.idle } else { run.time }
     // Everybody holds their breath, and so do the lights.
-    g.dim += ((if a.freeze > 0.0 { 1.0f32 } else { 0.0f32 })-g.dim)*0.12
-    w.env.sun_color = g.sun.mul(math.Vec3.ONE.lerp(v(0.34,0.46,0.72),g.dim))
-    g.party.draw(mut w,if g.phase == RESULT && run.tally.success { g.after } else { 0.0 })
+    g.dim = mix(g.dim,if a.freeze > 0.0 { 1.0 } else { 0.0 },1.0-std.f32.exp(-dt*8.0))
+    w.env.sun_color = g.sun.mul(math.Vec3.ONE.lerp(v(0.34,0.46,0.72),g.dim*(0.35+0.65*g.rules.motion)))
+    g.party.draw(mut w,if g.phase == RESULT && run.tally.success && g.rules.motion > 0.1 { g.after } else { 0.0 })
     let locating = p.ar && !g.placed
-    let view = if p.xr { g.legs.head } else { v(0.0,1.5,0.3) }
+    let view = g.bar.eye
     g.air.draw(mut w,a,g.rules,g.idle,view,!locating && (g.phase == LIVE || g.phase == CINEMA || g.phase == RESULT),g.rules.cheap || g.pad.quality < 0.6)
     w.set_shown(g.stage.root,!locating)
     w.set_shown(g.bar.root,!locating)
@@ -498,12 +507,7 @@ fn Game.paint(mut g: Game,mut w: bxr.World,run: Run,p: Pilot,m: Mist) {
         w.set_color(g.cursor,tint(if g.pad.floating { 0xffbb32 } else { 0x49ffa5 }))
     }
     if w.env.lamp.reach == 0.0 { w.env.lamp = g.scene_lamp }
-    // Nothing to aim for while the clock stands still.
-    let shown = g.rules
-    if p.xr && (g.phase == PAUSED || g.phase == RESULT) { shown.job = 99 }
-    g.bar.frame(mut w,shown,a,p,m,g.rules.cheap || g.pad.quality < 0.6)
-    let speaker = g.bar.buddy
-    g.chat.draw(mut w,speaker,if p.xr { g.legs.head } else { v(0.0,1.5,0.3) },!locating && g.phase != CINEMA)
+    g.chat.draw(mut w,w.pos(g.bar.robot),view,!locating && g.phase != CINEMA && !quiet)
     let play_side = if g.rules.chill() { 0.0 } else { run.work.side.to_f32()*(if g.rules.job == 8 { -1.0 } else { 1.0 }) }
     let scene = Scene { now: g.idle,fresh: g.fresh,done: g.idle-g.after,play_side,phase: g.phase,count: g.count,placed: g.placed || !p.ar,pick: g.pick,play: g.play,lesson: g.lesson,fitting: g.fitting,head: g.legs.head,off_stool: p.xr && !p.ar && g.legs.away > 0.85,bare: g.tracker.hands[0].source == .Hand || g.tracker.hands[1].source == .Hand }
     g.signs.draw(mut w,scene,run,g.rules,p)
@@ -540,7 +544,7 @@ fn update(mut g: Game,mut w: bxr.World,f: bxr.input.Frame) {
     g.commands()
     g.play_about(mut w,dt)
     g.walk(mut w,f,dt)
-    g.host()
+    g.host(f.head.pos)
     g.teach(fired,dt)
     if (g.phase == PAUSED && g.idle > 1.0) || (g.phase == RESULT && g.tail < 0.6) { if g.phase != g.called { g.called = g.phase; g.come_back() } } else { g.called = 99 }
     let taken = g.run.cups[0]
@@ -548,6 +552,8 @@ fn update(mut g: Game,mut w: bxr.World,f: bxr.input.Frame) {
     g.tick(dt)
     g.shade.step(mut w,f.head,0.0,g.leaving != 0 && g.pilot.xr,dt)
     if g.leaving != 0 && (!g.pilot.xr || g.shade.dark() >= 1.0) { g.request = g.leaving }
+    let heard = g.run
+    g.chat.listen(mut w,heard,g.rules,g.phase,g.round,dt)
     if g.phase == CINEMA && g.film.saved > 0 {
         let frame = g.film.read()
         let p = frame.pilot
@@ -555,15 +561,13 @@ fn update(mut g: Game,mut w: bxr.World,f: bxr.input.Frame) {
         p.ar = g.pilot.ar
         p.watching = p.xr
         p.palms = g.pilot.palms
-        g.paint(mut w,frame.run,p,frame.mist)
+        g.paint(mut w,frame.run,p,frame.mist,dt)
     } else {
         let run = g.run
         let pilot = g.pilot
         let mist = g.mist
-        g.paint(mut w,run,pilot,mist)
+        g.paint(mut w,run,pilot,mist,if g.phase == PAUSED || g.lost_tracking > 0.0 { 0.0 } else { dt })
     }
     g.coach(mut w,dt)
-    let heard = g.run
-    g.chat.listen(mut w,heard,g.rules,g.phase,g.round,dt)
 }
 

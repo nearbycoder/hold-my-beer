@@ -12,7 +12,8 @@ const EARLY: f32 = 0.09
 fn side(h: u32) -> f32 { if h == 0 { -1.0 } else { 1.0 } }
 fn home(h: u32, pair: bool) -> math.Vec3 { v(side(h)*(if pair { 0.145 } else { 0.057 }),1.374,if pair { -0.527 } else { -0.472 }) }
 
-fn Pad.width(pad: Pad) -> f32 { std.f32.clamp(pad.aspect*0.93,0.51,1.0) }
+/// Leave enough reach to move two pints past a throw, even in portrait.
+fn Pad.width(pad: Pad) -> f32 { std.f32.clamp(pad.aspect*0.93,0.80,1.0) }
 
 @derive(Copy)
 struct Palm {
