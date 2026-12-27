@@ -8,8 +8,9 @@ license in engine/LICENSE (host/LICENSE in the web distribution). Local
 changes add configured boot, drink rendering, grouped in-world text,
 eye height and tunnel settings for locomotion, the shared Blood XR
 arm-swing updates for tracking gaps, false starts and sideways glances,
-pose checks for connected XR controllers, and tracking and timing
-checks for bare-hand teleport and turn gestures.
+pose checks for connected XR controllers, tracking and timing
+checks for bare-hand teleport and turn gestures, and the two Blood XR
+fixes for Blood 0.0.24.
 The Blood installer is adapted from the same project.
 
 B612 and its texture atlas, Anybody, DM Sans, Anton and Barlow Condensed
