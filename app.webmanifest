@@ -1,9 +1,9 @@
 {
-  "id": "./",
+  "id": "/hold-my-beer/",
   "name": "Hold My Beer",
   "short_name": "Hold My Beer",
   "description": "A physics comedy party game in Blood XR.",
-  "start_url": "./",
+  "start_url": "./?play",
   "scope": "./",
   "display": "fullscreen",
   "background_color": "#171318",
