@@ -10,7 +10,12 @@ export async function fixture(width=1280,height=720,flags=[]){
   const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1})
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
-  page.on('console',m=>{if(m.type()==='error'||m.text().includes('GL_INVALID'))errors.push(m.text())})
+  // The website's counter is not part of the game, and may be out of reach or offline.
+  const counter='https://app.bloodhog.com/'
+  page.on('console',m=>{
+    if(m.text().includes(counter)||m.location().url.startsWith(counter))return
+    if(m.type()==='error'||m.text().includes('GL_INVALID'))errors.push(m.text())
+  })
   return {browser,page,errors,url:server.url,async close(){server.close();await browser.close()}}
 }
 
