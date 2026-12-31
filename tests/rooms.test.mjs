@@ -54,7 +54,9 @@ test('the jukebox stays in time and in tune',()=>{
 /** Rectangles of floor somebody at the bar can walk to. */
 function floor(level){
   const sim=new Simulation(core,{level}),x=sim.x,at=x.at.scratch+256
-  const n=x.e.beer_floor(x.h,at,1600),f=Array.from(new Float32Array(x.buffer,at,n*4))
+  const n=x.e.beer_floor(x.h,at,1600)
+  // Surveying the floor can grow Wasm memory and detach the previous buffer.
+  const f=Array.from(new Float32Array(x.e.memory.buffer,at,n*4))
   sim.dispose()
   const rects=Array.from({length:n},(_,i)=>f.slice(i*4,i*4+4))
   return (px,pz)=>rects.some(([a,b,c,d])=>Math.abs(px-a)<=c&&Math.abs(pz-b)<=d)

@@ -5,7 +5,7 @@ export NO_COLOR=1
 cd "$(dirname "$0")/.."
 project=$(pwd)
 # The pinned compiler, whichever one is the default on this machine.
-version=0.0.24
+version=0.0.28
 export PATH="${BLOOD_HOME:-$HOME/.blood}/toolchains/v$version:$HOME/.blood/bin:$PATH"
 stage=$(mktemp -d "${TMPDIR:-/tmp}/hold-my-beer.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
@@ -23,9 +23,8 @@ cmd=${1:-build}
 if [ $# -gt 0 ]; then shift; fi
 case "$cmd" in
   build|debug)
-    flags=()
-    if [ "$cmd" = debug ]; then flags+=(--symbols); fi
-    blood build game --target wasm32-unknown-unknown --emit cdylib "${here[@]}" "${flags[@]}" "$@" -o tap.wasm
+    if [ "$cmd" = debug ]; then set -- --symbols "$@"; fi
+    blood build game --target wasm32-unknown-unknown --emit cdylib "${here[@]}" "$@" -o tap.wasm
     cp tap.wasm "$project/.build/tap.wasm"
     wc -c tap.wasm ;;
   check|test|lint) blood "$cmd" game "${here[@]}" "$@" ;;
